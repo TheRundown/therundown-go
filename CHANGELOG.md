@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this package are recorded in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## 1.0.0 - 2026-12-06
+
+First release.
+
+### Added
+
+- `therundown.NewClient` with a typed method for every REST endpoint of the API: V2 (`Sports`, `Events`, `Markets`, `Odds`, `Futures`, `Promotions`, `Teams`, `Players`, `Stats`, `Reference`, `Public`) and legacy V1 (`client.V1`).
+- Typed parameters and a typed model for every response, generated from the API's OpenAPI description and checked against live responses. Response fields are pointers with nil-safe `Get` methods.
+- `...All` methods that page through cursor endpoints as iterators for a range loop.
+- API key from `WithAPIKey` or the `THERUNDOWN_API_KEY` environment variable, sent in the `X-TheRundown-Key` header or, with `WithQueryAuth`, as the `key` query parameter. The key is removed from error messages and URLs.
+- Retries with exponential backoff and jitter for connection errors, timeouts, 408, 429 and 5xx responses, honoring `Retry-After`. Configurable for the client and for one call.
+- Timeouts for the client and for one call, and a `context.Context` on every call.
+- Typed errors: `*APIError` with the status, code, message, request id and response, matched with `errors.Is` against `ErrBadRequest`, `ErrAuthentication`, `ErrPermissionDenied`, `ErrNotFound`, `ErrRateLimit` and `ErrServer`; plus `*ConnectionError`, `*UnexpectedResponseError`, `ErrMissingAPIKey` and `ErrInvalidArgument`.
+- Usage and rate-limit headers on every response (`resp.DataPoints`, `resp.DataPointsRemaining`, `resp.RateLimit`, `resp.Tier` and more).
+- WebSocket streams: `client.Stream.Markets`, `client.Stream.Multiplexed` and `client.Stream.V1`, with typed messages, heartbeat monitoring, automatic reconnect with backoff, resubscribe after reconnect, play-by-play resume, gap detection and a clean close.
+- `client.Do` for API paths the package has no method for yet.
+- Go 1.23 and later. One dependency outside the standard library, `github.com/coder/websocket`.
