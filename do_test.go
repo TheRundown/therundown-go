@@ -121,3 +121,24 @@ func TestDoRejectsABadMethodOrPath(t *testing.T) {
 		t.Errorf("%d requests were sent for invalid calls", server.count())
 	}
 }
+
+func TestDoAcceptsAnEmptyBodyWhenNothingIsDecoded(t *testing.T) {
+	server := newScripted(t, &reply{status: 204})
+	client, _ := newTestClient(t, server.URL)
+
+	resp, err := client.Do(context.Background(), "DELETE", "/api/v2/things/1", nil, nil)
+	if err != nil {
+		t.Fatalf("Do with an empty answer and no target: %v", err)
+	}
+	if resp.StatusCode != 204 || len(resp.Body) != 0 {
+		t.Errorf("resp = %d with %d bytes", resp.StatusCode, len(resp.Body))
+	}
+
+	// With a target, an empty answer cannot be decoded and says so.
+	var out map[string]any
+	_, err = client.Do(context.Background(), "DELETE", "/api/v2/things/1", nil, &out)
+	var unexpected *UnexpectedResponseError
+	if !errors.As(err, &unexpected) {
+		t.Errorf("Do with an empty answer and a target = %v, want an *UnexpectedResponseError", err)
+	}
+}

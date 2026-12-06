@@ -31,7 +31,7 @@ func TestQueryOrderAndLists(t *testing.T) {
 		params := &EventsListParams{
 			Include:    []EventInclude{EventIncludeTeams},
 			MainLine:   Bool(true),
-			Offset:     Int(300),
+			Offset:     Int64(300),
 			OddsFormat: "decimal",
 			MarketIDs:  []int64{1, 2, 3},
 		}
@@ -152,9 +152,9 @@ func TestQueryScalars(t *testing.T) {
 			t.Errorf("false: names = %v", got)
 		}
 	})
-	t.Run("an explicit Int(0) is sent and a nil integer is not", func(t *testing.T) {
+	t.Run("an explicit Int64(0) is sent and a nil integer is not", func(t *testing.T) {
 		zero := requestFor(t, func(c *Client) error {
-			return errOf(c.Events.List(ctx, 4, "2026-12-06", &EventsListParams{Offset: Int(0)}))
+			return errOf(c.Events.List(ctx, 4, "2026-12-06", &EventsListParams{Offset: Int64(0)}))
 		})
 		if got := zero.values("offset"); !reflect.DeepEqual(got, []string{"0"}) {
 			t.Errorf("offset = %q, want 0", got)
@@ -168,7 +168,7 @@ func TestQueryScalars(t *testing.T) {
 	})
 	t.Run("negative and large integers", func(t *testing.T) {
 		req := requestFor(t, func(c *Client) error {
-			return errOf(c.Events.List(ctx, 4, "2026-12-06", &EventsListParams{Offset: Int(-300), MarketIDs: []int64{9007199254740993, -1}}))
+			return errOf(c.Events.List(ctx, 4, "2026-12-06", &EventsListParams{Offset: Int64(-300), MarketIDs: []int64{9007199254740993, -1}}))
 		})
 		if got := req.values("offset"); !reflect.DeepEqual(got, []string{"-300"}) {
 			t.Errorf("offset = %q", got)

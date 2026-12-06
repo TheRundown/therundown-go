@@ -33,7 +33,7 @@
 // Every method takes a [context.Context] first, then the required arguments, then a pointer to
 // a Params struct with the optional parameters (nil for none), then options for that one call.
 // It returns the typed result, a [Response] and an error. Optional numbers and booleans are
-// pointers: fill them in with [Int], [Float] and [Bool].
+// pointers: fill them in with [Int64] and [Bool].
 //
 // For an endpoint this version has no method for, use [Client.Do].
 //

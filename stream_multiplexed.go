@@ -153,7 +153,7 @@ type Subscription struct {
 	stream *MultiplexedStream
 }
 
-// Unsubscribe ends the subscription.
+// Unsubscribe ends the subscription. See MultiplexedStream.Unsubscribe.
 func (s *Subscription) Unsubscribe() { s.stream.Unsubscribe(s.ID) }
 
 // Snapshot asks for a fresh snapshot. It arrives in the stream as snapshot frames followed by
@@ -395,6 +395,10 @@ func (m *MultiplexedStream) abandon(registered *registration, answer chan subscr
 }
 
 // Unsubscribe ends a subscription. It does nothing when the id is not subscribed.
+//
+// It cannot fail, so it returns nothing: the subscription ends here at once, also while the
+// stream is reconnecting, and it is not subscribed again. The server confirms with an
+// *UnsubscribedFrame when the stream is connected.
 func (m *MultiplexedStream) Unsubscribe(id string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

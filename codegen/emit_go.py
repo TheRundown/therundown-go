@@ -436,7 +436,7 @@ def required_params(op: Operation) -> List[Param]:
 
 
 def emit_params(api: Api) -> str:
-    out = [HEADER, "// The optional parameters of each call. A nil params pointer and a zero params struct both mean\n// \"send no optional parameter\". Use Bool, Int and Float to fill pointer fields:\n//\n//\tparams := &therundown.EventsListParams{MainLine: therundown.Bool(true)}\n\n", PACKAGE]
+    out = [HEADER, "// The optional parameters of each call. A nil params pointer and a zero params struct both mean\n// \"send no optional parameter\". Use Bool and Int64 to fill pointer fields:\n//\n//\tparams := &therundown.EventsListParams{MainLine: therundown.Bool(true)}\n\n", PACKAGE]
     uses_time = False
     body: List[str] = []
     for op in api.operations:
@@ -719,9 +719,9 @@ def go_literal(p: Param, value: Any, required: bool) -> str:
     if k == "flag_true":
         return "true"
     if k == "integer":
-        return str(value) if required else f"Int({value})"
+        return str(value) if required else f"Int64({value})"
     if k == "number":
-        return str(value) if required else f"Float({value})"
+        return str(value) if required else f"Ptr({float(value)!r})"
     if k == "datetime":
         return "time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC)"
     return json.dumps(value)

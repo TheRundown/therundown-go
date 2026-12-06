@@ -23,7 +23,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"offset", "25"}, {"format", "epoch"}, {"exclude_canceled", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Sports.Dates(ctx, 4, &SportsDatesParams{Offset: Int(25), Format: "epoch", ExcludeCanceled: true})
+			return c.Sports.Dates(ctx, 4, &SportsDatesParams{Offset: Int64(25), Format: "epoch", ExcludeCanceled: true})
 		},
 	},
 	{
@@ -31,7 +31,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"sport_ids", "19,23"}, {"offset", "25"}, {"format", "epoch"}, {"exclude_canceled", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Sports.DatesForSports(ctx, []int64{19, 23}, &SportsDatesForSportsParams{Offset: Int(25), Format: "epoch", ExcludeCanceled: true})
+			return c.Sports.DatesForSports(ctx, []int64{19, 23}, &SportsDatesForSportsParams{Offset: Int64(25), Format: "epoch", ExcludeCanceled: true})
 		},
 	},
 	{
@@ -63,7 +63,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"market_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"hide_closed", "true"}, {"hide_no_markets", "true"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"line_scope", "main"}, {"include_live", "true"}, {"include", "teams"}, {"include", "all_periods"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.List(ctx, 4, "2026-12-06", &EventsListParams{OddsFormat: "probability", Offset: Int(25), MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true), HideNoMarkets: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, LineScope: "main", IncludeLive: Bool(true), Include: []EventInclude{"teams", "all_periods"}})
+			return c.Events.List(ctx, 4, "2026-12-06", &EventsListParams{OddsFormat: "probability", Offset: Int64(25), MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true), HideNoMarkets: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, LineScope: "main", IncludeLive: Bool(true), Include: []EventInclude{"teams", "all_periods"}})
 		},
 	},
 	{
@@ -71,7 +71,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"sport_ids", "19,23"}, {"offset", "25"}, {"market_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"hide_closed", "true"}, {"hide_no_markets", "true"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"line_scope", "main"}, {"include_live", "true"}, {"include", "teams"}, {"include", "all_periods"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.ListByDate(ctx, "2026-12-06", &EventsListByDateParams{OddsFormat: "probability", SportIDs: []int64{19, 23}, Offset: Int(25), MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true), HideNoMarkets: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, LineScope: "main", IncludeLive: Bool(true), Include: []EventInclude{"teams", "all_periods"}})
+			return c.Events.ListByDate(ctx, "2026-12-06", &EventsListByDateParams{OddsFormat: "probability", SportIDs: []int64{19, 23}, Offset: Int64(25), MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true), HideNoMarkets: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, LineScope: "main", IncludeLive: Bool(true), Include: []EventInclude{"teams", "all_periods"}})
 		},
 	},
 	{
@@ -87,7 +87,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"hide_closed", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.Openers(ctx, 4, "2026-12-06", &EventsOpenersParams{OddsFormat: "probability", Offset: Int(25), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, HideClosed: Bool(true)})
+			return c.Events.Openers(ctx, 4, "2026-12-06", &EventsOpenersParams{OddsFormat: "probability", Offset: Int64(25), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, HideClosed: Bool(true)})
 		},
 	},
 	{
@@ -95,7 +95,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"hide_closed", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.Closing(ctx, 4, "2026-12-06", &EventsClosingParams{OddsFormat: "probability", Offset: Int(25), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, HideClosed: Bool(true)})
+			return c.Events.Closing(ctx, 4, "2026-12-06", &EventsClosingParams{OddsFormat: "probability", Offset: Int64(25), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, HideClosed: Bool(true)})
 		},
 	},
 	{
@@ -127,7 +127,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"limit", "25"}, {"before_sequence", "25"}, {"after_sequence", "25"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.Plays(ctx, "1a8bcd066bbf23306db3403ae621f279", &EventsPlaysParams{Limit: Int(25), BeforeSequence: Int(25), AfterSequence: Int(25)})
+			return c.Events.Plays(ctx, "1a8bcd066bbf23306db3403ae621f279", &EventsPlaysParams{Limit: Int64(25), BeforeSequence: Int64(25), AfterSequence: Int64(25)})
 		},
 	},
 	{
@@ -135,7 +135,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"last_id", "abc123"}, {"sport_id", "25"}, {"affiliate_ids", "19,23"}, {"affiliate_visibility_token", "abc123"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.Delta(ctx, "abc123", &EventsDeltaParams{SportID: Int(25), AffiliateIDs: []int64{19, 23}, AffiliateVisibilityToken: "abc123"})
+			return c.Events.Delta(ctx, "abc123", &EventsDeltaParams{SportID: Int64(25), AffiliateIDs: []int64{19, 23}, AffiliateVisibilityToken: "abc123"})
 		},
 	},
 	{
@@ -143,7 +143,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"class", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"family", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"scope", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"settlement", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"sport_id", "25"}},
 		keyless: false, hasFixture: true, empty: "[]",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.List(ctx, &MarketsListParams{Class: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Family: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Scope: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Settlement: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, SportID: Int(25)})
+			return c.Markets.List(ctx, &MarketsListParams{Class: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Family: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Scope: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Settlement: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, SportID: Int64(25)})
 		},
 	},
 	{
@@ -151,7 +151,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}, {"hide_closed_markets", "1"}, {"include_counts", "1"}, {"offset", "25"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.Available(ctx, 4, "2026-12-06", &MarketsAvailableParams{MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", HideClosedMarkets: Bool(true), IncludeCounts: Bool(true), Offset: Int(25)})
+			return c.Markets.Available(ctx, 4, "2026-12-06", &MarketsAvailableParams{MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", HideClosedMarkets: Bool(true), IncludeCounts: Bool(true), Offset: Int64(25)})
 		},
 	},
 	{
@@ -159,7 +159,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}, {"hide_closed_markets", "1"}, {"include_counts", "1"}, {"offset", "25"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.AvailableByDate(ctx, "2026-12-06", &MarketsAvailableByDateParams{MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", HideClosedMarkets: Bool(true), IncludeCounts: Bool(true), Offset: Int(25)})
+			return c.Markets.AvailableByDate(ctx, "2026-12-06", &MarketsAvailableByDateParams{MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", HideClosedMarkets: Bool(true), IncludeCounts: Bool(true), Offset: Int64(25)})
 		},
 	},
 	{
@@ -175,7 +175,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"from", "2026-12-06T18:30:00Z"}, {"to", "2026-12-06T18:30:00Z"}, {"limit", "25"}, {"main_line", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.History(ctx, "1a8bcd066bbf23306db3403ae621f279", &MarketsHistoryParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int(25), MainLine: Bool(true)})
+			return c.Markets.History(ctx, "1a8bcd066bbf23306db3403ae621f279", &MarketsHistoryParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), MainLine: Bool(true)})
 		},
 	},
 	{
@@ -191,7 +191,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"participant_id", "25"}, {"affiliate_ids", "19,23"}, {"line", "2026"}, {"from", "2026-12-06T18:30:00Z"}, {"to", "2026-12-06T18:30:00Z"}, {"limit", "25"}, {"main_line", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.LineHistory(ctx, "1a8bcd066bbf23306db3403ae621f279", 4, &MarketsLineHistoryParams{OddsFormat: "probability", ParticipantID: Int(25), AffiliateIDs: []int64{19, 23}, Line: "2026", From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int(25), MainLine: Bool(true)})
+			return c.Markets.LineHistory(ctx, "1a8bcd066bbf23306db3403ae621f279", 4, &MarketsLineHistoryParams{OddsFormat: "probability", ParticipantID: Int64(25), AffiliateIDs: []int64{19, 23}, Line: "2026", From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), MainLine: Bool(true)})
 		},
 	},
 	{
@@ -199,7 +199,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"market_line_price_ids", "19,23"}, {"odds_format", "probability"}, {"from", "2026-12-06T18:30:00Z"}, {"to", "2026-12-06T18:30:00Z"}, {"limit", "25"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.PriceHistory(ctx, []int64{19, 23}, &MarketsPriceHistoryParams{OddsFormat: "probability", From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int(25), AffiliateIDs: []int64{19, 23}, MainLine: Bool(true)})
+			return c.Markets.PriceHistory(ctx, []int64{19, 23}, &MarketsPriceHistoryParams{OddsFormat: "probability", From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), AffiliateIDs: []int64{19, 23}, MainLine: Bool(true)})
 		},
 	},
 	{
@@ -215,7 +215,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"last_id", "2026"}, {"odds_format", "probability"}, {"sport_id", "25"}, {"affiliate_ids", "19,23"}, {"market_ids", "19,23"}, {"event_id", "abc123"}, {"limit", "25"}, {"affiliate_visibility_token", "abc123"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.Delta(ctx, "2026", &MarketsDeltaParams{OddsFormat: "probability", SportID: Int(25), AffiliateIDs: []int64{19, 23}, MarketIDs: []int64{19, 23}, EventID: "abc123", Limit: Int(25), AffiliateVisibilityToken: "abc123"})
+			return c.Markets.Delta(ctx, "2026", &MarketsDeltaParams{OddsFormat: "probability", SportID: Int64(25), AffiliateIDs: []int64{19, 23}, MarketIDs: []int64{19, 23}, EventID: "abc123", Limit: Int64(25), AffiliateVisibilityToken: "abc123"})
 		},
 	},
 	{
@@ -223,7 +223,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"event_id", "abc123"}, {"market_id", "25"}, {"odds_format", "probability"}, {"period_id", "25"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"limit", "25"}, {"include_live", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.BestLine(ctx, "abc123", 25, &OddsBestLineParams{OddsFormat: "probability", PeriodID: Int(25), ParticipantID: Int(25), ParticipantType: Int(25), MarketParticipantID: Int(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Limit: Int(25), IncludeLive: Bool(true)})
+			return c.Odds.BestLine(ctx, "abc123", 25, &OddsBestLineParams{OddsFormat: "probability", PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Limit: Int64(25), IncludeLive: Bool(true)})
 		},
 	},
 	{
@@ -231,7 +231,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"market_id", "25"}, {"odds_format", "probability"}, {"period_id", "25"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"limit", "25"}, {"include_live", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.BestLineForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", 25, &OddsBestLineForEventParams{OddsFormat: "probability", PeriodID: Int(25), ParticipantID: Int(25), ParticipantType: Int(25), MarketParticipantID: Int(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Limit: Int(25), IncludeLive: Bool(true)})
+			return c.Odds.BestLineForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", 25, &OddsBestLineForEventParams{OddsFormat: "probability", PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Limit: Int64(25), IncludeLive: Bool(true)})
 		},
 	},
 	{
@@ -239,7 +239,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"market_id", "25"}, {"odds_format", "probability"}, {"period_id", "25"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"include_all", "true"}, {"all_limit", "25"}, {"sample_limit", "25"}, {"limit", "25"}, {"offset", "25"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.BestLines(ctx, 4, "2026-12-06", 25, &OddsBestLinesParams{OddsFormat: "probability", PeriodID: Int(25), ParticipantID: Int(25), ParticipantType: Int(25), MarketParticipantID: Int(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, IncludeAll: Bool(true), AllLimit: Int(25), SampleLimit: Int(25), Limit: Int(25), Offset: Int(25)})
+			return c.Odds.BestLines(ctx, 4, "2026-12-06", 25, &OddsBestLinesParams{OddsFormat: "probability", PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, IncludeAll: Bool(true), AllLimit: Int64(25), SampleLimit: Int64(25), Limit: Int64(25), Offset: Int64(25)})
 		},
 	},
 	{
@@ -247,7 +247,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"event_id", "abc123"}, {"odds_format", "probability"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"devig", "curve"}, {"min_books", "25"}, {"include_books", "true"}, {"include_exchanges", "true"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.Consensus(ctx, "abc123", &OddsConsensusParams{OddsFormat: "probability", MarketID: Int(25), PeriodID: Int(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int(25), ParticipantType: Int(25), MarketParticipantID: Int(25), Side: "under"})
+			return c.Odds.Consensus(ctx, "abc123", &OddsConsensusParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int64(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under"})
 		},
 	},
 	{
@@ -255,7 +255,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"devig", "curve"}, {"min_books", "25"}, {"include_books", "true"}, {"include_exchanges", "true"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.ConsensusForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &OddsConsensusForEventParams{OddsFormat: "probability", MarketID: Int(25), PeriodID: Int(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int(25), ParticipantType: Int(25), MarketParticipantID: Int(25), Side: "under"})
+			return c.Odds.ConsensusForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &OddsConsensusForEventParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int64(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under"})
 		},
 	},
 	{
@@ -263,7 +263,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"devig", "curve"}, {"min_books", "25"}, {"include_books", "true"}, {"include_exchanges", "true"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"sample_limit", "25"}, {"limit", "25"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.ConsensusByDate(ctx, 4, "2026-12-06", &OddsConsensusByDateParams{OddsFormat: "probability", Offset: Int(25), MarketID: Int(25), PeriodID: Int(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int(25), ParticipantType: Int(25), MarketParticipantID: Int(25), Side: "under", SampleLimit: Int(25), Limit: Int(25)})
+			return c.Odds.ConsensusByDate(ctx, 4, "2026-12-06", &OddsConsensusByDateParams{OddsFormat: "probability", Offset: Int64(25), MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int64(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", SampleLimit: Int64(25), Limit: Int64(25)})
 		},
 	},
 	{
@@ -271,7 +271,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"sport_id", "25"}, {"odds_format", "probability"}, {"date", "abc123"}, {"offset", "25"}, {"window_minutes", "25"}, {"affiliate_ids", "19,23"}, {"limit", "25"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.Steamers(ctx, 25, &OddsSteamersParams{OddsFormat: "probability", Date: "abc123", Offset: Int(25), WindowMinutes: Int(25), AffiliateIDs: []int64{19, 23}, Limit: Int(25)})
+			return c.Odds.Steamers(ctx, 25, &OddsSteamersParams{OddsFormat: "probability", Date: "abc123", Offset: Int64(25), WindowMinutes: Int64(25), AffiliateIDs: []int64{19, 23}, Limit: Int64(25)})
 		},
 	},
 	{
@@ -279,7 +279,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"window_minutes", "25"}, {"affiliate_ids", "19,23"}, {"limit", "25"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.SteamersByDate(ctx, 4, "2026-12-06", &OddsSteamersByDateParams{OddsFormat: "probability", Offset: Int(25), WindowMinutes: Int(25), AffiliateIDs: []int64{19, 23}, Limit: Int(25)})
+			return c.Odds.SteamersByDate(ctx, 4, "2026-12-06", &OddsSteamersByDateParams{OddsFormat: "probability", Offset: Int64(25), WindowMinutes: Int64(25), AffiliateIDs: []int64{19, 23}, Limit: Int64(25)})
 		},
 	},
 	{
@@ -287,7 +287,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"sport_id", "25"}, {"affiliate_id", "25"}, {"odds_format", "probability"}, {"date", "abc123"}, {"offset", "25"}, {"market_id", "25"}, {"period_id", "25"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"min_peers", "25"}, {"sample_limit", "25"}, {"limit", "25"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.Outliers(ctx, 25, 25, &OddsOutliersParams{OddsFormat: "probability", Date: "abc123", Offset: Int(25), MarketID: Int(25), PeriodID: Int(25), ParticipantID: Int(25), ParticipantType: Int(25), MarketParticipantID: Int(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, MinPeers: Int(25), SampleLimit: Int(25), Limit: Int(25)})
+			return c.Odds.Outliers(ctx, 25, 25, &OddsOutliersParams{OddsFormat: "probability", Date: "abc123", Offset: Int64(25), MarketID: Int64(25), PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, MinPeers: Int64(25), SampleLimit: Int64(25), Limit: Int64(25)})
 		},
 	},
 	{
@@ -295,7 +295,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"affiliate_id", "25"}, {"odds_format", "probability"}, {"offset", "25"}, {"market_id", "25"}, {"period_id", "25"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"min_peers", "25"}, {"sample_limit", "25"}, {"limit", "25"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.OutliersByDate(ctx, 4, "2026-12-06", 25, &OddsOutliersByDateParams{OddsFormat: "probability", Offset: Int(25), MarketID: Int(25), PeriodID: Int(25), ParticipantID: Int(25), ParticipantType: Int(25), MarketParticipantID: Int(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, MinPeers: Int(25), SampleLimit: Int(25), Limit: Int(25)})
+			return c.Odds.OutliersByDate(ctx, 4, "2026-12-06", 25, &OddsOutliersByDateParams{OddsFormat: "probability", Offset: Int64(25), MarketID: Int64(25), PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, MinPeers: Int64(25), SampleLimit: Int64(25), Limit: Int64(25)})
 		},
 	},
 	{
@@ -325,7 +325,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"from", "abc123"}, {"to", "abc123"}, {"offset", "25"}, {"limit", "25"}, {"cursor", "abc123"}, {"include_settled", "true"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"line_scope", "main"}, {"include_live", "true"}, {"hide_closed", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Futures.List(ctx, 4, &FuturesListParams{OddsFormat: "probability", From: "abc123", To: "abc123", Offset: Int(25), Limit: Int(25), Cursor: "abc123", IncludeSettled: Bool(true), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, LineScope: "main", IncludeLive: Bool(true), HideClosed: Bool(true)})
+			return c.Futures.List(ctx, 4, &FuturesListParams{OddsFormat: "probability", From: "abc123", To: "abc123", Offset: Int64(25), Limit: Int64(25), Cursor: "abc123", IncludeSettled: Bool(true), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, LineScope: "main", IncludeLive: Bool(true), HideClosed: Bool(true)})
 		},
 	},
 	{
@@ -341,7 +341,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"affiliate_ids", "19,23"}, {"sport_id", "25"}, {"event_id", "abc123"}, {"type", "profit_boost"}, {"status", "all"}, {"date", "2026-12-06"}, {"limit", "25"}, {"cursor", "abc123"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Promotions.List(ctx, &PromotionsListParams{OddsFormat: "probability", AffiliateIDs: []int64{19, 23}, SportID: Int(25), EventID: "abc123", Type: "profit_boost", Status: "all", Date: "2026-12-06", Limit: Int(25), Cursor: "abc123"})
+			return c.Promotions.List(ctx, &PromotionsListParams{OddsFormat: "probability", AffiliateIDs: []int64{19, 23}, SportID: Int64(25), EventID: "abc123", Type: "profit_boost", Status: "all", Date: "2026-12-06", Limit: Int64(25), Cursor: "abc123"})
 		},
 	},
 	{
@@ -365,7 +365,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"stats_ids", "19,23"}, {"year", "25"}, {"season_type", "2026"}, {"stat_ids", "19,23"}},
 		keyless: false, hasFixture: true, empty: "[]",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Teams.Stats(ctx, 4, &TeamsStatsParams{StatsIDs: []int64{19, 23}, Year: Int(25), SeasonType: "2026", StatIDs: []int64{19, 23}})
+			return c.Teams.Stats(ctx, 4, &TeamsStatsParams{StatsIDs: []int64{19, 23}, Year: Int64(25), SeasonType: "2026", StatIDs: []int64{19, 23}})
 		},
 	},
 	{
@@ -373,7 +373,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"stats_ids", "19,23"}, {"player_ids", "19,23"}, {"year", "25"}, {"season_type", "2026"}, {"stat_ids", "19,23"}},
 		keyless: false, hasFixture: true, empty: "[]",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Teams.PlayerStats(ctx, 4, &TeamsPlayerStatsParams{StatsIDs: []int64{19, 23}, PlayerIDs: []int64{19, 23}, Year: Int(25), SeasonType: "2026", StatIDs: []int64{19, 23}})
+			return c.Teams.PlayerStats(ctx, 4, &TeamsPlayerStatsParams{StatsIDs: []int64{19, 23}, PlayerIDs: []int64{19, 23}, Year: Int64(25), SeasonType: "2026", StatIDs: []int64{19, 23}})
 		},
 	},
 	{
@@ -389,7 +389,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"id", "25"}, {"sport_id", "25"}},
 		keyless: false, hasFixture: true, empty: "[]",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Stats.List(ctx, &StatsListParams{ID: Int(25), SportID: Int(25)})
+			return c.Stats.List(ctx, &StatsListParams{ID: Int64(25), SportID: Int64(25)})
 		},
 	},
 	{
@@ -405,7 +405,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"stats_ids", "19,23"}, {"team_id", "25"}, {"stat_ids", "19,23"}},
 		keyless: false, hasFixture: true, empty: "[]",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Stats.ForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &StatsForEventParams{StatsIDs: []int64{19, 23}, TeamID: Int(25), StatIDs: []int64{19, 23}})
+			return c.Stats.ForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &StatsForEventParams{StatsIDs: []int64{19, 23}, TeamID: Int64(25), StatIDs: []int64{19, 23}})
 		},
 	},
 	{
@@ -421,7 +421,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"include", "regions,sports"}, {"sport_id", "25"}},
 		keyless: true, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Reference.Affiliates(ctx, &ReferenceAffiliatesParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int(25)})
+			return c.Reference.Affiliates(ctx, &ReferenceAffiliatesParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
 		},
 	},
 	{
@@ -429,7 +429,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"include", "regions,sports"}, {"sport_id", "25"}},
 		keyless: true, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Reference.Sportsbooks(ctx, &ReferenceSportsbooksParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int(25)})
+			return c.Reference.Sportsbooks(ctx, &ReferenceSportsbooksParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
 		},
 	},
 	{
@@ -485,7 +485,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"offset", "25"}, {"format", "epoch"}, {"exclude_canceled", "true"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Sports.Dates(ctx, 4, &V1SportsDatesParams{Offset: Int(25), Format: "epoch", ExcludeCanceled: true})
+			return c.V1.Sports.Dates(ctx, 4, &V1SportsDatesParams{Offset: Int64(25), Format: "epoch", ExcludeCanceled: true})
 		},
 	},
 	{
@@ -517,7 +517,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"limit", "25"}, {"season_year", "25"}, {"season_type_id", "25"}, {"from", "2026-12-06"}, {"team_id", "25"}, {"last_event_uuid", "abc123"}, {"sort", "desc"}, {"conference_id", "25"}, {"division_id", "25"}, {"include", "teams"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Sports.Schedule(ctx, 4, &V1SportsScheduleParams{Limit: Int(25), SeasonYear: Int(25), SeasonTypeID: Int(25), From: "2026-12-06", TeamID: Int(25), LastEventUUID: "abc123", Sort: "desc", ConferenceID: Int(25), DivisionID: Int(25), Include: []ScheduleInclude{"teams"}})
+			return c.V1.Sports.Schedule(ctx, 4, &V1SportsScheduleParams{Limit: Int64(25), SeasonYear: Int64(25), SeasonTypeID: Int64(25), From: "2026-12-06", TeamID: Int64(25), LastEventUUID: "abc123", Sort: "desc", ConferenceID: Int64(25), DivisionID: Int64(25), Include: []ScheduleInclude{"teams"}})
 		},
 	},
 	{
@@ -525,7 +525,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"conference_id", "25"}, {"division_id", "25"}, {"affiliate_ids", "19,23"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"include", "all_periods"}, {"include", "teams"}, {"market_ids", "19,23"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.List(ctx, 4, "2026-12-06", &V1EventsListParams{OddsFormat: "probability", Offset: Int(25), ConferenceID: Int(25), DivisionID: Int(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
+			return c.V1.Events.List(ctx, 4, "2026-12-06", &V1EventsListParams{OddsFormat: "probability", Offset: Int64(25), ConferenceID: Int64(25), DivisionID: Int64(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
 		},
 	},
 	{
@@ -549,7 +549,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"conference_id", "25"}, {"division_id", "25"}, {"affiliate_ids", "19,23"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"include", "all_periods"}, {"include", "teams"}, {"market_ids", "19,23"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.Openers(ctx, 4, "2026-12-06", &V1EventsOpenersParams{OddsFormat: "probability", Offset: Int(25), ConferenceID: Int(25), DivisionID: Int(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
+			return c.V1.Events.Openers(ctx, 4, "2026-12-06", &V1EventsOpenersParams{OddsFormat: "probability", Offset: Int64(25), ConferenceID: Int64(25), DivisionID: Int64(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
 		},
 	},
 	{
@@ -557,7 +557,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"conference_id", "25"}, {"division_id", "25"}, {"affiliate_ids", "19,23"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"include", "all_periods"}, {"include", "teams"}, {"market_ids", "19,23"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.Closing(ctx, 4, "2026-12-06", &V1EventsClosingParams{OddsFormat: "probability", Offset: Int(25), ConferenceID: Int(25), DivisionID: Int(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
+			return c.V1.Events.Closing(ctx, 4, "2026-12-06", &V1EventsClosingParams{OddsFormat: "probability", Offset: Int64(25), ConferenceID: Int64(25), DivisionID: Int64(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
 		},
 	},
 	{
@@ -565,7 +565,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"last_id", "abc123"}, {"odds_format", "probability"}, {"sport_id", "25"}, {"affiliate_ids", "19,23"}, {"include", "all_periods"}, {"include", "teams"}, {"affiliate_visibility_token", "abc123"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.Delta(ctx, "abc123", &V1EventsDeltaParams{OddsFormat: "probability", SportID: Int(25), AffiliateIDs: []int64{19, 23}, Include: []V1EventInclude{"all_periods", "teams"}, AffiliateVisibilityToken: "abc123"})
+			return c.V1.Events.Delta(ctx, "abc123", &V1EventsDeltaParams{OddsFormat: "probability", SportID: Int64(25), AffiliateIDs: []int64{19, 23}, Include: []V1EventInclude{"all_periods", "teams"}, AffiliateVisibilityToken: "abc123"})
 		},
 	},
 	{
@@ -573,7 +573,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"last_id", "abc123"}, {"odds_format", "probability"}, {"sport_id", "25"}, {"affiliate_ids", "19,23"}, {"affiliate_visibility_token", "abc123"}},
 		keyless: false, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.DeltaV2(ctx, "abc123", &V1EventsDeltaV2Params{OddsFormat: "probability", SportID: Int(25), AffiliateIDs: []int64{19, 23}, AffiliateVisibilityToken: "abc123"})
+			return c.V1.Events.DeltaV2(ctx, "abc123", &V1EventsDeltaV2Params{OddsFormat: "probability", SportID: Int64(25), AffiliateIDs: []int64{19, 23}, AffiliateVisibilityToken: "abc123"})
 		},
 	},
 	{
@@ -621,7 +621,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"include", "regions,sports"}, {"sport_id", "25"}},
 		keyless: true, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Reference.Affiliates(ctx, &V1ReferenceAffiliatesParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int(25)})
+			return c.V1.Reference.Affiliates(ctx, &V1ReferenceAffiliatesParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
 		},
 	},
 	{
@@ -629,7 +629,7 @@ var contractCases = []contractCase{
 		query:   [][2]string{{"include", "regions,sports"}, {"sport_id", "25"}},
 		keyless: true, hasFixture: true, empty: "{}",
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Reference.Sportsbooks(ctx, &V1ReferenceSportsbooksParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int(25)})
+			return c.V1.Reference.Sportsbooks(ctx, &V1ReferenceSportsbooksParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
 		},
 	},
 	{

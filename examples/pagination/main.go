@@ -19,7 +19,7 @@ func run(ctx context.Context) error {
 	client := therundown.NewClient()
 
 	// Every NFL futures competition, fetched 25 at a time.
-	params := &therundown.FuturesListParams{Limit: therundown.Int(25)}
+	params := &therundown.FuturesListParams{Limit: therundown.Int64(25)}
 	for competition, err := range client.Futures.ListAll(ctx, 2, params) {
 		if err != nil {
 			return err

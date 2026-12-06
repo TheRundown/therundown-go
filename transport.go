@@ -169,11 +169,12 @@ func setHeaders(h http.Header, cfg *config, hasBody bool) {
 
 // decode reads a 2xx body into out.
 func decode(resp *Response, out any) error {
+	if out == nil {
+		// Only Client.Do passes no target. Its caller reads Response.Body, which may be empty.
+		return nil
+	}
 	if len(bytes.TrimSpace(resp.Body)) == 0 {
 		return &UnexpectedResponseError{StatusCode: resp.StatusCode, Response: resp, message: "therundown: the API answered with an empty body"}
-	}
-	if out == nil {
-		return nil
 	}
 	if err := json.Unmarshal(resp.Body, out); err != nil {
 		message := "therundown: the API answered with a body this version of the package cannot read: " + err.Error()

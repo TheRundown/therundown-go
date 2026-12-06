@@ -115,7 +115,7 @@ func main() {
 		}},
 		{"pages through futures", func(ctx context.Context) error {
 			seen := map[string]bool{}
-			for competition, err := range client.Futures.ListAll(ctx, nfl, &therundown.FuturesListParams{Limit: therundown.Int(5)}) {
+			for competition, err := range client.Futures.ListAll(ctx, nfl, &therundown.FuturesListParams{Limit: therundown.Int64(5)}) {
 				if err != nil {
 					return err
 				}

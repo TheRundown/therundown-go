@@ -37,7 +37,7 @@ func run(ctx context.Context) error {
 	// Later: what changed since the snapshot. This call takes market IDs as written, so 41, 42
 	// and 43 add the live versions of the three markets.
 	changes, _, err := client.Markets.Delta(ctx, meta.GetDeltaLastID().String(), &therundown.MarketsDeltaParams{
-		SportID:                  therundown.Int(4),
+		SportID:                  therundown.Int64(4),
 		MarketIDs:                []int64{1, 2, 3, 41, 42, 43},
 		AffiliateVisibilityToken: meta.GetAffiliateVisibilityToken(),
 	})

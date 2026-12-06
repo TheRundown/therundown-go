@@ -189,7 +189,7 @@ func TestFuturesListAll(t *testing.T) {
 			"next":  futuresPage("", "e2"),
 		})
 		c, _ := newTestClient(t, srv.URL)
-		params := &FuturesListParams{Cursor: "begin", Limit: Int(1), MarketIDs: []int64{7}}
+		params := &FuturesListParams{Cursor: "begin", Limit: Int64(1), MarketIDs: []int64{7}}
 		before := *params
 		collect(c.Futures.ListAll(ctx, 4, params))
 		if params.Cursor != "begin" || !reflect.DeepEqual(*params, before) {
@@ -461,7 +461,7 @@ func TestPromotionsListAll(t *testing.T) {
 	t.Run("starts from the cursor in params and keeps the other params", func(t *testing.T) {
 		srv := newPagedServer(t, "cursor", map[string]*reply{"start": promotionsPage("p2", "a"), "p2": promotionsPage("", "b")})
 		c, _ := newTestClient(t, srv.URL)
-		params := &PromotionsListParams{Cursor: "start", AffiliateIDs: []int64{19, 23}, Limit: Int(1)}
+		params := &PromotionsListParams{Cursor: "start", AffiliateIDs: []int64{19, 23}, Limit: Int64(1)}
 		got := collect(c.Promotions.ListAll(ctx, params))
 		if len(got.items) != 2 || params.Cursor != "start" {
 			t.Errorf("items = %d, params.Cursor = %q", len(got.items), params.Cursor)
@@ -543,7 +543,7 @@ func TestV1ScheduleAll(t *testing.T) {
 	t.Run("starts from last_event_uuid in params and leaves the params alone", func(t *testing.T) {
 		srv := newPagedServer(t, "last_event_uuid", map[string]*reply{"seed": schedulePage("u1"), "u1": schedulePage()})
 		c, _ := newTestClient(t, srv.URL)
-		params := &V1SportsScheduleParams{LastEventUUID: "seed", Limit: Int(2), Include: []ScheduleInclude{}}
+		params := &V1SportsScheduleParams{LastEventUUID: "seed", Limit: Int64(2), Include: []ScheduleInclude{}}
 		before := *params
 		got := collect(c.V1.Sports.ScheduleAll(ctx, 4, params))
 		if len(got.items) != 1 {

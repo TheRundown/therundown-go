@@ -575,7 +575,9 @@ func TestStreamBufferOverflowEndsTheStream(t *testing.T) {
 	}
 	defer stream.Close()
 	conn := server.next()
-	for i := 0; i < 5; i++ {
+	// The third message overflows a buffer of two. The server sends no more than that: the
+	// stream drops the connection at once, so a later write could fail.
+	for i := 0; i < 3; i++ {
 		conn.send(frame(t, "markets_usage"))
 	}
 	// Nothing is read until the buffer has overflowed.

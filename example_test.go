@@ -79,7 +79,7 @@ func ExampleFuturesService_ListAll() {
 	client := therundown.NewClient()
 	ctx := context.Background()
 
-	params := &therundown.FuturesListParams{Limit: therundown.Int(25)}
+	params := &therundown.FuturesListParams{Limit: therundown.Int64(25)}
 	for competition, err := range client.Futures.ListAll(ctx, 2, params) {
 		if err != nil {
 			log.Fatal(err)
@@ -101,7 +101,7 @@ func ExampleMarketsService_Delta() {
 	meta := snapshot.GetMeta()
 
 	changes, _, err := client.Markets.Delta(ctx, meta.GetDeltaLastID().String(), &therundown.MarketsDeltaParams{
-		SportID:                  therundown.Int(4),
+		SportID:                  therundown.Int64(4),
 		MarketIDs:                []int64{1, 2, 3},
 		AffiliateVisibilityToken: meta.GetAffiliateVisibilityToken(),
 	})

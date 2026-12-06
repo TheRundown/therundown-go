@@ -674,9 +674,9 @@ func TestRequestHeaders(t *testing.T) {
 		srv := newScripted(t, ok(`{}`))
 		c, _ := newTestClient(t, srv.URL)
 		body := &ParlayBookRequest{
-			Legs:         []*ParlayLegRequest{{EventID: "e1", MarketID: 1}, {EventID: "e2", MarketID: 2, PeriodID: Int(0)}},
+			Legs:         []*ParlayLegRequest{{EventID: "e1", MarketID: 1}, {EventID: "e2", MarketID: 2, PeriodID: Int64(0)}},
 			AffiliateIDs: []int64{19, 23},
-			Limit:        Int(5),
+			Limit:        Int64(5),
 		}
 		if _, _, err := c.Odds.ParlayBook(ctx, body, nil, WithHeader("Content-Type", "text/plain")); err != nil {
 			t.Fatal(err)

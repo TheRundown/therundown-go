@@ -36,7 +36,7 @@ func run(ctx context.Context) error {
 	history, _, err := client.Markets.History(ctx, schedule.GetEvents()[0].GetEventID(), &therundown.MarketsHistoryParams{
 		MarketIDs:    []int64{1},
 		AffiliateIDs: []int64{19},
-		Limit:        therundown.Int(20),
+		Limit:        therundown.Int64(20),
 	})
 	if err != nil {
 		return err

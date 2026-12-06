@@ -102,7 +102,7 @@ Every method has the same shape:
 
 - A `context.Context` comes first. Cancel it or give it a deadline to stop the call.
 - The required arguments follow.
-- Optional parameters go in a `...Params` struct. Pass `nil` when you need none. Optional numbers and booleans are pointers, so the helpers `therundown.Int`, `therundown.Bool` and `therundown.Float` are there to fill them in.
+- Optional parameters go in a `...Params` struct. Pass `nil` when you need none. Optional numbers and booleans are pointers, so the helpers `therundown.Int64` and `therundown.Bool` are there to fill them in.
 - Options for that one call come last, for example `therundown.WithTimeout(5*time.Second)`.
 
 A method returns the typed result, a `*therundown.Response` and an error. Create one client and reuse it. A client is safe for use by many goroutines.
@@ -182,7 +182,7 @@ Endpoints that page have an `...All` method that returns an iterator and fetches
 
 ```go
 	// Every NFL futures competition, fetched 25 at a time.
-	params := &therundown.FuturesListParams{Limit: therundown.Int(25)}
+	params := &therundown.FuturesListParams{Limit: therundown.Int64(25)}
 	for competition, err := range client.Futures.ListAll(ctx, 2, params) {
 		if err != nil {
 			return err
@@ -214,7 +214,7 @@ Load prices once, then ask only for what changed since. The first call hands you
 	// Later: what changed since the snapshot. This call takes market IDs as written, so 41, 42
 	// and 43 add the live versions of the three markets.
 	changes, _, err := client.Markets.Delta(ctx, meta.GetDeltaLastID().String(), &therundown.MarketsDeltaParams{
-		SportID:                  therundown.Int(4),
+		SportID:                  therundown.Int64(4),
 		MarketIDs:                []int64{1, 2, 3, 41, 42, 43},
 		AffiliateVisibilityToken: meta.GetAffiliateVisibilityToken(),
 	})
@@ -439,7 +439,7 @@ Price history for an event:
 	history, _, err := client.Markets.History(ctx, schedule.GetEvents()[0].GetEventID(), &therundown.MarketsHistoryParams{
 		MarketIDs:    []int64{1},
 		AffiliateIDs: []int64{19},
-		Limit:        therundown.Int(20),
+		Limit:        therundown.Int64(20),
 	})
 	if err != nil {
 		return err

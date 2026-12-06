@@ -283,24 +283,24 @@ func TestMultiplexedSubscriptionParamsWireForm(t *testing.T) {
 				ExcludeAlternatesAffiliateIDs: []int64{19},
 				Snapshot:                      true,
 				Date:                          "2026-12-06",
-				Offset:                        Int(-300),
+				Offset:                        Int64(-300),
 				ParticipantIDs:                []int64{5, 6},
 				ParticipantType:               ParticipantTypeTeam,
 				HideNoMarkets:                 true,
 				EventStatus:                   []string{"STATUS_SCHEDULED", "STATUS_IN_PROGRESS"},
 				ExcludeStatus:                 []string{"STATUS_FINAL"},
-				Limit:                         Int(50),
-				BeforeSequence:                Int(90),
-				AfterSequence:                 Int(10),
+				Limit:                         Int64(50),
+				BeforeSequence:                Int64(90),
+				AfterSequence:                 Int64(10),
 				ResumePlays:                   map[string]int64{"a": 3},
 			},
 			want: `{"sport_ids":[4,2],"event_ids":["a","b"],"market_ids":[1,2],"affiliate_ids":[19,23],"main_line":true,"include_live":false,"exclude_liquidity_only":true,"exclude_alternates_affiliate_ids":[19],"snapshot":true,"date":"2026-12-06","offset":"-300","participant_ids":[5,6],"participant_type":"TYPE_TEAM","hide_no_markets":true,"event_status":"STATUS_SCHEDULED,STATUS_IN_PROGRESS","exclude_status":"STATUS_FINAL","limit":50,"before_sequence":90,"after_sequence":10,"resume":{"plays":{"a":3}}}`,
 		},
 		{"lists are JSON arrays", &SubscriptionParams{SportIDs: []int64{4}, EventIDs: []string{"x"}, MarketIDs: []int64{1}, AffiliateIDs: []int64{19}, ParticipantIDs: []int64{7}, ExcludeAlternatesAffiliateIDs: []int64{3}},
 			`{"sport_ids":[4],"event_ids":["x"],"market_ids":[1],"affiliate_ids":[19],"participant_ids":[7],"exclude_alternates_affiliate_ids":[3]}`},
-		{"a negative offset is a string", &SubscriptionParams{Offset: Int(-300)}, `{"offset":"-300"}`},
-		{"a zero offset is still sent", &SubscriptionParams{Offset: Int(0)}, `{"offset":"0"}`},
-		{"a positive offset is a string", &SubscriptionParams{Offset: Int(120)}, `{"offset":"120"}`},
+		{"a negative offset is a string", &SubscriptionParams{Offset: Int64(-300)}, `{"offset":"-300"}`},
+		{"a zero offset is still sent", &SubscriptionParams{Offset: Int64(0)}, `{"offset":"0"}`},
+		{"a positive offset is a string", &SubscriptionParams{Offset: Int64(120)}, `{"offset":"120"}`},
 		{"statuses are joined with commas", &SubscriptionParams{EventStatus: []string{"A", "B", "C"}, ExcludeStatus: []string{"D", "E"}}, `{"event_status":"A,B,C","exclude_status":"D,E"}`},
 		{"one status is a plain string", &SubscriptionParams{EventStatus: []string{"A"}}, `{"event_status":"A"}`},
 		{"no statuses are left out", &SubscriptionParams{EventStatus: []string{}, ExcludeStatus: []string{}}, `{}`},
@@ -310,7 +310,7 @@ func TestMultiplexedSubscriptionParamsWireForm(t *testing.T) {
 		{"include_live unset is left out", &SubscriptionParams{IncludeLive: nil}, `{}`},
 		{"false switches are left out", &SubscriptionParams{MainLine: false, ExcludeLiquidityOnly: false, Snapshot: false, HideNoMarkets: false}, `{}`},
 		{"true switches are sent", &SubscriptionParams{MainLine: true, ExcludeLiquidityOnly: true, Snapshot: true, HideNoMarkets: true}, `{"main_line":true,"exclude_liquidity_only":true,"snapshot":true,"hide_no_markets":true}`},
-		{"play sequences", &SubscriptionParams{Limit: Int(50), BeforeSequence: Int(9), AfterSequence: Int(3)}, `{"limit":50,"before_sequence":9,"after_sequence":3}`},
+		{"play sequences", &SubscriptionParams{Limit: Int64(50), BeforeSequence: Int64(9), AfterSequence: Int64(3)}, `{"limit":50,"before_sequence":9,"after_sequence":3}`},
 		{"resume plays", &SubscriptionParams{ResumePlays: map[string]int64{"e1": 12, "e2": 0}}, `{"resume":{"plays":{"e1":12,"e2":0}}}`},
 	}
 	for _, tc := range cases {
@@ -673,7 +673,7 @@ func TestMultiplexedSnapshotAndResync(t *testing.T) {
 	defer m.Close()
 	sub, _ := subscribeOK(t, m, conn, "", ChannelMarkets, nil)
 
-	params := &SubscriptionParams{Snapshot: true, Date: "2026-12-06", Offset: Int(-300), EventStatus: []string{"A", "B"}}
+	params := &SubscriptionParams{Snapshot: true, Date: "2026-12-06", Offset: Int64(-300), EventStatus: []string{"A", "B"}}
 	wantParams := `{"snapshot":true,"date":"2026-12-06","offset":"-300","event_status":"A,B"}`
 
 	calls := []struct {
@@ -750,7 +750,7 @@ func TestMultiplexedReconnectSubscribesAgain(t *testing.T) {
 		t.Errorf("the first open reported reconnected")
 	}
 	_, first := subscribeOK(t, m, conn1, "", ChannelMarkets, &SubscriptionParams{SportIDs: []int64{4}, MainLine: true})
-	_, second := subscribeOK(t, m, conn1, "", ChannelScores, &SubscriptionParams{Date: "2026-12-06", Offset: Int(-300)})
+	_, second := subscribeOK(t, m, conn1, "", ChannelScores, &SubscriptionParams{Date: "2026-12-06", Offset: Int64(-300)})
 	_, third := subscribeOK(t, m, conn1, "", ChannelFutures, nil)
 
 	conn1.drop()
@@ -773,7 +773,7 @@ func TestMultiplexedReconnectSubscribesAgain(t *testing.T) {
 // ---- 10. plays resume ----
 
 func playsParams() *SubscriptionParams {
-	return &SubscriptionParams{EventIDs: []string{"e1", "e2"}, Snapshot: true, Limit: Int(50), AfterSequence: Int(3)}
+	return &SubscriptionParams{EventIDs: []string{"e1", "e2"}, Snapshot: true, Limit: Int64(50), AfterSequence: Int64(3)}
 }
 
 func TestMultiplexedPlaysResumeAfterAReconnect(t *testing.T) {

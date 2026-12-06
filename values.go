@@ -10,17 +10,12 @@ import (
 // Ptr returns a pointer to v. Use it to fill optional pointer fields.
 func Ptr[T any](v T) *T { return &v }
 
-// Bool returns a pointer to v, for optional boolean parameters and fields.
+// Bool returns a pointer to v, for optional boolean parameters.
 func Bool(v bool) *bool { return &v }
 
-// Int returns a pointer to v, for optional integer parameters and fields.
-func Int(v int64) *int64 { return &v }
-
-// Float returns a pointer to v, for optional number parameters and fields.
-func Float(v float64) *float64 { return &v }
-
-// String returns a pointer to v, for optional string fields.
-func String(v string) *string { return &v }
+// Int64 returns a pointer to v, for optional integer parameters. It saves the conversion that
+// Ptr needs for a constant: Int64(25), not Ptr(int64(25)).
+func Int64(v int64) *int64 { return &v }
 
 // A NumberOrString is a value the API sends as a JSON number or as a JSON string. A price is
 // the main case: the odds_format parameter decides whether a price arrives as a number, such

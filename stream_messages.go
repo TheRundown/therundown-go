@@ -24,6 +24,10 @@ type StreamMessage interface {
 	// Raw returns the message as the server sent it, for a field this version of the package
 	// does not know or to pass the message on unchanged. Do not modify it.
 	Raw() []byte
+
+	// streamMessage keeps the set of message types to the ones in this package, so that the
+	// interface can gain methods without breaking anyone.
+	streamMessage()
 }
 
 // frameBase holds the message as the server sent it. Every message type embeds it.
@@ -33,6 +37,8 @@ type frameBase struct {
 
 // Raw returns the message as the server sent it. Do not modify it.
 func (f *frameBase) Raw() []byte { return f.raw }
+
+func (f *frameBase) streamMessage() {}
 
 // StreamMeta is the meta object of a message in the API's { meta, data } envelope.
 type StreamMeta struct {

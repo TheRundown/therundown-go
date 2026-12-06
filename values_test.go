@@ -311,23 +311,23 @@ func TestPointerHelpers(t *testing.T) {
 	if p := Bool(false); p == nil || *p {
 		t.Error("Bool(false) must be a pointer to false")
 	}
-	if p := Int(0); p == nil || *p != 0 {
-		t.Error("Int(0) must be a pointer to 0")
+	if p := Int64(0); p == nil || *p != 0 {
+		t.Error("Int64(0) must be a pointer to 0")
 	}
-	if p := Int(-9); *p != -9 {
-		t.Errorf("Int = %d", *p)
+	if p := Int64(-9); *p != -9 {
+		t.Errorf("Int64 = %d", *p)
 	}
-	if p := Float(1.5); *p != 1.5 {
-		t.Errorf("Float = %v", *p)
+	if p := Ptr(1.5); *p != 1.5 {
+		t.Errorf("Ptr(1.5) = %v", *p)
 	}
-	if p := String(""); p == nil || *p != "" {
-		t.Error("String(\"\") must be a pointer to an empty string")
+	if p := Ptr(""); p == nil || *p != "" {
+		t.Error("Ptr(\"\") must be a pointer to an empty string")
 	}
-	if p := String("abc"); *p != "abc" {
-		t.Errorf("String = %q", *p)
+	if p := Ptr("abc"); *p != "abc" {
+		t.Errorf("Ptr = %q", *p)
 	}
 	t.Run("every call returns a new pointer", func(t *testing.T) {
-		a, b := Int(1), Int(1)
+		a, b := Int64(1), Int64(1)
 		if a == b {
 			t.Error("two calls share a pointer")
 		}
