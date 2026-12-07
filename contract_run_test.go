@@ -56,8 +56,8 @@ func rawQueryPairs(t *testing.T, r *http.Request) [][2]string {
 }
 
 func TestContract(t *testing.T) {
-	if len(contractCases) != 78 {
-		t.Fatalf("got %d contract cases, want 78", len(contractCases))
+	if len(contractCases) != 82 {
+		t.Fatalf("got %d contract cases, want 82", len(contractCases))
 	}
 	for _, tc := range contractCases {
 		t.Run(tc.id, func(t *testing.T) {

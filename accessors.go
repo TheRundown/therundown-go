@@ -4085,6 +4085,358 @@ func (b *BulkConsensusResponse) GetConsensus() []*ConsensusMarket {
 	return b.Consensus
 }
 
+// GetEventID returns EventID, or the zero value when it is not set.
+func (d *DislocationRow) GetEventID() string {
+	if d == nil || d.EventID == nil {
+		return ""
+	}
+	return *d.EventID
+}
+
+// GetSportID returns SportID, or the zero value when it is not set.
+func (d *DislocationRow) GetSportID() int64 {
+	if d == nil || d.SportID == nil {
+		return 0
+	}
+	return *d.SportID
+}
+
+// GetMarketID returns MarketID, or the zero value when it is not set.
+func (d *DislocationRow) GetMarketID() int64 {
+	if d == nil || d.MarketID == nil {
+		return 0
+	}
+	return *d.MarketID
+}
+
+// GetPeriodID returns PeriodID, or the zero value when it is not set.
+func (d *DislocationRow) GetPeriodID() int64 {
+	if d == nil || d.PeriodID == nil {
+		return 0
+	}
+	return *d.PeriodID
+}
+
+// GetLine returns Line, or the zero value when it is not set.
+func (d *DislocationRow) GetLine() string {
+	if d == nil || d.Line == nil {
+		return ""
+	}
+	return *d.Line
+}
+
+// GetSide returns Side, or the zero value when it is not set.
+func (d *DislocationRow) GetSide() string {
+	if d == nil || d.Side == nil {
+		return ""
+	}
+	return *d.Side
+}
+
+// GetParticipantID returns ParticipantID, or the zero value when it is not set.
+func (d *DislocationRow) GetParticipantID() int64 {
+	if d == nil || d.ParticipantID == nil {
+		return 0
+	}
+	return *d.ParticipantID
+}
+
+// GetParticipantType returns ParticipantType, or the zero value when it is not set.
+func (d *DislocationRow) GetParticipantType() int64 {
+	if d == nil || d.ParticipantType == nil {
+		return 0
+	}
+	return *d.ParticipantType
+}
+
+// GetMarketParticipantID returns MarketParticipantID, or the zero value when it is not set.
+func (d *DislocationRow) GetMarketParticipantID() int64 {
+	if d == nil || d.MarketParticipantID == nil {
+		return 0
+	}
+	return *d.MarketParticipantID
+}
+
+// GetAffiliateID returns AffiliateID, or the zero value when it is not set.
+func (d *DislocationRow) GetAffiliateID() int64 {
+	if d == nil || d.AffiliateID == nil {
+		return 0
+	}
+	return *d.AffiliateID
+}
+
+// GetAffiliateName returns AffiliateName, or the zero value when it is not set.
+func (d *DislocationRow) GetAffiliateName() string {
+	if d == nil || d.AffiliateName == nil {
+		return ""
+	}
+	return *d.AffiliateName
+}
+
+// GetVenueType returns VenueType, or the zero value when it is not set.
+func (d *DislocationRow) GetVenueType() string {
+	if d == nil || d.VenueType == nil {
+		return ""
+	}
+	return *d.VenueType
+}
+
+// GetPostedPrice returns PostedPrice, or the zero value when it is not set.
+func (d *DislocationRow) GetPostedPrice() string {
+	if d == nil || d.PostedPrice == nil {
+		return ""
+	}
+	return *d.PostedPrice
+}
+
+// GetPostedDecimal returns PostedDecimal, or the zero value when it is not set.
+func (d *DislocationRow) GetPostedDecimal() float64 {
+	if d == nil || d.PostedDecimal == nil {
+		return 0
+	}
+	return *d.PostedDecimal
+}
+
+// GetPostedImpliedProbability returns PostedImpliedProbability, or the zero value when it is not set.
+func (d *DislocationRow) GetPostedImpliedProbability() float64 {
+	if d == nil || d.PostedImpliedProbability == nil {
+		return 0
+	}
+	return *d.PostedImpliedProbability
+}
+
+// GetFairProbability returns FairProbability, or the zero value when it is not set.
+func (d *DislocationRow) GetFairProbability() float64 {
+	if d == nil || d.FairProbability == nil {
+		return 0
+	}
+	return *d.FairProbability
+}
+
+// GetFairDecimal returns FairDecimal, or the zero value when it is not set.
+func (d *DislocationRow) GetFairDecimal() float64 {
+	if d == nil || d.FairDecimal == nil {
+		return 0
+	}
+	return *d.FairDecimal
+}
+
+// GetFairPrice returns FairPrice, or the zero value when it is not set.
+func (d *DislocationRow) GetFairPrice() float64 {
+	if d == nil || d.FairPrice == nil {
+		return 0
+	}
+	return *d.FairPrice
+}
+
+// GetDislocationBps returns DislocationBps, or the zero value when it is not set.
+func (d *DislocationRow) GetDislocationBps() int64 {
+	if d == nil || d.DislocationBps == nil {
+		return 0
+	}
+	return *d.DislocationBps
+}
+
+// GetEvPct returns EvPct, or the zero value when it is not set.
+func (d *DislocationRow) GetEvPct() float64 {
+	if d == nil || d.EvPct == nil {
+		return 0
+	}
+	return *d.EvPct
+}
+
+// GetKellyFraction returns KellyFraction, or the zero value when it is not set.
+func (d *DislocationRow) GetKellyFraction() float64 {
+	if d == nil || d.KellyFraction == nil {
+		return 0
+	}
+	return *d.KellyFraction
+}
+
+// GetLiquidityUSD returns LiquidityUSD, or the zero value when it is not set.
+func (d *DislocationRow) GetLiquidityUSD() float64 {
+	if d == nil || d.LiquidityUSD == nil {
+		return 0
+	}
+	return *d.LiquidityUSD
+}
+
+// GetExecutableStakeUSD returns ExecutableStakeUSD, or the zero value when it is not set.
+func (d *DislocationRow) GetExecutableStakeUSD() float64 {
+	if d == nil || d.ExecutableStakeUSD == nil {
+		return 0
+	}
+	return *d.ExecutableStakeUSD
+}
+
+// GetEstimatedExecutableProfitUSD returns EstimatedExecutableProfitUSD, or the zero value when it is not set.
+func (d *DislocationRow) GetEstimatedExecutableProfitUSD() float64 {
+	if d == nil || d.EstimatedExecutableProfitUSD == nil {
+		return 0
+	}
+	return *d.EstimatedExecutableProfitUSD
+}
+
+// GetLiquidityDepthLevel returns LiquidityDepthLevel, or the zero value when it is not set.
+func (d *DislocationRow) GetLiquidityDepthLevel() string {
+	if d == nil || d.LiquidityDepthLevel == nil {
+		return ""
+	}
+	return *d.LiquidityDepthLevel
+}
+
+// GetIndependentBooksUsed returns IndependentBooksUsed, or the zero value when it is not set.
+func (d *DislocationRow) GetIndependentBooksUsed() int64 {
+	if d == nil || d.IndependentBooksUsed == nil {
+		return 0
+	}
+	return *d.IndependentBooksUsed
+}
+
+// GetDevigMethod returns DevigMethod, or the zero value when it is not set.
+func (d *DislocationRow) GetDevigMethod() string {
+	if d == nil || d.DevigMethod == nil {
+		return ""
+	}
+	return *d.DevigMethod
+}
+
+// GetUpdatedAt returns UpdatedAt, or the zero value when it is not set.
+func (d *DislocationRow) GetUpdatedAt() string {
+	if d == nil || d.UpdatedAt == nil {
+		return ""
+	}
+	return *d.UpdatedAt
+}
+
+// GetMeta returns Meta, or the zero value when it is not set.
+func (d *DislocationsResponse) GetMeta() *OddsDiscoveryMeta {
+	if d == nil {
+		return nil
+	}
+	return d.Meta
+}
+
+// GetDislocations returns Dislocations, or the zero value when it is not set.
+func (d *DislocationsResponse) GetDislocations() []*DislocationRow {
+	if d == nil {
+		return nil
+	}
+	return d.Dislocations
+}
+
+// GetPlan returns Plan, or the zero value when it is not set.
+func (o *OddsSampleUpgradeOption) GetPlan() string {
+	if o == nil || o.Plan == nil {
+		return ""
+	}
+	return *o.Plan
+}
+
+// GetPrice returns Price, or the zero value when it is not set.
+func (o *OddsSampleUpgradeOption) GetPrice() string {
+	if o == nil || o.Price == nil {
+		return ""
+	}
+	return *o.Price
+}
+
+// GetAllowance returns Allowance, or the zero value when it is not set.
+func (o *OddsSampleUpgradeOption) GetAllowance() string {
+	if o == nil || o.Allowance == nil {
+		return ""
+	}
+	return *o.Allowance
+}
+
+// GetHighlights returns Highlights, or the zero value when it is not set.
+func (o *OddsSampleUpgradeOption) GetHighlights() string {
+	if o == nil || o.Highlights == nil {
+		return ""
+	}
+	return *o.Highlights
+}
+
+// GetURL returns URL, or the zero value when it is not set.
+func (o *OddsSampleUpgradeOption) GetURL() string {
+	if o == nil || o.URL == nil {
+		return ""
+	}
+	return *o.URL
+}
+
+// GetSample returns Sample, or the zero value when it is not set.
+func (o *OddsSampleResponse) GetSample() bool {
+	if o == nil || o.Sample == nil {
+		return false
+	}
+	return *o.Sample
+}
+
+// GetDescription returns Description, or the zero value when it is not set.
+func (o *OddsSampleResponse) GetDescription() string {
+	if o == nil || o.Description == nil {
+		return ""
+	}
+	return *o.Description
+}
+
+// GetUpgradeOptions returns UpgradeOptions, or the zero value when it is not set.
+func (o *OddsSampleResponse) GetUpgradeOptions() []*OddsSampleUpgradeOption {
+	if o == nil {
+		return nil
+	}
+	return o.UpgradeOptions
+}
+
+// GetEvent returns Event, or the zero value when it is not set.
+func (o *OddsSampleResponse) GetEvent() map[string]any {
+	if o == nil {
+		return nil
+	}
+	return o.Event
+}
+
+// GetMarkets returns Markets, or the zero value when it is not set.
+func (o *OddsSampleResponse) GetMarkets() []map[string]any {
+	if o == nil {
+		return nil
+	}
+	return o.Markets
+}
+
+// GetOpeners returns Openers, or the zero value when it is not set.
+func (o *OddsSampleResponse) GetOpeners() map[string]any {
+	if o == nil {
+		return nil
+	}
+	return o.Openers
+}
+
+// GetClosing returns Closing, or the zero value when it is not set.
+func (o *OddsSampleResponse) GetClosing() map[string]any {
+	if o == nil {
+		return nil
+	}
+	return o.Closing
+}
+
+// GetConsensus returns Consensus, or the zero value when it is not set.
+func (o *OddsSampleResponse) GetConsensus() map[string]any {
+	if o == nil {
+		return nil
+	}
+	return o.Consensus
+}
+
+// GetDislocations returns Dislocations, or the zero value when it is not set.
+func (o *OddsSampleResponse) GetDislocations() []*DislocationRow {
+	if o == nil {
+		return nil
+	}
+	return o.Dislocations
+}
+
 // GetMeta returns Meta, or the zero value when it is not set.
 func (s *SteamerResponse) GetMeta() *OddsDiscoveryMeta {
 	if s == nil {
@@ -6109,598 +6461,6 @@ func (p *PublicOddsOpeningMarket) GetParticipants() []*PublicOddsOpeningMarketPa
 	return p.Participants
 }
 
-// GetEventID returns EventID, or the zero value when it is not set.
-func (p *PublicOddsScore) GetEventID() string {
-	if p == nil || p.EventID == nil {
-		return ""
-	}
-	return *p.EventID
-}
-
-// GetEventStatus returns EventStatus, or the zero value when it is not set.
-func (p *PublicOddsScore) GetEventStatus() string {
-	if p == nil || p.EventStatus == nil {
-		return ""
-	}
-	return *p.EventStatus
-}
-
-// GetTeamIDAway returns TeamIDAway, or the zero value when it is not set.
-func (p *PublicOddsScore) GetTeamIDAway() int64 {
-	if p == nil || p.TeamIDAway == nil {
-		return 0
-	}
-	return *p.TeamIDAway
-}
-
-// GetTeamIDHome returns TeamIDHome, or the zero value when it is not set.
-func (p *PublicOddsScore) GetTeamIDHome() int64 {
-	if p == nil || p.TeamIDHome == nil {
-		return 0
-	}
-	return *p.TeamIDHome
-}
-
-// GetWinnerAway returns WinnerAway, or the zero value when it is not set.
-func (p *PublicOddsScore) GetWinnerAway() int64 {
-	if p == nil || p.WinnerAway == nil {
-		return 0
-	}
-	return *p.WinnerAway
-}
-
-// GetWinnerHome returns WinnerHome, or the zero value when it is not set.
-func (p *PublicOddsScore) GetWinnerHome() int64 {
-	if p == nil || p.WinnerHome == nil {
-		return 0
-	}
-	return *p.WinnerHome
-}
-
-// GetScoreAway returns ScoreAway, or the zero value when it is not set.
-func (p *PublicOddsScore) GetScoreAway() int64 {
-	if p == nil || p.ScoreAway == nil {
-		return 0
-	}
-	return *p.ScoreAway
-}
-
-// GetScoreHome returns ScoreHome, or the zero value when it is not set.
-func (p *PublicOddsScore) GetScoreHome() int64 {
-	if p == nil || p.ScoreHome == nil {
-		return 0
-	}
-	return *p.ScoreHome
-}
-
-// GetScoreAwayByPeriod returns ScoreAwayByPeriod, or the zero value when it is not set.
-func (p *PublicOddsScore) GetScoreAwayByPeriod() []int64 {
-	if p == nil {
-		return nil
-	}
-	return p.ScoreAwayByPeriod
-}
-
-// GetScoreHomeByPeriod returns ScoreHomeByPeriod, or the zero value when it is not set.
-func (p *PublicOddsScore) GetScoreHomeByPeriod() []int64 {
-	if p == nil {
-		return nil
-	}
-	return p.ScoreHomeByPeriod
-}
-
-// GetVenueName returns VenueName, or the zero value when it is not set.
-func (p *PublicOddsScore) GetVenueName() string {
-	if p == nil || p.VenueName == nil {
-		return ""
-	}
-	return *p.VenueName
-}
-
-// GetVenueLocation returns VenueLocation, or the zero value when it is not set.
-func (p *PublicOddsScore) GetVenueLocation() string {
-	if p == nil || p.VenueLocation == nil {
-		return ""
-	}
-	return *p.VenueLocation
-}
-
-// GetGameClock returns GameClock, or the zero value when it is not set.
-func (p *PublicOddsScore) GetGameClock() int64 {
-	if p == nil || p.GameClock == nil {
-		return 0
-	}
-	return *p.GameClock
-}
-
-// GetDisplayClock returns DisplayClock, or the zero value when it is not set.
-func (p *PublicOddsScore) GetDisplayClock() string {
-	if p == nil || p.DisplayClock == nil {
-		return ""
-	}
-	return *p.DisplayClock
-}
-
-// GetGamePeriod returns GamePeriod, or the zero value when it is not set.
-func (p *PublicOddsScore) GetGamePeriod() int64 {
-	if p == nil || p.GamePeriod == nil {
-		return 0
-	}
-	return *p.GamePeriod
-}
-
-// GetBroadcast returns Broadcast, or the zero value when it is not set.
-func (p *PublicOddsScore) GetBroadcast() string {
-	if p == nil || p.Broadcast == nil {
-		return ""
-	}
-	return *p.Broadcast
-}
-
-// GetEventStatusDetail returns EventStatusDetail, or the zero value when it is not set.
-func (p *PublicOddsScore) GetEventStatusDetail() string {
-	if p == nil || p.EventStatusDetail == nil {
-		return ""
-	}
-	return *p.EventStatusDetail
-}
-
-// GetUpdatedAt returns UpdatedAt, or the zero value when it is not set.
-func (p *PublicOddsScore) GetUpdatedAt() string {
-	if p == nil || p.UpdatedAt == nil {
-		return ""
-	}
-	return *p.UpdatedAt
-}
-
-// GetIsClockRunning returns IsClockRunning, or the zero value when it is not set.
-func (p *PublicOddsScore) GetIsClockRunning() bool {
-	if p == nil || p.IsClockRunning == nil {
-		return false
-	}
-	return *p.IsClockRunning
-}
-
-// GetCricketScoreHomeByPeriod returns CricketScoreHomeByPeriod, or the zero value when it is not set.
-func (p *PublicOddsScore) GetCricketScoreHomeByPeriod() []*CricketInningsScore {
-	if p == nil {
-		return nil
-	}
-	return p.CricketScoreHomeByPeriod
-}
-
-// GetCricketScoreAwayByPeriod returns CricketScoreAwayByPeriod, or the zero value when it is not set.
-func (p *PublicOddsScore) GetCricketScoreAwayByPeriod() []*CricketInningsScore {
-	if p == nil {
-		return nil
-	}
-	return p.CricketScoreAwayByPeriod
-}
-
-// GetCricketRunsHome returns CricketRunsHome, or the zero value when it is not set.
-func (p *PublicOddsScore) GetCricketRunsHome() int64 {
-	if p == nil || p.CricketRunsHome == nil {
-		return 0
-	}
-	return *p.CricketRunsHome
-}
-
-// GetCricketRunsAway returns CricketRunsAway, or the zero value when it is not set.
-func (p *PublicOddsScore) GetCricketRunsAway() int64 {
-	if p == nil || p.CricketRunsAway == nil {
-		return 0
-	}
-	return *p.CricketRunsAway
-}
-
-// GetCricketWicketsHome returns CricketWicketsHome, or the zero value when it is not set.
-func (p *PublicOddsScore) GetCricketWicketsHome() int64 {
-	if p == nil || p.CricketWicketsHome == nil {
-		return 0
-	}
-	return *p.CricketWicketsHome
-}
-
-// GetCricketWicketsAway returns CricketWicketsAway, or the zero value when it is not set.
-func (p *PublicOddsScore) GetCricketWicketsAway() int64 {
-	if p == nil || p.CricketWicketsAway == nil {
-		return 0
-	}
-	return *p.CricketWicketsAway
-}
-
-// GetCricketOversHome returns CricketOversHome, or the zero value when it is not set.
-func (p *PublicOddsScore) GetCricketOversHome() float64 {
-	if p == nil || p.CricketOversHome == nil {
-		return 0
-	}
-	return *p.CricketOversHome
-}
-
-// GetCricketOversAway returns CricketOversAway, or the zero value when it is not set.
-func (p *PublicOddsScore) GetCricketOversAway() float64 {
-	if p == nil || p.CricketOversAway == nil {
-		return 0
-	}
-	return *p.CricketOversAway
-}
-
-// GetConferenceID returns ConferenceID, or the zero value when it is not set.
-func (p *PublicOddsConference) GetConferenceID() int64 {
-	if p == nil || p.ConferenceID == nil {
-		return 0
-	}
-	return *p.ConferenceID
-}
-
-// GetSportID returns SportID, or the zero value when it is not set.
-func (p *PublicOddsConference) GetSportID() int64 {
-	if p == nil || p.SportID == nil {
-		return 0
-	}
-	return *p.SportID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicOddsConference) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetDivisionID returns DivisionID, or the zero value when it is not set.
-func (p *PublicOddsConference) GetDivisionID() int64 {
-	if p == nil || p.DivisionID == nil {
-		return 0
-	}
-	return *p.DivisionID
-}
-
-// GetDivisionID returns DivisionID, or the zero value when it is not set.
-func (p *PublicOddsDivision) GetDivisionID() int64 {
-	if p == nil || p.DivisionID == nil {
-		return 0
-	}
-	return *p.DivisionID
-}
-
-// GetConferenceID returns ConferenceID, or the zero value when it is not set.
-func (p *PublicOddsDivision) GetConferenceID() int64 {
-	if p == nil || p.ConferenceID == nil {
-		return 0
-	}
-	return *p.ConferenceID
-}
-
-// GetSportID returns SportID, or the zero value when it is not set.
-func (p *PublicOddsDivision) GetSportID() int64 {
-	if p == nil || p.SportID == nil {
-		return 0
-	}
-	return *p.SportID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicOddsDivision) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetTeamID returns TeamID, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetTeamID() int64 {
-	if p == nil || p.TeamID == nil {
-		return 0
-	}
-	return *p.TeamID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetMascot returns Mascot, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetMascot() string {
-	if p == nil || p.Mascot == nil {
-		return ""
-	}
-	return *p.Mascot
-}
-
-// GetAbbreviation returns Abbreviation, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetAbbreviation() string {
-	if p == nil || p.Abbreviation == nil {
-		return ""
-	}
-	return *p.Abbreviation
-}
-
-// GetConferenceID returns ConferenceID, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetConferenceID() int64 {
-	if p == nil || p.ConferenceID == nil {
-		return 0
-	}
-	return *p.ConferenceID
-}
-
-// GetDivisionID returns DivisionID, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetDivisionID() int64 {
-	if p == nil || p.DivisionID == nil {
-		return 0
-	}
-	return *p.DivisionID
-}
-
-// GetRanking returns Ranking, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetRanking() int64 {
-	if p == nil || p.Ranking == nil {
-		return 0
-	}
-	return *p.Ranking
-}
-
-// GetRecord returns Record, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetRecord() string {
-	if p == nil || p.Record == nil {
-		return ""
-	}
-	return *p.Record
-}
-
-// GetIsAway returns IsAway, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetIsAway() bool {
-	if p == nil || p.IsAway == nil {
-		return false
-	}
-	return *p.IsAway
-}
-
-// GetIsHome returns IsHome, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetIsHome() bool {
-	if p == nil || p.IsHome == nil {
-		return false
-	}
-	return *p.IsHome
-}
-
-// GetConference returns Conference, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetConference() *PublicOddsConference {
-	if p == nil {
-		return nil
-	}
-	return p.Conference
-}
-
-// GetDivision returns Division, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetDivision() *PublicOddsDivision {
-	if p == nil {
-		return nil
-	}
-	return p.Division
-}
-
-// GetCountryCode returns CountryCode, or the zero value when it is not set.
-func (p *PublicOddsTeam) GetCountryCode() string {
-	if p == nil || p.CountryCode == nil {
-		return ""
-	}
-	return *p.CountryCode
-}
-
-// GetTeamID returns TeamID, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetTeamID() int64 {
-	if p == nil || p.TeamID == nil {
-		return 0
-	}
-	return *p.TeamID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetMascot returns Mascot, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetMascot() string {
-	if p == nil || p.Mascot == nil {
-		return ""
-	}
-	return *p.Mascot
-}
-
-// GetAbbreviation returns Abbreviation, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetAbbreviation() string {
-	if p == nil || p.Abbreviation == nil {
-		return ""
-	}
-	return *p.Abbreviation
-}
-
-// GetConferenceID returns ConferenceID, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetConferenceID() int64 {
-	if p == nil || p.ConferenceID == nil {
-		return 0
-	}
-	return *p.ConferenceID
-}
-
-// GetDivisionID returns DivisionID, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetDivisionID() int64 {
-	if p == nil || p.DivisionID == nil {
-		return 0
-	}
-	return *p.DivisionID
-}
-
-// GetRanking returns Ranking, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetRanking() int64 {
-	if p == nil || p.Ranking == nil {
-		return 0
-	}
-	return *p.Ranking
-}
-
-// GetRecord returns Record, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetRecord() string {
-	if p == nil || p.Record == nil {
-		return ""
-	}
-	return *p.Record
-}
-
-// GetIsAway returns IsAway, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetIsAway() bool {
-	if p == nil || p.IsAway == nil {
-		return false
-	}
-	return *p.IsAway
-}
-
-// GetIsHome returns IsHome, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetIsHome() bool {
-	if p == nil || p.IsHome == nil {
-		return false
-	}
-	return *p.IsHome
-}
-
-// GetConference returns Conference, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetConference() *PublicOddsConference {
-	if p == nil {
-		return nil
-	}
-	return p.Conference
-}
-
-// GetDivision returns Division, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetDivision() *PublicOddsDivision {
-	if p == nil {
-		return nil
-	}
-	return p.Division
-}
-
-// GetCountryCode returns CountryCode, or the zero value when it is not set.
-func (p *PublicOddsNormalizedTeam) GetCountryCode() string {
-	if p == nil || p.CountryCode == nil {
-		return ""
-	}
-	return *p.CountryCode
-}
-
-// GetLeagueName returns LeagueName, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetLeagueName() string {
-	if p == nil || p.LeagueName == nil {
-		return ""
-	}
-	return *p.LeagueName
-}
-
-// GetConferenceCompetition returns ConferenceCompetition, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetConferenceCompetition() bool {
-	if p == nil || p.ConferenceCompetition == nil {
-		return false
-	}
-	return *p.ConferenceCompetition
-}
-
-// GetSeasonType returns SeasonType, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetSeasonType() string {
-	if p == nil || p.SeasonType == nil {
-		return ""
-	}
-	return *p.SeasonType
-}
-
-// GetSeasonYear returns SeasonYear, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetSeasonYear() int64 {
-	if p == nil || p.SeasonYear == nil {
-		return 0
-	}
-	return *p.SeasonYear
-}
-
-// GetEventHeadline returns EventHeadline, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetEventHeadline() string {
-	if p == nil || p.EventHeadline == nil {
-		return ""
-	}
-	return *p.EventHeadline
-}
-
-// GetEventName returns EventName, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetEventName() string {
-	if p == nil || p.EventName == nil {
-		return ""
-	}
-	return *p.EventName
-}
-
-// GetAttendance returns Attendance, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetAttendance() string {
-	if p == nil || p.Attendance == nil {
-		return ""
-	}
-	return *p.Attendance
-}
-
-// GetConferenceName returns ConferenceName, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetConferenceName() string {
-	if p == nil || p.ConferenceName == nil {
-		return ""
-	}
-	return *p.ConferenceName
-}
-
-// GetGameNumber returns GameNumber, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetGameNumber() int64 {
-	if p == nil || p.GameNumber == nil {
-		return 0
-	}
-	return *p.GameNumber
-}
-
-// GetGameType returns GameType, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetGameType() string {
-	if p == nil || p.GameType == nil {
-		return ""
-	}
-	return *p.GameType
-}
-
-// GetWeek returns Week, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetWeek() int64 {
-	if p == nil || p.Week == nil {
-		return 0
-	}
-	return *p.Week
-}
-
-// GetWeekName returns WeekName, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetWeekName() string {
-	if p == nil || p.WeekName == nil {
-		return ""
-	}
-	return *p.WeekName
-}
-
-// GetWeekDetail returns WeekDetail, or the zero value when it is not set.
-func (p *PublicOddsSchedule) GetWeekDetail() string {
-	if p == nil || p.WeekDetail == nil {
-		return ""
-	}
-	return *p.WeekDetail
-}
-
 // GetID returns ID, or the zero value when it is not set.
 func (p *PublicOddsMarketPrice) GetID() string {
 	if p == nil || p.ID == nil {
@@ -6894,7 +6654,7 @@ func (p *PublicOddsEvent) GetEventDate() string {
 }
 
 // GetScore returns Score, or the zero value when it is not set.
-func (p *PublicOddsEvent) GetScore() *PublicOddsScore {
+func (p *PublicOddsEvent) GetScore() *Score {
 	if p == nil {
 		return nil
 	}
@@ -6902,7 +6662,7 @@ func (p *PublicOddsEvent) GetScore() *PublicOddsScore {
 }
 
 // GetTeams returns Teams, or the zero value when it is not set.
-func (p *PublicOddsEvent) GetTeams() []*PublicOddsTeam {
+func (p *PublicOddsEvent) GetTeams() []*TeamNormalized {
 	if p == nil {
 		return nil
 	}
@@ -6910,7 +6670,7 @@ func (p *PublicOddsEvent) GetTeams() []*PublicOddsTeam {
 }
 
 // GetTeamsNormalized returns TeamsNormalized, or the zero value when it is not set.
-func (p *PublicOddsEvent) GetTeamsNormalized() []*PublicOddsNormalizedTeam {
+func (p *PublicOddsEvent) GetTeamsNormalized() []*TeamNormalized {
 	if p == nil {
 		return nil
 	}
@@ -6918,7 +6678,7 @@ func (p *PublicOddsEvent) GetTeamsNormalized() []*PublicOddsNormalizedTeam {
 }
 
 // GetSchedule returns Schedule, or the zero value when it is not set.
-func (p *PublicOddsEvent) GetSchedule() *PublicOddsSchedule {
+func (p *PublicOddsEvent) GetSchedule() *Schedule {
 	if p == nil {
 		return nil
 	}
@@ -6997,198 +6757,6 @@ func (p *PublicScheduleMeta) GetRankingSource() string {
 	return *p.RankingSource
 }
 
-// GetEventStatus returns EventStatus, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEventScore) GetEventStatus() string {
-	if p == nil || p.EventStatus == nil {
-		return ""
-	}
-	return *p.EventStatus
-}
-
-// GetVenueName returns VenueName, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEventScore) GetVenueName() string {
-	if p == nil || p.VenueName == nil {
-		return ""
-	}
-	return *p.VenueName
-}
-
-// GetVenueLocation returns VenueLocation, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEventScore) GetVenueLocation() string {
-	if p == nil || p.VenueLocation == nil {
-		return ""
-	}
-	return *p.VenueLocation
-}
-
-// GetBroadcast returns Broadcast, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEventScore) GetBroadcast() string {
-	if p == nil || p.Broadcast == nil {
-		return ""
-	}
-	return *p.Broadcast
-}
-
-// GetEventStatusDetail returns EventStatusDetail, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEventScore) GetEventStatusDetail() string {
-	if p == nil || p.EventStatusDetail == nil {
-		return ""
-	}
-	return *p.EventStatusDetail
-}
-
-// GetConferenceID returns ConferenceID, or the zero value when it is not set.
-func (p *PublicScheduleConference) GetConferenceID() int64 {
-	if p == nil || p.ConferenceID == nil {
-		return 0
-	}
-	return *p.ConferenceID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicScheduleConference) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetDivisionID returns DivisionID, or the zero value when it is not set.
-func (p *PublicScheduleDivision) GetDivisionID() int64 {
-	if p == nil || p.DivisionID == nil {
-		return 0
-	}
-	return *p.DivisionID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicScheduleDivision) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetTeamID returns TeamID, or the zero value when it is not set.
-func (p *PublicScheduleNormalizedTeam) GetTeamID() int64 {
-	if p == nil || p.TeamID == nil {
-		return 0
-	}
-	return *p.TeamID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicScheduleNormalizedTeam) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetMascot returns Mascot, or the zero value when it is not set.
-func (p *PublicScheduleNormalizedTeam) GetMascot() string {
-	if p == nil || p.Mascot == nil {
-		return ""
-	}
-	return *p.Mascot
-}
-
-// GetAbbreviation returns Abbreviation, or the zero value when it is not set.
-func (p *PublicScheduleNormalizedTeam) GetAbbreviation() string {
-	if p == nil || p.Abbreviation == nil {
-		return ""
-	}
-	return *p.Abbreviation
-}
-
-// GetRanking returns Ranking, or the zero value when it is not set.
-func (p *PublicScheduleNormalizedTeam) GetRanking() int64 {
-	if p == nil || p.Ranking == nil {
-		return 0
-	}
-	return *p.Ranking
-}
-
-// GetRecord returns Record, or the zero value when it is not set.
-func (p *PublicScheduleNormalizedTeam) GetRecord() string {
-	if p == nil || p.Record == nil {
-		return ""
-	}
-	return *p.Record
-}
-
-// GetIsAway returns IsAway, or the zero value when it is not set.
-func (p *PublicScheduleNormalizedTeam) GetIsAway() bool {
-	if p == nil || p.IsAway == nil {
-		return false
-	}
-	return *p.IsAway
-}
-
-// GetIsHome returns IsHome, or the zero value when it is not set.
-func (p *PublicScheduleNormalizedTeam) GetIsHome() bool {
-	if p == nil || p.IsHome == nil {
-		return false
-	}
-	return *p.IsHome
-}
-
-// GetConference returns Conference, or the zero value when it is not set.
-func (p *PublicScheduleNormalizedTeam) GetConference() *PublicScheduleConference {
-	if p == nil {
-		return nil
-	}
-	return p.Conference
-}
-
-// GetDivision returns Division, or the zero value when it is not set.
-func (p *PublicScheduleNormalizedTeam) GetDivision() *PublicScheduleDivision {
-	if p == nil {
-		return nil
-	}
-	return p.Division
-}
-
-// GetSeasonYear returns SeasonYear, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEventSchedule) GetSeasonYear() int64 {
-	if p == nil || p.SeasonYear == nil {
-		return 0
-	}
-	return *p.SeasonYear
-}
-
-// GetSeasonType returns SeasonType, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEventSchedule) GetSeasonType() string {
-	if p == nil || p.SeasonType == nil {
-		return ""
-	}
-	return *p.SeasonType
-}
-
-// GetEventName returns EventName, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEventSchedule) GetEventName() string {
-	if p == nil || p.EventName == nil {
-		return ""
-	}
-	return *p.EventName
-}
-
-// GetEventHeadline returns EventHeadline, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEventSchedule) GetEventHeadline() string {
-	if p == nil || p.EventHeadline == nil {
-		return ""
-	}
-	return *p.EventHeadline
-}
-
-// GetWeek returns Week, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEventSchedule) GetWeek() int64 {
-	if p == nil || p.Week == nil {
-		return 0
-	}
-	return *p.Week
-}
-
 // GetEventID returns EventID, or the zero value when it is not set.
 func (p *PublicScheduleUpcomingEvent) GetEventID() string {
 	if p == nil || p.EventID == nil {
@@ -7213,30 +6781,6 @@ func (p *PublicScheduleUpcomingEvent) GetEventDate() string {
 	return *p.EventDate
 }
 
-// GetScore returns Score, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEvent) GetScore() *PublicScheduleUpcomingEventScore {
-	if p == nil {
-		return nil
-	}
-	return p.Score
-}
-
-// GetTeamsNormalized returns TeamsNormalized, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEvent) GetTeamsNormalized() []*PublicScheduleNormalizedTeam {
-	if p == nil {
-		return nil
-	}
-	return p.TeamsNormalized
-}
-
-// GetSchedule returns Schedule, or the zero value when it is not set.
-func (p *PublicScheduleUpcomingEvent) GetSchedule() *PublicScheduleUpcomingEventSchedule {
-	if p == nil {
-		return nil
-	}
-	return p.Schedule
-}
-
 // GetNeutralSite returns NeutralSite, or the zero value when it is not set.
 func (p *PublicScheduleUpcomingEvent) GetNeutralSite() bool {
 	if p == nil || p.NeutralSite == nil {
@@ -7245,116 +6789,28 @@ func (p *PublicScheduleUpcomingEvent) GetNeutralSite() bool {
 	return *p.NeutralSite
 }
 
-// GetEventStatus returns EventStatus, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventScore) GetEventStatus() string {
-	if p == nil || p.EventStatus == nil {
-		return ""
+// GetScore returns Score, or the zero value when it is not set.
+func (p *PublicScheduleUpcomingEvent) GetScore() *Score {
+	if p == nil {
+		return nil
 	}
-	return *p.EventStatus
+	return p.Score
 }
 
-// GetEventStatusDetail returns EventStatusDetail, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventScore) GetEventStatusDetail() string {
-	if p == nil || p.EventStatusDetail == nil {
-		return ""
+// GetTeamsNormalized returns TeamsNormalized, or the zero value when it is not set.
+func (p *PublicScheduleUpcomingEvent) GetTeamsNormalized() []*TeamNormalized {
+	if p == nil {
+		return nil
 	}
-	return *p.EventStatusDetail
+	return p.TeamsNormalized
 }
 
-// GetVenueName returns VenueName, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventScore) GetVenueName() string {
-	if p == nil || p.VenueName == nil {
-		return ""
+// GetSchedule returns Schedule, or the zero value when it is not set.
+func (p *PublicScheduleUpcomingEvent) GetSchedule() *Schedule {
+	if p == nil {
+		return nil
 	}
-	return *p.VenueName
-}
-
-// GetVenueLocation returns VenueLocation, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventScore) GetVenueLocation() string {
-	if p == nil || p.VenueLocation == nil {
-		return ""
-	}
-	return *p.VenueLocation
-}
-
-// GetBroadcast returns Broadcast, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventScore) GetBroadcast() string {
-	if p == nil || p.Broadcast == nil {
-		return ""
-	}
-	return *p.Broadcast
-}
-
-// GetScoreAway returns ScoreAway, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventScore) GetScoreAway() int64 {
-	if p == nil || p.ScoreAway == nil {
-		return 0
-	}
-	return *p.ScoreAway
-}
-
-// GetScoreHome returns ScoreHome, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventScore) GetScoreHome() int64 {
-	if p == nil || p.ScoreHome == nil {
-		return 0
-	}
-	return *p.ScoreHome
-}
-
-// GetWinnerAway returns WinnerAway, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventScore) GetWinnerAway() int64 {
-	if p == nil || p.WinnerAway == nil {
-		return 0
-	}
-	return *p.WinnerAway
-}
-
-// GetWinnerHome returns WinnerHome, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventScore) GetWinnerHome() int64 {
-	if p == nil || p.WinnerHome == nil {
-		return 0
-	}
-	return *p.WinnerHome
-}
-
-// GetSeasonYear returns SeasonYear, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventSchedule) GetSeasonYear() int64 {
-	if p == nil || p.SeasonYear == nil {
-		return 0
-	}
-	return *p.SeasonYear
-}
-
-// GetSeasonType returns SeasonType, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventSchedule) GetSeasonType() string {
-	if p == nil || p.SeasonType == nil {
-		return ""
-	}
-	return *p.SeasonType
-}
-
-// GetEventName returns EventName, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventSchedule) GetEventName() string {
-	if p == nil || p.EventName == nil {
-		return ""
-	}
-	return *p.EventName
-}
-
-// GetWeek returns Week, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventSchedule) GetWeek() int64 {
-	if p == nil || p.Week == nil {
-		return 0
-	}
-	return *p.Week
-}
-
-// GetEventHeadline returns EventHeadline, or the zero value when it is not set.
-func (p *PublicScheduleFinalEventSchedule) GetEventHeadline() string {
-	if p == nil || p.EventHeadline == nil {
-		return ""
-	}
-	return *p.EventHeadline
+	return p.Schedule
 }
 
 // GetEventID returns EventID, or the zero value when it is not set.
@@ -7381,8 +6837,16 @@ func (p *PublicScheduleFinalEvent) GetEventDate() string {
 	return *p.EventDate
 }
 
+// GetNeutralSite returns NeutralSite, or the zero value when it is not set.
+func (p *PublicScheduleFinalEvent) GetNeutralSite() bool {
+	if p == nil || p.NeutralSite == nil {
+		return false
+	}
+	return *p.NeutralSite
+}
+
 // GetScore returns Score, or the zero value when it is not set.
-func (p *PublicScheduleFinalEvent) GetScore() *PublicScheduleFinalEventScore {
+func (p *PublicScheduleFinalEvent) GetScore() *Score {
 	if p == nil {
 		return nil
 	}
@@ -7390,7 +6854,7 @@ func (p *PublicScheduleFinalEvent) GetScore() *PublicScheduleFinalEventScore {
 }
 
 // GetTeamsNormalized returns TeamsNormalized, or the zero value when it is not set.
-func (p *PublicScheduleFinalEvent) GetTeamsNormalized() []*PublicScheduleNormalizedTeam {
+func (p *PublicScheduleFinalEvent) GetTeamsNormalized() []*TeamNormalized {
 	if p == nil {
 		return nil
 	}
@@ -7398,19 +6862,11 @@ func (p *PublicScheduleFinalEvent) GetTeamsNormalized() []*PublicScheduleNormali
 }
 
 // GetSchedule returns Schedule, or the zero value when it is not set.
-func (p *PublicScheduleFinalEvent) GetSchedule() *PublicScheduleFinalEventSchedule {
+func (p *PublicScheduleFinalEvent) GetSchedule() *Schedule {
 	if p == nil {
 		return nil
 	}
 	return p.Schedule
-}
-
-// GetNeutralSite returns NeutralSite, or the zero value when it is not set.
-func (p *PublicScheduleFinalEvent) GetNeutralSite() bool {
-	if p == nil || p.NeutralSite == nil {
-		return false
-	}
-	return *p.NeutralSite
 }
 
 // GetMeta returns Meta, or the zero value when it is not set.
@@ -7669,230 +7125,6 @@ func (p *PublicScheduleEventOpeningMarket) GetParticipants() []*PublicScheduleEv
 	return p.Participants
 }
 
-// GetEventStatus returns EventStatus, or the zero value when it is not set.
-func (p *PublicScheduleEventScore) GetEventStatus() string {
-	if p == nil || p.EventStatus == nil {
-		return ""
-	}
-	return *p.EventStatus
-}
-
-// GetEventStatusDetail returns EventStatusDetail, or the zero value when it is not set.
-func (p *PublicScheduleEventScore) GetEventStatusDetail() string {
-	if p == nil || p.EventStatusDetail == nil {
-		return ""
-	}
-	return *p.EventStatusDetail
-}
-
-// GetVenueName returns VenueName, or the zero value when it is not set.
-func (p *PublicScheduleEventScore) GetVenueName() string {
-	if p == nil || p.VenueName == nil {
-		return ""
-	}
-	return *p.VenueName
-}
-
-// GetVenueLocation returns VenueLocation, or the zero value when it is not set.
-func (p *PublicScheduleEventScore) GetVenueLocation() string {
-	if p == nil || p.VenueLocation == nil {
-		return ""
-	}
-	return *p.VenueLocation
-}
-
-// GetBroadcast returns Broadcast, or the zero value when it is not set.
-func (p *PublicScheduleEventScore) GetBroadcast() string {
-	if p == nil || p.Broadcast == nil {
-		return ""
-	}
-	return *p.Broadcast
-}
-
-// GetScoreAway returns ScoreAway, or the zero value when it is not set.
-func (p *PublicScheduleEventScore) GetScoreAway() int64 {
-	if p == nil || p.ScoreAway == nil {
-		return 0
-	}
-	return *p.ScoreAway
-}
-
-// GetScoreHome returns ScoreHome, or the zero value when it is not set.
-func (p *PublicScheduleEventScore) GetScoreHome() int64 {
-	if p == nil || p.ScoreHome == nil {
-		return 0
-	}
-	return *p.ScoreHome
-}
-
-// GetWinnerAway returns WinnerAway, or the zero value when it is not set.
-func (p *PublicScheduleEventScore) GetWinnerAway() int64 {
-	if p == nil || p.WinnerAway == nil {
-		return 0
-	}
-	return *p.WinnerAway
-}
-
-// GetWinnerHome returns WinnerHome, or the zero value when it is not set.
-func (p *PublicScheduleEventScore) GetWinnerHome() int64 {
-	if p == nil || p.WinnerHome == nil {
-		return 0
-	}
-	return *p.WinnerHome
-}
-
-// GetConferenceID returns ConferenceID, or the zero value when it is not set.
-func (p *PublicScheduleEventConference) GetConferenceID() int64 {
-	if p == nil || p.ConferenceID == nil {
-		return 0
-	}
-	return *p.ConferenceID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicScheduleEventConference) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetDivisionID returns DivisionID, or the zero value when it is not set.
-func (p *PublicScheduleEventDivision) GetDivisionID() int64 {
-	if p == nil || p.DivisionID == nil {
-		return 0
-	}
-	return *p.DivisionID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicScheduleEventDivision) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetTeamID returns TeamID, or the zero value when it is not set.
-func (p *PublicScheduleEventNormalizedTeam) GetTeamID() int64 {
-	if p == nil || p.TeamID == nil {
-		return 0
-	}
-	return *p.TeamID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicScheduleEventNormalizedTeam) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetMascot returns Mascot, or the zero value when it is not set.
-func (p *PublicScheduleEventNormalizedTeam) GetMascot() string {
-	if p == nil || p.Mascot == nil {
-		return ""
-	}
-	return *p.Mascot
-}
-
-// GetAbbreviation returns Abbreviation, or the zero value when it is not set.
-func (p *PublicScheduleEventNormalizedTeam) GetAbbreviation() string {
-	if p == nil || p.Abbreviation == nil {
-		return ""
-	}
-	return *p.Abbreviation
-}
-
-// GetRanking returns Ranking, or the zero value when it is not set.
-func (p *PublicScheduleEventNormalizedTeam) GetRanking() int64 {
-	if p == nil || p.Ranking == nil {
-		return 0
-	}
-	return *p.Ranking
-}
-
-// GetRecord returns Record, or the zero value when it is not set.
-func (p *PublicScheduleEventNormalizedTeam) GetRecord() string {
-	if p == nil || p.Record == nil {
-		return ""
-	}
-	return *p.Record
-}
-
-// GetIsAway returns IsAway, or the zero value when it is not set.
-func (p *PublicScheduleEventNormalizedTeam) GetIsAway() bool {
-	if p == nil || p.IsAway == nil {
-		return false
-	}
-	return *p.IsAway
-}
-
-// GetIsHome returns IsHome, or the zero value when it is not set.
-func (p *PublicScheduleEventNormalizedTeam) GetIsHome() bool {
-	if p == nil || p.IsHome == nil {
-		return false
-	}
-	return *p.IsHome
-}
-
-// GetConference returns Conference, or the zero value when it is not set.
-func (p *PublicScheduleEventNormalizedTeam) GetConference() *PublicScheduleEventConference {
-	if p == nil {
-		return nil
-	}
-	return p.Conference
-}
-
-// GetDivision returns Division, or the zero value when it is not set.
-func (p *PublicScheduleEventNormalizedTeam) GetDivision() *PublicScheduleEventDivision {
-	if p == nil {
-		return nil
-	}
-	return p.Division
-}
-
-// GetSeasonYear returns SeasonYear, or the zero value when it is not set.
-func (p *PublicScheduleEventSchedule) GetSeasonYear() int64 {
-	if p == nil || p.SeasonYear == nil {
-		return 0
-	}
-	return *p.SeasonYear
-}
-
-// GetSeasonType returns SeasonType, or the zero value when it is not set.
-func (p *PublicScheduleEventSchedule) GetSeasonType() string {
-	if p == nil || p.SeasonType == nil {
-		return ""
-	}
-	return *p.SeasonType
-}
-
-// GetEventName returns EventName, or the zero value when it is not set.
-func (p *PublicScheduleEventSchedule) GetEventName() string {
-	if p == nil || p.EventName == nil {
-		return ""
-	}
-	return *p.EventName
-}
-
-// GetWeek returns Week, or the zero value when it is not set.
-func (p *PublicScheduleEventSchedule) GetWeek() int64 {
-	if p == nil || p.Week == nil {
-		return 0
-	}
-	return *p.Week
-}
-
-// GetEventHeadline returns EventHeadline, or the zero value when it is not set.
-func (p *PublicScheduleEventSchedule) GetEventHeadline() string {
-	if p == nil || p.EventHeadline == nil {
-		return ""
-	}
-	return *p.EventHeadline
-}
-
 // GetClosingMarkets returns ClosingMarkets, or the zero value when it is not set.
 func (p *PublicScheduleEventDetail) GetClosingMarkets() []*PublicScheduleEventClosingMarket {
 	if p == nil {
@@ -7933,8 +7165,16 @@ func (p *PublicScheduleEventDetail) GetEventDate() string {
 	return *p.EventDate
 }
 
+// GetNeutralSite returns NeutralSite, or the zero value when it is not set.
+func (p *PublicScheduleEventDetail) GetNeutralSite() bool {
+	if p == nil || p.NeutralSite == nil {
+		return false
+	}
+	return *p.NeutralSite
+}
+
 // GetScore returns Score, or the zero value when it is not set.
-func (p *PublicScheduleEventDetail) GetScore() *PublicScheduleEventScore {
+func (p *PublicScheduleEventDetail) GetScore() *Score {
 	if p == nil {
 		return nil
 	}
@@ -7942,7 +7182,7 @@ func (p *PublicScheduleEventDetail) GetScore() *PublicScheduleEventScore {
 }
 
 // GetTeamsNormalized returns TeamsNormalized, or the zero value when it is not set.
-func (p *PublicScheduleEventDetail) GetTeamsNormalized() []*PublicScheduleEventNormalizedTeam {
+func (p *PublicScheduleEventDetail) GetTeamsNormalized() []*TeamNormalized {
 	if p == nil {
 		return nil
 	}
@@ -7950,19 +7190,11 @@ func (p *PublicScheduleEventDetail) GetTeamsNormalized() []*PublicScheduleEventN
 }
 
 // GetSchedule returns Schedule, or the zero value when it is not set.
-func (p *PublicScheduleEventDetail) GetSchedule() *PublicScheduleEventSchedule {
+func (p *PublicScheduleEventDetail) GetSchedule() *Schedule {
 	if p == nil {
 		return nil
 	}
 	return p.Schedule
-}
-
-// GetNeutralSite returns NeutralSite, or the zero value when it is not set.
-func (p *PublicScheduleEventDetail) GetNeutralSite() bool {
-	if p == nil || p.NeutralSite == nil {
-		return false
-	}
-	return *p.NeutralSite
 }
 
 // GetMeta returns Meta, or the zero value when it is not set.
@@ -7987,534 +7219,6 @@ func (p *PublicScheduleEventResponse) GetEvent() *PublicScheduleEventDetail {
 		return nil
 	}
 	return p.Event
-}
-
-// GetEventID returns EventID, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetEventID() string {
-	if p == nil || p.EventID == nil {
-		return ""
-	}
-	return *p.EventID
-}
-
-// GetEventStatus returns EventStatus, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetEventStatus() string {
-	if p == nil || p.EventStatus == nil {
-		return ""
-	}
-	return *p.EventStatus
-}
-
-// GetTeamIDAway returns TeamIDAway, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetTeamIDAway() int64 {
-	if p == nil || p.TeamIDAway == nil {
-		return 0
-	}
-	return *p.TeamIDAway
-}
-
-// GetTeamIDHome returns TeamIDHome, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetTeamIDHome() int64 {
-	if p == nil || p.TeamIDHome == nil {
-		return 0
-	}
-	return *p.TeamIDHome
-}
-
-// GetWinnerAway returns WinnerAway, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetWinnerAway() int64 {
-	if p == nil || p.WinnerAway == nil {
-		return 0
-	}
-	return *p.WinnerAway
-}
-
-// GetWinnerHome returns WinnerHome, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetWinnerHome() int64 {
-	if p == nil || p.WinnerHome == nil {
-		return 0
-	}
-	return *p.WinnerHome
-}
-
-// GetScoreAway returns ScoreAway, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetScoreAway() int64 {
-	if p == nil || p.ScoreAway == nil {
-		return 0
-	}
-	return *p.ScoreAway
-}
-
-// GetScoreHome returns ScoreHome, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetScoreHome() int64 {
-	if p == nil || p.ScoreHome == nil {
-		return 0
-	}
-	return *p.ScoreHome
-}
-
-// GetScoreAwayByPeriod returns ScoreAwayByPeriod, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetScoreAwayByPeriod() []int64 {
-	if p == nil {
-		return nil
-	}
-	return p.ScoreAwayByPeriod
-}
-
-// GetScoreHomeByPeriod returns ScoreHomeByPeriod, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetScoreHomeByPeriod() []int64 {
-	if p == nil {
-		return nil
-	}
-	return p.ScoreHomeByPeriod
-}
-
-// GetVenueName returns VenueName, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetVenueName() string {
-	if p == nil || p.VenueName == nil {
-		return ""
-	}
-	return *p.VenueName
-}
-
-// GetVenueLocation returns VenueLocation, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetVenueLocation() string {
-	if p == nil || p.VenueLocation == nil {
-		return ""
-	}
-	return *p.VenueLocation
-}
-
-// GetGameClock returns GameClock, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetGameClock() int64 {
-	if p == nil || p.GameClock == nil {
-		return 0
-	}
-	return *p.GameClock
-}
-
-// GetDisplayClock returns DisplayClock, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetDisplayClock() string {
-	if p == nil || p.DisplayClock == nil {
-		return ""
-	}
-	return *p.DisplayClock
-}
-
-// GetGamePeriod returns GamePeriod, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetGamePeriod() int64 {
-	if p == nil || p.GamePeriod == nil {
-		return 0
-	}
-	return *p.GamePeriod
-}
-
-// GetBroadcast returns Broadcast, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetBroadcast() string {
-	if p == nil || p.Broadcast == nil {
-		return ""
-	}
-	return *p.Broadcast
-}
-
-// GetEventStatusDetail returns EventStatusDetail, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetEventStatusDetail() string {
-	if p == nil || p.EventStatusDetail == nil {
-		return ""
-	}
-	return *p.EventStatusDetail
-}
-
-// GetUpdatedAt returns UpdatedAt, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetUpdatedAt() string {
-	if p == nil || p.UpdatedAt == nil {
-		return ""
-	}
-	return *p.UpdatedAt
-}
-
-// GetIsClockRunning returns IsClockRunning, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetIsClockRunning() bool {
-	if p == nil || p.IsClockRunning == nil {
-		return false
-	}
-	return *p.IsClockRunning
-}
-
-// GetCricketScoreHomeByPeriod returns CricketScoreHomeByPeriod, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetCricketScoreHomeByPeriod() []*CricketInningsScore {
-	if p == nil {
-		return nil
-	}
-	return p.CricketScoreHomeByPeriod
-}
-
-// GetCricketScoreAwayByPeriod returns CricketScoreAwayByPeriod, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetCricketScoreAwayByPeriod() []*CricketInningsScore {
-	if p == nil {
-		return nil
-	}
-	return p.CricketScoreAwayByPeriod
-}
-
-// GetCricketRunsHome returns CricketRunsHome, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetCricketRunsHome() int64 {
-	if p == nil || p.CricketRunsHome == nil {
-		return 0
-	}
-	return *p.CricketRunsHome
-}
-
-// GetCricketRunsAway returns CricketRunsAway, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetCricketRunsAway() int64 {
-	if p == nil || p.CricketRunsAway == nil {
-		return 0
-	}
-	return *p.CricketRunsAway
-}
-
-// GetCricketWicketsHome returns CricketWicketsHome, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetCricketWicketsHome() int64 {
-	if p == nil || p.CricketWicketsHome == nil {
-		return 0
-	}
-	return *p.CricketWicketsHome
-}
-
-// GetCricketWicketsAway returns CricketWicketsAway, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetCricketWicketsAway() int64 {
-	if p == nil || p.CricketWicketsAway == nil {
-		return 0
-	}
-	return *p.CricketWicketsAway
-}
-
-// GetCricketOversHome returns CricketOversHome, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetCricketOversHome() float64 {
-	if p == nil || p.CricketOversHome == nil {
-		return 0
-	}
-	return *p.CricketOversHome
-}
-
-// GetCricketOversAway returns CricketOversAway, or the zero value when it is not set.
-func (p *PublicTournamentScore) GetCricketOversAway() float64 {
-	if p == nil || p.CricketOversAway == nil {
-		return 0
-	}
-	return *p.CricketOversAway
-}
-
-// GetTeamID returns TeamID, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetTeamID() int64 {
-	if p == nil || p.TeamID == nil {
-		return 0
-	}
-	return *p.TeamID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetMascot returns Mascot, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetMascot() string {
-	if p == nil || p.Mascot == nil {
-		return ""
-	}
-	return *p.Mascot
-}
-
-// GetAbbreviation returns Abbreviation, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetAbbreviation() string {
-	if p == nil || p.Abbreviation == nil {
-		return ""
-	}
-	return *p.Abbreviation
-}
-
-// GetConferenceID returns ConferenceID, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetConferenceID() int64 {
-	if p == nil || p.ConferenceID == nil {
-		return 0
-	}
-	return *p.ConferenceID
-}
-
-// GetRecord returns Record, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetRecord() string {
-	if p == nil || p.Record == nil {
-		return ""
-	}
-	return *p.Record
-}
-
-// GetIsAway returns IsAway, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetIsAway() bool {
-	if p == nil || p.IsAway == nil {
-		return false
-	}
-	return *p.IsAway
-}
-
-// GetIsHome returns IsHome, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetIsHome() bool {
-	if p == nil || p.IsHome == nil {
-		return false
-	}
-	return *p.IsHome
-}
-
-// GetDivisionID returns DivisionID, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetDivisionID() int64 {
-	if p == nil || p.DivisionID == nil {
-		return 0
-	}
-	return *p.DivisionID
-}
-
-// GetRanking returns Ranking, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetRanking() int64 {
-	if p == nil || p.Ranking == nil {
-		return 0
-	}
-	return *p.Ranking
-}
-
-// GetConference returns Conference, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetConference() *Conference {
-	if p == nil {
-		return nil
-	}
-	return p.Conference
-}
-
-// GetDivision returns Division, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetDivision() *Division {
-	if p == nil {
-		return nil
-	}
-	return p.Division
-}
-
-// GetCountryCode returns CountryCode, or the zero value when it is not set.
-func (p *PublicTournamentTeam) GetCountryCode() string {
-	if p == nil || p.CountryCode == nil {
-		return ""
-	}
-	return *p.CountryCode
-}
-
-// GetTeamID returns TeamID, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetTeamID() int64 {
-	if p == nil || p.TeamID == nil {
-		return 0
-	}
-	return *p.TeamID
-}
-
-// GetName returns Name, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetName() string {
-	if p == nil || p.Name == nil {
-		return ""
-	}
-	return *p.Name
-}
-
-// GetMascot returns Mascot, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetMascot() string {
-	if p == nil || p.Mascot == nil {
-		return ""
-	}
-	return *p.Mascot
-}
-
-// GetAbbreviation returns Abbreviation, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetAbbreviation() string {
-	if p == nil || p.Abbreviation == nil {
-		return ""
-	}
-	return *p.Abbreviation
-}
-
-// GetConferenceID returns ConferenceID, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetConferenceID() int64 {
-	if p == nil || p.ConferenceID == nil {
-		return 0
-	}
-	return *p.ConferenceID
-}
-
-// GetRecord returns Record, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetRecord() string {
-	if p == nil || p.Record == nil {
-		return ""
-	}
-	return *p.Record
-}
-
-// GetIsAway returns IsAway, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetIsAway() bool {
-	if p == nil || p.IsAway == nil {
-		return false
-	}
-	return *p.IsAway
-}
-
-// GetIsHome returns IsHome, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetIsHome() bool {
-	if p == nil || p.IsHome == nil {
-		return false
-	}
-	return *p.IsHome
-}
-
-// GetDivisionID returns DivisionID, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetDivisionID() int64 {
-	if p == nil || p.DivisionID == nil {
-		return 0
-	}
-	return *p.DivisionID
-}
-
-// GetRanking returns Ranking, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetRanking() int64 {
-	if p == nil || p.Ranking == nil {
-		return 0
-	}
-	return *p.Ranking
-}
-
-// GetConference returns Conference, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetConference() *Conference {
-	if p == nil {
-		return nil
-	}
-	return p.Conference
-}
-
-// GetDivision returns Division, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetDivision() *Division {
-	if p == nil {
-		return nil
-	}
-	return p.Division
-}
-
-// GetCountryCode returns CountryCode, or the zero value when it is not set.
-func (p *PublicTournamentNormalizedTeam) GetCountryCode() string {
-	if p == nil || p.CountryCode == nil {
-		return ""
-	}
-	return *p.CountryCode
-}
-
-// GetConferenceCompetition returns ConferenceCompetition, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetConferenceCompetition() bool {
-	if p == nil || p.ConferenceCompetition == nil {
-		return false
-	}
-	return *p.ConferenceCompetition
-}
-
-// GetSeasonType returns SeasonType, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetSeasonType() string {
-	if p == nil || p.SeasonType == nil {
-		return ""
-	}
-	return *p.SeasonType
-}
-
-// GetSeasonYear returns SeasonYear, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetSeasonYear() int64 {
-	if p == nil || p.SeasonYear == nil {
-		return 0
-	}
-	return *p.SeasonYear
-}
-
-// GetEventName returns EventName, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetEventName() string {
-	if p == nil || p.EventName == nil {
-		return ""
-	}
-	return *p.EventName
-}
-
-// GetAttendance returns Attendance, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetAttendance() string {
-	if p == nil || p.Attendance == nil {
-		return ""
-	}
-	return *p.Attendance
-}
-
-// GetConferenceName returns ConferenceName, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetConferenceName() string {
-	if p == nil || p.ConferenceName == nil {
-		return ""
-	}
-	return *p.ConferenceName
-}
-
-// GetLeagueName returns LeagueName, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetLeagueName() string {
-	if p == nil || p.LeagueName == nil {
-		return ""
-	}
-	return *p.LeagueName
-}
-
-// GetEventHeadline returns EventHeadline, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetEventHeadline() string {
-	if p == nil || p.EventHeadline == nil {
-		return ""
-	}
-	return *p.EventHeadline
-}
-
-// GetGameNumber returns GameNumber, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetGameNumber() int64 {
-	if p == nil || p.GameNumber == nil {
-		return 0
-	}
-	return *p.GameNumber
-}
-
-// GetGameType returns GameType, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetGameType() string {
-	if p == nil || p.GameType == nil {
-		return ""
-	}
-	return *p.GameType
-}
-
-// GetWeek returns Week, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetWeek() int64 {
-	if p == nil || p.Week == nil {
-		return 0
-	}
-	return *p.Week
-}
-
-// GetWeekName returns WeekName, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetWeekName() string {
-	if p == nil || p.WeekName == nil {
-		return ""
-	}
-	return *p.WeekName
-}
-
-// GetWeekDetail returns WeekDetail, or the zero value when it is not set.
-func (p *PublicTournamentSchedule) GetWeekDetail() string {
-	if p == nil || p.WeekDetail == nil {
-		return ""
-	}
-	return *p.WeekDetail
 }
 
 // GetEventID returns EventID, or the zero value when it is not set.
@@ -8550,7 +7254,7 @@ func (p *PublicTournamentEvent) GetEventDate() string {
 }
 
 // GetScore returns Score, or the zero value when it is not set.
-func (p *PublicTournamentEvent) GetScore() *PublicTournamentScore {
+func (p *PublicTournamentEvent) GetScore() *Score {
 	if p == nil {
 		return nil
 	}
@@ -8558,7 +7262,7 @@ func (p *PublicTournamentEvent) GetScore() *PublicTournamentScore {
 }
 
 // GetTeams returns Teams, or the zero value when it is not set.
-func (p *PublicTournamentEvent) GetTeams() []*PublicTournamentTeam {
+func (p *PublicTournamentEvent) GetTeams() []*TeamNormalized {
 	if p == nil {
 		return nil
 	}
@@ -8566,7 +7270,7 @@ func (p *PublicTournamentEvent) GetTeams() []*PublicTournamentTeam {
 }
 
 // GetTeamsNormalized returns TeamsNormalized, or the zero value when it is not set.
-func (p *PublicTournamentEvent) GetTeamsNormalized() []*PublicTournamentNormalizedTeam {
+func (p *PublicTournamentEvent) GetTeamsNormalized() []*TeamNormalized {
 	if p == nil {
 		return nil
 	}
@@ -8574,7 +7278,7 @@ func (p *PublicTournamentEvent) GetTeamsNormalized() []*PublicTournamentNormaliz
 }
 
 // GetSchedule returns Schedule, or the zero value when it is not set.
-func (p *PublicTournamentEvent) GetSchedule() *PublicTournamentSchedule {
+func (p *PublicTournamentEvent) GetSchedule() *Schedule {
 	if p == nil {
 		return nil
 	}

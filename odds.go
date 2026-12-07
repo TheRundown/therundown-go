@@ -4,8 +4,8 @@ package therundown
 
 import "context"
 
-// OddsService calls the odds endpoints: derived odds views: best price, consensus, steamers,
-// outliers and same-book parlay prices. Reach it as client.Odds.
+// OddsService calls the odds endpoints: derived odds views: best price, consensus, dislocations,
+// steamers, outliers, sample showcase and same-book parlay prices. Reach it as client.Odds.
 type OddsService service
 
 // BestLine gets best price.
@@ -312,6 +312,181 @@ func (s *OddsService) ConsensusByDate(ctx context.Context, sportID int64, date s
 		query:  q,
 	}
 	out := new(BulkConsensusResponse)
+	resp, err := s.client.call(ctx, op, out, opts)
+	if err != nil {
+		return nil, resp, err
+	}
+	return out, resp, nil
+}
+
+// Dislocations gets cross-venue dislocations.
+//
+// Scan a single event for ranked positive-edge dislocations where prediction exchanges or retail
+// sportsbooks quote a price richer than the de-vigged fair-value sportsbook consensus for
+// prematch two-way markets. Authenticate with X-TheRundown-Key (recommended) or key=. Requires
+// Ultra+ API access (Ultra, Super, Mega, Max or Enterprise); web access separately admits Pro+
+// and active HedgeMaker pass or add-on sessions. Exchanges never vote in the sportsbook consensus
+// core.
+//
+// Arguments:
+//
+//   - eventID: required event identifier.
+//
+// GET /api/v2/odds/dislocations
+func (s *OddsService) Dislocations(ctx context.Context, eventID string, params *OddsDislocationsParams, opts ...Option) (*DislocationsResponse, *Response, error) {
+	if eventID == "" {
+		return nil, nil, missingArgument("eventID")
+	}
+	if params == nil {
+		params = &OddsDislocationsParams{}
+	}
+	var q query
+	q.str("event_id", eventID)
+	q.str("odds_format", string(params.OddsFormat))
+	q.int("market_id", params.MarketID)
+	q.int("period_id", params.PeriodID)
+	q.str("line", params.Line)
+	q.boolean("include_alternates", params.IncludeAlternates)
+	q.ints("affiliate_ids", params.AffiliateIDs)
+	q.str("venue_type", string(params.VenueType))
+	q.int("min_edge_bps", params.MinEdgeBps)
+	q.float("min_liquidity_usd", params.MinLiquidityUSD)
+	q.str("sort", string(params.Sort))
+	q.str("devig", string(params.Devig))
+	q.int("min_books", params.MinBooks)
+	q.int("limit", params.Limit)
+	op := &operation{
+		method: "GET",
+		route:  "/api/v2/odds/dislocations",
+		path:   "/api/v2/odds/dislocations",
+		query:  q,
+	}
+	out := new(DislocationsResponse)
+	resp, err := s.client.call(ctx, op, out, opts)
+	if err != nil {
+		return nil, resp, err
+	}
+	return out, resp, nil
+}
+
+// DislocationsForEvent gets event cross-venue dislocations.
+//
+// Path-parameter equivalent of GET /api/v2/odds/dislocations. Scans a single event for ranked
+// positive-edge dislocations across prediction exchanges and/or retail sportsbooks versus
+// de-vigged fair-value sportsbook consensus. Authenticate with X-TheRundown-Key (recommended) or
+// key=. Requires Ultra+ API access; web access separately admits Pro+ and active HedgeMaker pass
+// or add-on sessions.
+//
+// Arguments:
+//
+//   - eventID: canonical V2 event identifier.
+//
+// GET /api/v2/events/{eventID}/odds/dislocations
+func (s *OddsService) DislocationsForEvent(ctx context.Context, eventID string, params *OddsDislocationsForEventParams, opts ...Option) (*DislocationsResponse, *Response, error) {
+	if eventID == "" {
+		return nil, nil, missingArgument("eventID")
+	}
+	if params == nil {
+		params = &OddsDislocationsForEventParams{}
+	}
+	var q query
+	q.str("odds_format", string(params.OddsFormat))
+	q.int("market_id", params.MarketID)
+	q.int("period_id", params.PeriodID)
+	q.str("line", params.Line)
+	q.boolean("include_alternates", params.IncludeAlternates)
+	q.ints("affiliate_ids", params.AffiliateIDs)
+	q.str("venue_type", string(params.VenueType))
+	q.int("min_edge_bps", params.MinEdgeBps)
+	q.float("min_liquidity_usd", params.MinLiquidityUSD)
+	q.str("sort", string(params.Sort))
+	q.str("devig", string(params.Devig))
+	q.int("min_books", params.MinBooks)
+	q.int("limit", params.Limit)
+	op := &operation{
+		method: "GET",
+		route:  "/api/v2/events/{eventID}/odds/dislocations",
+		path:   "/api/v2/events/" + pathSegment(eventID) + "/odds/dislocations",
+		query:  q,
+	}
+	out := new(DislocationsResponse)
+	resp, err := s.client.call(ctx, op, out, opts)
+	if err != nil {
+		return nil, resp, err
+	}
+	return out, resp, nil
+}
+
+// DislocationsByDate gets cross-venue dislocations by sport and date.
+//
+// Scan an entire prematch sport/date slate for ranked positive-edge dislocations across
+// prediction exchanges and/or retail sportsbooks versus de-vigged fair-value sportsbook
+// consensus. Authenticate with X-TheRundown-Key (recommended) or key=. Requires Ultra+ API
+// access; web access separately admits Pro+ and active HedgeMaker pass or add-on sessions. Each
+// returned dislocation row costs one data point (minimum 1 for an empty response).
+//
+// Arguments:
+//
+//   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
+//     every ID.
+//   - date: target slate date in YYYY-MM-DD format. For today:
+//     time.Now().Format(time.DateOnly).
+//
+// GET /api/v2/sports/{sportID}/odds/dislocations/{date}
+func (s *OddsService) DislocationsByDate(ctx context.Context, sportID int64, date string, params *OddsDislocationsByDateParams, opts ...Option) (*DislocationsResponse, *Response, error) {
+	if date == "" {
+		return nil, nil, missingArgument("date")
+	}
+	if params == nil {
+		params = &OddsDislocationsByDateParams{}
+	}
+	var q query
+	q.int("offset", params.Offset)
+	q.str("odds_format", string(params.OddsFormat))
+	q.int("market_id", params.MarketID)
+	q.int("period_id", params.PeriodID)
+	q.str("line", params.Line)
+	q.boolean("include_alternates", params.IncludeAlternates)
+	q.ints("affiliate_ids", params.AffiliateIDs)
+	q.str("venue_type", string(params.VenueType))
+	q.int("min_edge_bps", params.MinEdgeBps)
+	q.float("min_liquidity_usd", params.MinLiquidityUSD)
+	q.str("sort", string(params.Sort))
+	q.str("devig", string(params.Devig))
+	q.int("min_books", params.MinBooks)
+	q.int("sample_limit", params.SampleLimit)
+	q.int("limit", params.Limit)
+	op := &operation{
+		method: "GET",
+		route:  "/api/v2/sports/{sportID}/odds/dislocations/{date}",
+		path:   "/api/v2/sports/" + pathInt(sportID) + "/odds/dislocations/" + pathSegment(date),
+		query:  q,
+	}
+	out := new(DislocationsResponse)
+	resp, err := s.client.call(ctx, op, out, opts)
+	if err != nil {
+		return nil, resp, err
+	}
+	return out, resp, nil
+}
+
+// Sample gets a fixed V2 odds showcase sample.
+//
+// Returns a fixed, marked single-event V2 odds showcase for schema and coverage evaluation.
+// Authenticate with X-TheRundown-Key (recommended) or key=. Returns X-Datapoints: 0 and consumes
+// zero data points. Accessible even after a Free API key reaches its daily or monthly data-point
+// cap. Demonstrates sharp and US sportsbooks (including Pinnacle), prediction exchanges (Kalshi,
+// Polymarket, Polymarket US, Novig, ProphetX), player props, openers and closing snapshots,
+// fair-value consensus, and cross-venue dislocations.
+//
+// GET /api/v2/odds/sample
+func (s *OddsService) Sample(ctx context.Context, opts ...Option) (*OddsSampleResponse, *Response, error) {
+	op := &operation{
+		method: "GET",
+		route:  "/api/v2/odds/sample",
+		path:   "/api/v2/odds/sample",
+	}
+	out := new(OddsSampleResponse)
 	resp, err := s.client.call(ctx, op, out, opts)
 	if err != nil {
 		return nil, resp, err

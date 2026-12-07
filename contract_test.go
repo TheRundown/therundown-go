@@ -267,6 +267,38 @@ var contractCases = []contractCase{
 		},
 	},
 	{
+		id: "v2GetDislocations", name: "client.Odds.Dislocations", method: "GET", path: "/api/v2/odds/dislocations",
+		query:   [][2]string{{"event_id", "abc123"}, {"odds_format", "probability"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"venue_type", "all"}, {"min_edge_bps", "25"}, {"min_liquidity_usd", "2.5"}, {"sort", "profit"}, {"devig", "curve"}, {"min_books", "25"}, {"limit", "25"}},
+		keyless: false, hasFixture: true, empty: "{}",
+		call: func(ctx context.Context, c *Client) (any, *Response, error) {
+			return c.Odds.Dislocations(ctx, "abc123", &OddsDislocationsParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, VenueType: "all", MinEdgeBps: Int64(25), MinLiquidityUSD: Ptr(2.5), Sort: "profit", Devig: "curve", MinBooks: Int64(25), Limit: Int64(25)})
+		},
+	},
+	{
+		id: "v2GetEventDislocations", name: "client.Odds.DislocationsForEvent", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/odds/dislocations",
+		query:   [][2]string{{"odds_format", "probability"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"venue_type", "all"}, {"min_edge_bps", "25"}, {"min_liquidity_usd", "2.5"}, {"sort", "profit"}, {"devig", "curve"}, {"min_books", "25"}, {"limit", "25"}},
+		keyless: false, hasFixture: true, empty: "{}",
+		call: func(ctx context.Context, c *Client) (any, *Response, error) {
+			return c.Odds.DislocationsForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &OddsDislocationsForEventParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, VenueType: "all", MinEdgeBps: Int64(25), MinLiquidityUSD: Ptr(2.5), Sort: "profit", Devig: "curve", MinBooks: Int64(25), Limit: Int64(25)})
+		},
+	},
+	{
+		id: "v2GetDislocationsBySportAndDate", name: "client.Odds.DislocationsByDate", method: "GET", path: "/api/v2/sports/4/odds/dislocations/2026-12-06",
+		query:   [][2]string{{"offset", "25"}, {"odds_format", "probability"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"venue_type", "all"}, {"min_edge_bps", "25"}, {"min_liquidity_usd", "2.5"}, {"sort", "profit"}, {"devig", "curve"}, {"min_books", "25"}, {"sample_limit", "25"}, {"limit", "25"}},
+		keyless: false, hasFixture: true, empty: "{}",
+		call: func(ctx context.Context, c *Client) (any, *Response, error) {
+			return c.Odds.DislocationsByDate(ctx, 4, "2026-12-06", &OddsDislocationsByDateParams{Offset: Int64(25), OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, VenueType: "all", MinEdgeBps: Int64(25), MinLiquidityUSD: Ptr(2.5), Sort: "profit", Devig: "curve", MinBooks: Int64(25), SampleLimit: Int64(25), Limit: Int64(25)})
+		},
+	},
+	{
+		id: "v2GetOddsSample", name: "client.Odds.Sample", method: "GET", path: "/api/v2/odds/sample",
+		query:   [][2]string{},
+		keyless: false, hasFixture: true, empty: "{}",
+		call: func(ctx context.Context, c *Client) (any, *Response, error) {
+			return c.Odds.Sample(ctx)
+		},
+	},
+	{
 		id: "v2GetSteamers", name: "client.Odds.Steamers", method: "GET", path: "/api/v2/odds/steamers",
 		query:   [][2]string{{"sport_id", "25"}, {"odds_format", "probability"}, {"date", "abc123"}, {"offset", "25"}, {"window_minutes", "25"}, {"affiliate_ids", "19,23"}, {"limit", "25"}},
 		keyless: false, hasFixture: true, empty: "{}",

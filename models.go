@@ -509,7 +509,7 @@ type LiveGameStateSoccer struct {
 
 // LiveGameStateTennis is the tennis-only snapshot.
 type LiveGameStateTennis struct {
-	// Team ID of the side serving. It matches the event's home or away team ID.
+	// Team ID of the side serving. Matches the event's home or away team ID.
 	ServingTeamID *int64 `json:"serving_team_id,omitempty"`
 	// Games won by the away side in the current set.
 	AwayGames *int64 `json:"away_games,omitempty"`
@@ -531,14 +531,14 @@ type LiveGameStateTennis struct {
 
 // LiveGameState is the real-time game-state snapshot embedded on live event payloads. Requires
 // the live game state entitlement (Ultra plan or higher); keys without it never receive this
-// field. Sport-specific blocks (mlb, football, basketball, hockey) are present only for the
-// relevant sport.
+// field. Sport-specific blocks (mlb, football, basketball, hockey, soccer, tennis) are present
+// only for the relevant sport.
 type LiveGameState struct {
 	// Canonical event identifier; preserve the exact string in subsequent requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
-	// Sport slug: mlb, nba, nba-summer, ncaab, nfl, ncaaf, nhl, wnba, or soccer.
+	// Sport slug: mlb, nba, nba-summer, ncaab, nfl, ncaaf, nhl, wnba, soccer, or tennis.
 	Sport *string `json:"sport,omitempty"`
 	// Current period/inning/quarter number.
 	Period *int64 `json:"period,omitempty"`
@@ -1478,6 +1478,111 @@ type BulkConsensusResponse struct {
 	Consensus []*ConsensusMarket `json:"consensus,omitempty"`
 }
 
+// DislocationRow is the ranked positive-edge price dislocation compared against fair-value
+// sportsbook consensus.
+type DislocationRow struct {
+	// TheRundown event identifier.
+	EventID *string `json:"event_id,omitempty"`
+	// TheRundown sport or league identifier.
+	SportID *int64 `json:"sport_id,omitempty"`
+	// Prematch two-way market identifier.
+	MarketID *int64 `json:"market_id,omitempty"`
+	// Market period identifier; 0 is full game.
+	PeriodID *int64 `json:"period_id,omitempty"`
+	// Stored line value or selection label when present.
+	Line *string `json:"line,omitempty"`
+	// Matched side within the two-way proposition (side_a or side_b).
+	Side *string `json:"side,omitempty"`
+	// Participant identifier for the dislocated side.
+	ParticipantID *int64 `json:"participant_id,omitempty"`
+	// Participant type identifier when present.
+	ParticipantType *int64 `json:"participant_type,omitempty"`
+	// Market participant identifier when present.
+	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
+	// Venue affiliate identifier.
+	AffiliateID *int64 `json:"affiliate_id,omitempty"`
+	// Display name of the exchange or sportsbook quoting the price.
+	AffiliateName *string `json:"affiliate_name,omitempty"`
+	// Venue classification (exchange or sportsbook).
+	VenueType *string `json:"venue_type,omitempty"`
+	// Quoted price at the venue.
+	PostedPrice *string `json:"posted_price,omitempty"`
+	// Decimal payout multiplier of the quoted price.
+	PostedDecimal *float64 `json:"posted_decimal,omitempty"`
+	// Implied win probability of the quoted price (1 / posted_decimal).
+	PostedImpliedProbability *float64 `json:"posted_implied_probability,omitempty"`
+	// De-vigged fair win probability from the sportsbook consensus core.
+	FairProbability *float64 `json:"fair_probability,omitempty"`
+	// Fair decimal odds (1 / fair_probability).
+	FairDecimal *float64 `json:"fair_decimal,omitempty"`
+	// Fair American price corresponding to fair_probability.
+	FairPrice *float64 `json:"fair_price,omitempty"`
+	// Positive probability edge in basis points.
+	DislocationBps *int64 `json:"dislocation_bps,omitempty"`
+	// Expected value percentage relative to fair_probability.
+	EvPct *float64 `json:"ev_pct,omitempty"`
+	// Full Kelly staking fraction for the dislocation.
+	KellyFraction *float64 `json:"kelly_fraction,omitempty"`
+	// Top-of-book available stake in USD when reported by an exchange.
+	LiquidityUSD *float64 `json:"liquidity_usd,omitempty"`
+	// Executable stake size in USD at top of book.
+	ExecutableStakeUSD *float64 `json:"executable_stake_usd,omitempty"`
+	// Estimated expected profit in USD at top of book.
+	EstimatedExecutableProfitUSD *float64 `json:"estimated_executable_profit_usd,omitempty"`
+	// Liquidity depth basis (top_of_book when exchange liquidity is present).
+	LiquidityDepthLevel *string `json:"liquidity_depth_level,omitempty"`
+	// Number of independent sportsbook clusters in the fair consensus.
+	IndependentBooksUsed *int64 `json:"independent_books_used,omitempty"`
+	// Margin-removal method used (power, multiplicative, shin, or curve).
+	DevigMethod *string `json:"devig_method,omitempty"`
+	// UTC timestamp of the venue quote.
+	UpdatedAt *string `json:"updated_at,omitempty"`
+}
+
+// DislocationsResponse is the cross-venue dislocations response.
+type DislocationsResponse struct {
+	// Response source, freshness, result count and diagnostic metadata.
+	Meta *OddsDiscoveryMeta `json:"meta,omitempty"`
+	// Ranked positive-edge dislocation rows.
+	Dislocations []*DislocationRow `json:"dislocations,omitempty"`
+}
+
+// OddsSampleUpgradeOption is a type of the API.
+type OddsSampleUpgradeOption struct {
+	// Plan key (starter_weekly, starter, ultra_weekly).
+	Plan *string `json:"plan,omitempty"`
+	// Display price and cadence.
+	Price *string `json:"price,omitempty"`
+	// Included data-point allowance for the plan cadence.
+	Allowance *string `json:"allowance,omitempty"`
+	// Summary of capabilities included on the plan.
+	Highlights *string `json:"highlights,omitempty"`
+	// Relative pricing page URL.
+	URL *string `json:"url,omitempty"`
+}
+
+// OddsSampleResponse is the fixed single-event V2 odds showcase response (0 data points).
+type OddsSampleResponse struct {
+	// Always true; identifies a fixed showcase fixture rather than live odds.
+	Sample *bool `json:"sample,omitempty"`
+	// Explanation of the fixed showcase fixture and its evaluation scope.
+	Description    *string                    `json:"description,omitempty"`
+	UpgradeOptions []*OddsSampleUpgradeOption `json:"upgrade_options,omitempty"`
+	// Sample event metadata and teams.
+	Event map[string]any `json:"event,omitempty"`
+	// Sample Moneyline and Player Points market trees with sharp sportsbooks and prediction
+	// exchanges.
+	Markets []map[string]any `json:"markets,omitempty"`
+	// Sample opening line snapshot (Starter+).
+	Openers map[string]any `json:"openers,omitempty"`
+	// Sample closing line snapshot (Starter+).
+	Closing map[string]any `json:"closing,omitempty"`
+	// Sample fair-value sportsbook consensus with exchange cross-checks (Ultra+).
+	Consensus map[string]any `json:"consensus,omitempty"`
+	// Sample ranked positive-edge cross-venue dislocation rows (Ultra+).
+	Dislocations []*DislocationRow `json:"dislocations,omitempty"`
+}
+
 // SteamerResponse is the steamer response.
 type SteamerResponse struct {
 	// Response source, freshness, result count and diagnostic metadata.
@@ -1586,7 +1691,7 @@ type ParlayLegRequest struct {
 	EventID string `json:"event_id"`
 	// Required market-definition ID for this leg; zero is rejected.
 	MarketID int64 `json:"market_id"`
-	// Market period identifier; 0 is full game.
+	// Optional market period identifier; defaults to 0 (full game) when omitted.
 	PeriodID *int64 `json:"period_id,omitempty"`
 	// Identifier of the team, player or other selection participant.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
@@ -1594,7 +1699,9 @@ type ParlayLegRequest struct {
 	ParticipantType *int64 `json:"participant_type,omitempty"`
 	// Identifier of the event-market participant row.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
-	// Use over or under for total-style markets.
+	// Ranking hint for total-style markets (over ranks the lowest line first, under ranks the
+	// highest line first). It does not choose between Over and Under; pass participant_id or line to
+	// select the side.
 	Side *string `json:"side,omitempty"`
 	// Stored line value or selection label. Exact-line filters compare this string after trimming
 	// surrounding whitespace.
@@ -2239,185 +2346,6 @@ type PublicOddsOpeningMarket struct {
 	Participants []*PublicOddsOpeningMarketParticipant `json:"participants,omitempty"`
 }
 
-// PublicOddsScore holds event status, scores and venue/broadcast metadata available for this
-// snapshot.
-type PublicOddsScore struct {
-	// TheRundown event identifier.
-	EventID *string `json:"event_id,omitempty"`
-	// Source-normalized event status code.
-	EventStatus *string `json:"event_status,omitempty"`
-	// Away team identifier.
-	TeamIDAway *int64 `json:"team_id_away,omitempty"`
-	// Home team identifier.
-	TeamIDHome *int64 `json:"team_id_home,omitempty"`
-	// 1 when the away team is the declared winner; 0 otherwise.
-	WinnerAway *int64 `json:"winner_away,omitempty"`
-	// 1 when the home team is the declared winner; 0 otherwise.
-	WinnerHome *int64 `json:"winner_home,omitempty"`
-	// Away team score.
-	ScoreAway *int64 `json:"score_away,omitempty"`
-	// Home team score.
-	ScoreHome *int64 `json:"score_home,omitempty"`
-	// Away scores by period, in period order.
-	ScoreAwayByPeriod []int64 `json:"score_away_by_period,omitempty"`
-	// Home scores by period, in period order.
-	ScoreHomeByPeriod []int64 `json:"score_home_by_period,omitempty"`
-	// Venue name.
-	VenueName *string `json:"venue_name,omitempty"`
-	// Venue city/region string.
-	VenueLocation *string `json:"venue_location,omitempty"`
-	// Source game-clock value in seconds.
-	GameClock *int64 `json:"game_clock,omitempty"`
-	// Human-readable game clock.
-	DisplayClock *string `json:"display_clock,omitempty"`
-	// Current source game period number.
-	GamePeriod *int64 `json:"game_period,omitempty"`
-	// Broadcast network or streaming service names.
-	Broadcast *string `json:"broadcast,omitempty"`
-	// Human-readable event status detail.
-	EventStatusDetail *string `json:"event_status_detail,omitempty"`
-	// UTC timestamp when this score or game-state record was updated.
-	UpdatedAt *string `json:"updated_at,omitempty"`
-	// Clock-running flag when supplied. Omitted when unavailable.
-	IsClockRunning *bool `json:"is_clock_running,omitempty"`
-	// Home side's score for each innings. Cricket only.
-	CricketScoreHomeByPeriod []*CricketInningsScore `json:"cricket_score_home_by_period,omitempty"`
-	// Away side's score for each innings. Cricket only.
-	CricketScoreAwayByPeriod []*CricketInningsScore `json:"cricket_score_away_by_period,omitempty"`
-	// Runs scored by the home side. Cricket only; omitted when zero.
-	CricketRunsHome *int64 `json:"cricket_runs_home,omitempty"`
-	// Runs scored by the away side. Cricket only; omitted when zero.
-	CricketRunsAway *int64 `json:"cricket_runs_away,omitempty"`
-	// Wickets lost by the home side. Cricket only; omitted when zero.
-	CricketWicketsHome *int64 `json:"cricket_wickets_home,omitempty"`
-	// Wickets lost by the away side. Cricket only; omitted when zero.
-	CricketWicketsAway *int64 `json:"cricket_wickets_away,omitempty"`
-	// Overs faced by the home side, such as 8.3 for eight overs and three balls. Cricket only;
-	// omitted when zero.
-	CricketOversHome *float64 `json:"cricket_overs_home,omitempty"`
-	// Overs faced by the away side, such as 8.3 for eight overs and three balls. Cricket only;
-	// omitted when zero.
-	CricketOversAway *float64 `json:"cricket_overs_away,omitempty"`
-}
-
-// PublicOddsConference holds conference membership, when supplied.
-type PublicOddsConference struct {
-	// TheRundown conference identifier.
-	ConferenceID *int64 `json:"conference_id,omitempty"`
-	// TheRundown sport or league identifier; see the Sports reference.
-	SportID *int64 `json:"sport_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-	// Division the conference belongs to, when set (for example 1, FBS, in NCAA Football). Omitted
-	// otherwise.
-	DivisionID *int64 `json:"division_id,omitempty"`
-}
-
-// PublicOddsDivision holds division membership, when supplied.
-type PublicOddsDivision struct {
-	// TheRundown division identifier.
-	DivisionID *int64 `json:"division_id,omitempty"`
-	// TheRundown conference identifier.
-	ConferenceID *int64 `json:"conference_id,omitempty"`
-	// TheRundown sport or league identifier; see the Sports reference.
-	SportID *int64 `json:"sport_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-}
-
-// PublicOddsTeam is one item of teams in PublicOddsEvent.
-type PublicOddsTeam struct {
-	// TheRundown team identifier.
-	TeamID *int64 `json:"team_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-	// Team nickname or mascot; may be empty.
-	Mascot *string `json:"mascot,omitempty"`
-	// Display abbreviation for the team or competitor.
-	Abbreviation *string `json:"abbreviation,omitempty"`
-	// TheRundown conference identifier.
-	ConferenceID *int64 `json:"conference_id,omitempty"`
-	// TheRundown division identifier.
-	DivisionID *int64 `json:"division_id,omitempty"`
-	// Team poll ranking; 99 represents unranked in the public schedule.
-	Ranking *int64 `json:"ranking,omitempty"`
-	// Human-readable season record.
-	Record *string `json:"record,omitempty"`
-	// True for the designated away team.
-	IsAway *bool `json:"is_away,omitempty"`
-	// True for the designated home team.
-	IsHome *bool `json:"is_home,omitempty"`
-	// Conference membership, when supplied.
-	Conference *PublicOddsConference `json:"conference,omitempty"`
-	// Division membership, when supplied.
-	Division *PublicOddsDivision `json:"division,omitempty"`
-	// Optional lowercase three-letter nationality code for an athlete represented as a team (for
-	// example usa). Omitted when unavailable; ordinary team-sport teams are unaffected.
-	CountryCode *string `json:"country_code,omitempty"`
-}
-
-// PublicOddsNormalizedTeam is one item of teams_normalized in PublicOddsEvent.
-type PublicOddsNormalizedTeam struct {
-	// TheRundown team identifier.
-	TeamID *int64 `json:"team_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-	// Team nickname or mascot; may be empty.
-	Mascot *string `json:"mascot,omitempty"`
-	// Display abbreviation for the team or competitor.
-	Abbreviation *string `json:"abbreviation,omitempty"`
-	// TheRundown conference identifier.
-	ConferenceID *int64 `json:"conference_id,omitempty"`
-	// TheRundown division identifier.
-	DivisionID *int64 `json:"division_id,omitempty"`
-	// Team poll ranking; 99 represents unranked in the public schedule.
-	Ranking *int64 `json:"ranking,omitempty"`
-	// Human-readable season record.
-	Record *string `json:"record,omitempty"`
-	// True for the designated away team.
-	IsAway *bool `json:"is_away,omitempty"`
-	// True for the designated home team.
-	IsHome *bool `json:"is_home,omitempty"`
-	// Conference membership, when supplied.
-	Conference *PublicOddsConference `json:"conference,omitempty"`
-	// Division membership, when supplied.
-	Division *PublicOddsDivision `json:"division,omitempty"`
-	// Optional lowercase three-letter nationality code for an athlete represented as a team (for
-	// example usa). Omitted when unavailable; ordinary team-sport teams are unaffected.
-	CountryCode *string `json:"country_code,omitempty"`
-}
-
-// PublicOddsSchedule holds season and fixture metadata.
-type PublicOddsSchedule struct {
-	// Display name of the league.
-	LeagueName *string `json:"league_name,omitempty"`
-	// Whether the fixture is a conference matchup.
-	ConferenceCompetition *bool `json:"conference_competition,omitempty"`
-	// Source season phase label.
-	SeasonType *string `json:"season_type,omitempty"`
-	// Season year identifier.
-	SeasonYear *int64 `json:"season_year,omitempty"`
-	// Optional short headline identifying a special event or round.
-	EventHeadline *string `json:"event_headline,omitempty"`
-	// Display name of the fixture.
-	EventName *string `json:"event_name,omitempty"`
-	// Reported attendance as a source-formatted string.
-	Attendance *string `json:"attendance,omitempty"`
-	// Display name of the conference associated with the event.
-	ConferenceName *string `json:"conference_name,omitempty"`
-	// Game number for a true MLB doubleheader. Omitted for ordinary and standalone makeup games.
-	GameNumber *int64 `json:"game_number,omitempty"`
-	// Structured MLB doubleheader or makeup classification. Omitted for ordinary games. Known
-	// values: doubleheader, makeup, doubleheader_makeup.
-	GameType *string `json:"game_type,omitempty"`
-	// Numeric week identifier within the season, when applicable.
-	Week *int64 `json:"week,omitempty"`
-	// Display name of the week or round.
-	WeekName *string `json:"week_name,omitempty"`
-	// Additional week or round detail, when available.
-	WeekDetail *string `json:"week_detail,omitempty"`
-}
-
 // PublicOddsMarketPrice is one value of the prices map in PublicOddsMarketLine.
 type PublicOddsMarketPrice struct {
 	// Identifier of this book price record, used by price-history requests.
@@ -2489,13 +2417,13 @@ type PublicOddsEvent struct {
 	// Scheduled event start in UTC.
 	EventDate *string `json:"event_date,omitempty"`
 	// Event status, scores and venue/broadcast metadata available for this snapshot.
-	Score *PublicOddsScore `json:"score,omitempty"`
-	// Legacy team representation; use teams_normalized for new integrations.
-	Teams []*PublicOddsTeam `json:"teams,omitempty"`
+	Score *Score `json:"score,omitempty"`
+	// Teams or individual competitors associated with the event.
+	Teams []*TeamNormalized `json:"teams,omitempty"`
 	// Normalized teams or competitors for the event.
-	TeamsNormalized []*PublicOddsNormalizedTeam `json:"teams_normalized,omitempty"`
+	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
 	// Season and fixture metadata.
-	Schedule *PublicOddsSchedule `json:"schedule,omitempty"`
+	Schedule *Schedule `json:"schedule,omitempty"`
 	// Matching consensus market rows; an event response may have more than one line.
 	Markets []*PublicOddsMarket `json:"markets,omitempty"`
 }
@@ -2525,75 +2453,6 @@ type PublicScheduleMeta struct {
 	RankingSource *string `json:"ranking_source,omitempty"`
 }
 
-// PublicScheduleUpcomingEventScore holds event status, scores and venue/broadcast metadata
-// available for this snapshot.
-type PublicScheduleUpcomingEventScore struct {
-	// Source-normalized event status code.
-	EventStatus *string `json:"event_status,omitempty"`
-	// Venue name.
-	VenueName *string `json:"venue_name,omitempty"`
-	// Venue city/region string.
-	VenueLocation *string `json:"venue_location,omitempty"`
-	// Broadcast network or streaming service names.
-	Broadcast *string `json:"broadcast,omitempty"`
-	// Human-readable event status detail.
-	EventStatusDetail *string `json:"event_status_detail,omitempty"`
-}
-
-// PublicScheduleConference holds conference membership, when supplied.
-type PublicScheduleConference struct {
-	// TheRundown conference identifier.
-	ConferenceID *int64 `json:"conference_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-}
-
-// PublicScheduleDivision holds division membership, when supplied.
-type PublicScheduleDivision struct {
-	// TheRundown division identifier.
-	DivisionID *int64 `json:"division_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-}
-
-// PublicScheduleNormalizedTeam is one item of teams_normalized in PublicScheduleUpcomingEvent.
-type PublicScheduleNormalizedTeam struct {
-	// TheRundown team identifier.
-	TeamID *int64 `json:"team_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-	// Team nickname or mascot; may be empty.
-	Mascot *string `json:"mascot,omitempty"`
-	// Display abbreviation for the team or competitor.
-	Abbreviation *string `json:"abbreviation,omitempty"`
-	// Team poll ranking; 99 represents unranked in the public schedule.
-	Ranking *int64 `json:"ranking,omitempty"`
-	// Human-readable season record.
-	Record *string `json:"record,omitempty"`
-	// True for the designated away team.
-	IsAway *bool `json:"is_away,omitempty"`
-	// True for the designated home team.
-	IsHome *bool `json:"is_home,omitempty"`
-	// Conference membership, when supplied.
-	Conference *PublicScheduleConference `json:"conference,omitempty"`
-	// Division membership, when supplied.
-	Division *PublicScheduleDivision `json:"division,omitempty"`
-}
-
-// PublicScheduleUpcomingEventSchedule holds season and fixture metadata.
-type PublicScheduleUpcomingEventSchedule struct {
-	// Season year identifier.
-	SeasonYear *int64 `json:"season_year,omitempty"`
-	// Source season phase label.
-	SeasonType *string `json:"season_type,omitempty"`
-	// Display name of the fixture.
-	EventName *string `json:"event_name,omitempty"`
-	// Optional short headline identifying a special event or round.
-	EventHeadline *string `json:"event_headline,omitempty"`
-	// Week of the season, for sports scheduled by week. Omitted otherwise.
-	Week *int64 `json:"week,omitempty"`
-}
-
 // PublicScheduleUpcomingEvent is one item of upcoming in PublicScheduleResponse.
 type PublicScheduleUpcomingEvent struct {
 	// TheRundown event identifier.
@@ -2602,51 +2461,14 @@ type PublicScheduleUpcomingEvent struct {
 	SportID *int64 `json:"sport_id,omitempty"`
 	// Scheduled event start in UTC.
 	EventDate *string `json:"event_date,omitempty"`
-	// Event status, scores and venue/broadcast metadata available for this snapshot.
-	Score *PublicScheduleUpcomingEventScore `json:"score,omitempty"`
-	// Normalized teams or competitors for the event.
-	TeamsNormalized []*PublicScheduleNormalizedTeam `json:"teams_normalized,omitempty"`
-	// Season and fixture metadata.
-	Schedule *PublicScheduleUpcomingEventSchedule `json:"schedule,omitempty"`
 	// True when the game is played at a neutral site. Omitted otherwise.
 	NeutralSite *bool `json:"neutral_site,omitempty"`
-}
-
-// PublicScheduleFinalEventScore holds event status, scores and venue/broadcast metadata available
-// for this snapshot.
-type PublicScheduleFinalEventScore struct {
-	// Source-normalized event status code.
-	EventStatus *string `json:"event_status,omitempty"`
-	// Human-readable event status detail.
-	EventStatusDetail *string `json:"event_status_detail,omitempty"`
-	// Venue name.
-	VenueName *string `json:"venue_name,omitempty"`
-	// Venue city/region string.
-	VenueLocation *string `json:"venue_location,omitempty"`
-	// Broadcast network or streaming service names.
-	Broadcast *string `json:"broadcast,omitempty"`
-	// Away team score.
-	ScoreAway *int64 `json:"score_away,omitempty"`
-	// Home team score.
-	ScoreHome *int64 `json:"score_home,omitempty"`
-	// 1 when the away team is the declared winner; 0 otherwise.
-	WinnerAway *int64 `json:"winner_away,omitempty"`
-	// 1 when the home team is the declared winner; 0 otherwise.
-	WinnerHome *int64 `json:"winner_home,omitempty"`
-}
-
-// PublicScheduleFinalEventSchedule holds season and fixture metadata.
-type PublicScheduleFinalEventSchedule struct {
-	// Season year identifier.
-	SeasonYear *int64 `json:"season_year,omitempty"`
-	// Source season phase label.
-	SeasonType *string `json:"season_type,omitempty"`
-	// Display name of the fixture.
-	EventName *string `json:"event_name,omitempty"`
-	// Week of the season, for sports scheduled by week. Omitted otherwise.
-	Week *int64 `json:"week,omitempty"`
-	// Optional short headline for the fixture, such as a cup round. Omitted when there is none.
-	EventHeadline *string `json:"event_headline,omitempty"`
+	// Event status, scores and venue/broadcast metadata available for this snapshot.
+	Score *Score `json:"score,omitempty"`
+	// Normalized teams or competitors for the event.
+	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
+	// Season and fixture metadata.
+	Schedule *Schedule `json:"schedule,omitempty"`
 }
 
 // PublicScheduleFinalEvent is one item of finals in PublicScheduleResponse.
@@ -2657,14 +2479,14 @@ type PublicScheduleFinalEvent struct {
 	SportID *int64 `json:"sport_id,omitempty"`
 	// Scheduled event start in UTC.
 	EventDate *string `json:"event_date,omitempty"`
-	// Event status, scores and venue/broadcast metadata available for this snapshot.
-	Score *PublicScheduleFinalEventScore `json:"score,omitempty"`
-	// Normalized teams or competitors for the event.
-	TeamsNormalized []*PublicScheduleNormalizedTeam `json:"teams_normalized,omitempty"`
-	// Season and fixture metadata.
-	Schedule *PublicScheduleFinalEventSchedule `json:"schedule,omitempty"`
 	// True when the game was played at a neutral site. Omitted otherwise.
 	NeutralSite *bool `json:"neutral_site,omitempty"`
+	// Event status, scores and venue/broadcast metadata available for this snapshot.
+	Score *Score `json:"score,omitempty"`
+	// Normalized teams or competitors for the event.
+	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
+	// Season and fixture metadata.
+	Schedule *Schedule `json:"schedule,omitempty"`
 }
 
 // PublicScheduleResponse is the PublicSchedule response.
@@ -2763,83 +2585,6 @@ type PublicScheduleEventOpeningMarket struct {
 	Participants []*PublicScheduleEventParticipant `json:"participants,omitempty"`
 }
 
-// PublicScheduleEventScore holds event status, scores and venue/broadcast metadata available for
-// this snapshot.
-type PublicScheduleEventScore struct {
-	// Source-normalized event status code.
-	EventStatus *string `json:"event_status,omitempty"`
-	// Human-readable event status detail.
-	EventStatusDetail *string `json:"event_status_detail,omitempty"`
-	// Venue name.
-	VenueName *string `json:"venue_name,omitempty"`
-	// Venue city/region string.
-	VenueLocation *string `json:"venue_location,omitempty"`
-	// Broadcast network or streaming service names.
-	Broadcast *string `json:"broadcast,omitempty"`
-	// Away team score.
-	ScoreAway *int64 `json:"score_away,omitempty"`
-	// Home team score.
-	ScoreHome *int64 `json:"score_home,omitempty"`
-	// 1 when the away team is the declared winner; 0 otherwise.
-	WinnerAway *int64 `json:"winner_away,omitempty"`
-	// 1 when the home team is the declared winner; 0 otherwise.
-	WinnerHome *int64 `json:"winner_home,omitempty"`
-}
-
-// PublicScheduleEventConference holds conference membership, when supplied.
-type PublicScheduleEventConference struct {
-	// TheRundown conference identifier.
-	ConferenceID *int64 `json:"conference_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-}
-
-// PublicScheduleEventDivision holds division membership, when supplied.
-type PublicScheduleEventDivision struct {
-	// TheRundown division identifier.
-	DivisionID *int64 `json:"division_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-}
-
-// PublicScheduleEventNormalizedTeam is one item of teams_normalized in PublicScheduleEventDetail.
-type PublicScheduleEventNormalizedTeam struct {
-	// TheRundown team identifier.
-	TeamID *int64 `json:"team_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-	// Team nickname or mascot; may be empty.
-	Mascot *string `json:"mascot,omitempty"`
-	// Display abbreviation for the team or competitor.
-	Abbreviation *string `json:"abbreviation,omitempty"`
-	// Team poll ranking; 99 represents unranked in the public schedule.
-	Ranking *int64 `json:"ranking,omitempty"`
-	// Human-readable season record.
-	Record *string `json:"record,omitempty"`
-	// True for the designated away team.
-	IsAway *bool `json:"is_away,omitempty"`
-	// True for the designated home team.
-	IsHome *bool `json:"is_home,omitempty"`
-	// Conference membership, when supplied.
-	Conference *PublicScheduleEventConference `json:"conference,omitempty"`
-	// Division membership, when supplied.
-	Division *PublicScheduleEventDivision `json:"division,omitempty"`
-}
-
-// PublicScheduleEventSchedule holds season and fixture metadata.
-type PublicScheduleEventSchedule struct {
-	// Season year identifier.
-	SeasonYear *int64 `json:"season_year,omitempty"`
-	// Source season phase label.
-	SeasonType *string `json:"season_type,omitempty"`
-	// Display name of the fixture.
-	EventName *string `json:"event_name,omitempty"`
-	// Week of the season, for sports scheduled by week. Omitted otherwise.
-	Week *int64 `json:"week,omitempty"`
-	// Optional short headline for the fixture, such as a cup round. Omitted when there is none.
-	EventHeadline *string `json:"event_headline,omitempty"`
-}
-
 // PublicScheduleEventDetail is the selected public schedule entry.
 type PublicScheduleEventDetail struct {
 	// Public-book main lines at close, priced from the last recorded price at or before kickoff;
@@ -2854,14 +2599,14 @@ type PublicScheduleEventDetail struct {
 	SportID *int64 `json:"sport_id,omitempty"`
 	// Scheduled event start in UTC.
 	EventDate *string `json:"event_date,omitempty"`
-	// Event status, scores and venue/broadcast metadata available for this snapshot.
-	Score *PublicScheduleEventScore `json:"score,omitempty"`
-	// Normalized teams or competitors for the event.
-	TeamsNormalized []*PublicScheduleEventNormalizedTeam `json:"teams_normalized,omitempty"`
-	// Season and fixture metadata.
-	Schedule *PublicScheduleEventSchedule `json:"schedule,omitempty"`
 	// True when the game is played at a neutral site. Omitted otherwise.
 	NeutralSite *bool `json:"neutral_site,omitempty"`
+	// Event status, scores and venue/broadcast metadata available for this snapshot.
+	Score *Score `json:"score,omitempty"`
+	// Normalized teams or competitors for the event.
+	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
+	// Season and fixture metadata.
+	Schedule *Schedule `json:"schedule,omitempty"`
 }
 
 // PublicScheduleEventResponse is the PublicScheduleEvent response.
@@ -2872,160 +2617,6 @@ type PublicScheduleEventResponse struct {
 	List *string `json:"list,omitempty"`
 	// The selected public schedule entry.
 	Event *PublicScheduleEventDetail `json:"event,omitempty"`
-}
-
-// PublicTournamentScore holds event status, scores and venue/broadcast metadata available for
-// this snapshot.
-type PublicTournamentScore struct {
-	// TheRundown event identifier.
-	EventID *string `json:"event_id,omitempty"`
-	// Source-normalized event status code.
-	EventStatus *string `json:"event_status,omitempty"`
-	// Away team identifier.
-	TeamIDAway *int64 `json:"team_id_away,omitempty"`
-	// Home team identifier.
-	TeamIDHome *int64 `json:"team_id_home,omitempty"`
-	// 1 when the away team is the declared winner; 0 otherwise.
-	WinnerAway *int64 `json:"winner_away,omitempty"`
-	// 1 when the home team is the declared winner; 0 otherwise.
-	WinnerHome *int64 `json:"winner_home,omitempty"`
-	// Away team score.
-	ScoreAway *int64 `json:"score_away,omitempty"`
-	// Home team score.
-	ScoreHome *int64 `json:"score_home,omitempty"`
-	// Away scores by period, in period order.
-	ScoreAwayByPeriod []int64 `json:"score_away_by_period,omitempty"`
-	// Home scores by period, in period order.
-	ScoreHomeByPeriod []int64 `json:"score_home_by_period,omitempty"`
-	// Venue name.
-	VenueName *string `json:"venue_name,omitempty"`
-	// Venue city/region string.
-	VenueLocation *string `json:"venue_location,omitempty"`
-	// Source game-clock value in seconds.
-	GameClock *int64 `json:"game_clock,omitempty"`
-	// Human-readable game clock.
-	DisplayClock *string `json:"display_clock,omitempty"`
-	// Current source game period number.
-	GamePeriod *int64 `json:"game_period,omitempty"`
-	// Broadcast network or streaming service names.
-	Broadcast *string `json:"broadcast,omitempty"`
-	// Human-readable event status detail.
-	EventStatusDetail *string `json:"event_status_detail,omitempty"`
-	// UTC timestamp when this score or game-state record was updated.
-	UpdatedAt *string `json:"updated_at,omitempty"`
-	// Clock-running flag when supplied. Omitted when unavailable.
-	IsClockRunning *bool `json:"is_clock_running,omitempty"`
-	// Home side's score for each innings. Cricket only.
-	CricketScoreHomeByPeriod []*CricketInningsScore `json:"cricket_score_home_by_period,omitempty"`
-	// Away side's score for each innings. Cricket only.
-	CricketScoreAwayByPeriod []*CricketInningsScore `json:"cricket_score_away_by_period,omitempty"`
-	// Runs scored by the home side. Cricket only; omitted when zero.
-	CricketRunsHome *int64 `json:"cricket_runs_home,omitempty"`
-	// Runs scored by the away side. Cricket only; omitted when zero.
-	CricketRunsAway *int64 `json:"cricket_runs_away,omitempty"`
-	// Wickets lost by the home side. Cricket only; omitted when zero.
-	CricketWicketsHome *int64 `json:"cricket_wickets_home,omitempty"`
-	// Wickets lost by the away side. Cricket only; omitted when zero.
-	CricketWicketsAway *int64 `json:"cricket_wickets_away,omitempty"`
-	// Overs faced by the home side, such as 8.3 for eight overs and three balls. Cricket only;
-	// omitted when zero.
-	CricketOversHome *float64 `json:"cricket_overs_home,omitempty"`
-	// Overs faced by the away side, such as 8.3 for eight overs and three balls. Cricket only;
-	// omitted when zero.
-	CricketOversAway *float64 `json:"cricket_overs_away,omitempty"`
-}
-
-// PublicTournamentTeam is one item of teams in PublicTournamentEvent.
-type PublicTournamentTeam struct {
-	// TheRundown team identifier.
-	TeamID *int64 `json:"team_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-	// Team nickname or mascot; may be empty.
-	Mascot *string `json:"mascot,omitempty"`
-	// Display abbreviation for the team or competitor.
-	Abbreviation *string `json:"abbreviation,omitempty"`
-	// TheRundown conference identifier.
-	ConferenceID *int64 `json:"conference_id,omitempty"`
-	// Human-readable season record.
-	Record *string `json:"record,omitempty"`
-	// True for the designated away team.
-	IsAway *bool `json:"is_away,omitempty"`
-	// True for the designated home team.
-	IsHome *bool `json:"is_home,omitempty"`
-	// TheRundown division identifier.
-	DivisionID *int64 `json:"division_id,omitempty"`
-	// Team poll ranking; 99 represents unranked in the public schedule.
-	Ranking *int64 `json:"ranking,omitempty"`
-	// Conference information for this team, when available.
-	Conference *Conference `json:"conference,omitempty"`
-	// Division information for this team, when available.
-	Division *Division `json:"division,omitempty"`
-	// Optional lowercase three-letter nationality code for an athlete represented as a team (for
-	// example usa). Omitted when unavailable; ordinary team-sport teams are unaffected.
-	CountryCode *string `json:"country_code,omitempty"`
-}
-
-// PublicTournamentNormalizedTeam is one item of teams_normalized in PublicTournamentEvent.
-type PublicTournamentNormalizedTeam struct {
-	// TheRundown team identifier.
-	TeamID *int64 `json:"team_id,omitempty"`
-	// Display name of the team, competition, book or market represented by this object.
-	Name *string `json:"name,omitempty"`
-	// Team nickname or mascot; may be empty.
-	Mascot *string `json:"mascot,omitempty"`
-	// Display abbreviation for the team or competitor.
-	Abbreviation *string `json:"abbreviation,omitempty"`
-	// TheRundown conference identifier.
-	ConferenceID *int64 `json:"conference_id,omitempty"`
-	// Human-readable season record.
-	Record *string `json:"record,omitempty"`
-	// True for the designated away team.
-	IsAway *bool `json:"is_away,omitempty"`
-	// True for the designated home team.
-	IsHome *bool `json:"is_home,omitempty"`
-	// TheRundown division identifier.
-	DivisionID *int64 `json:"division_id,omitempty"`
-	// Team poll ranking; 99 represents unranked in the public schedule.
-	Ranking *int64 `json:"ranking,omitempty"`
-	// Conference information for this team, when available.
-	Conference *Conference `json:"conference,omitempty"`
-	// Division information for this team, when available.
-	Division *Division `json:"division,omitempty"`
-	// Optional lowercase three-letter nationality code for an athlete represented as a team (for
-	// example usa). Omitted when unavailable; ordinary team-sport teams are unaffected.
-	CountryCode *string `json:"country_code,omitempty"`
-}
-
-// PublicTournamentSchedule holds season and fixture metadata.
-type PublicTournamentSchedule struct {
-	// Whether the fixture is a conference matchup.
-	ConferenceCompetition *bool `json:"conference_competition,omitempty"`
-	// Source season phase label.
-	SeasonType *string `json:"season_type,omitempty"`
-	// Season year identifier.
-	SeasonYear *int64 `json:"season_year,omitempty"`
-	// Display name of the fixture.
-	EventName *string `json:"event_name,omitempty"`
-	// Reported attendance as a source-formatted string.
-	Attendance *string `json:"attendance,omitempty"`
-	// Display name of the conference associated with the event.
-	ConferenceName *string `json:"conference_name,omitempty"`
-	// Display name of the league or competition.
-	LeagueName *string `json:"league_name,omitempty"`
-	// Short event headline, when available.
-	EventHeadline *string `json:"event_headline,omitempty"`
-	// Game number for a true MLB doubleheader. Omitted for ordinary and standalone makeup games.
-	GameNumber *int64 `json:"game_number,omitempty"`
-	// Structured MLB doubleheader or makeup classification. Omitted for ordinary games. Known
-	// values: doubleheader, makeup, doubleheader_makeup.
-	GameType *string `json:"game_type,omitempty"`
-	// Numeric week identifier within the season, when applicable.
-	Week *int64 `json:"week,omitempty"`
-	// Display name of the week or round.
-	WeekName *string `json:"week_name,omitempty"`
-	// Additional week or round detail, when available.
-	WeekDetail *string `json:"week_detail,omitempty"`
 }
 
 // PublicTournamentEvent is one item of events in PublicTournamentResponse.
@@ -3039,13 +2630,13 @@ type PublicTournamentEvent struct {
 	// Scheduled event start in UTC.
 	EventDate *string `json:"event_date,omitempty"`
 	// Event status, scores and venue/broadcast metadata available for this snapshot.
-	Score *PublicTournamentScore `json:"score,omitempty"`
-	// Legacy team representation; use teams_normalized for new integrations.
-	Teams []*PublicTournamentTeam `json:"teams,omitempty"`
+	Score *Score `json:"score,omitempty"`
+	// Teams or individual competitors associated with the event.
+	Teams []*TeamNormalized `json:"teams,omitempty"`
 	// Normalized teams or competitors for the event.
-	TeamsNormalized []*PublicTournamentNormalizedTeam `json:"teams_normalized,omitempty"`
+	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
 	// Season and fixture metadata.
-	Schedule *PublicTournamentSchedule `json:"schedule,omitempty"`
+	Schedule *Schedule `json:"schedule,omitempty"`
 	// Always empty on this keyless tournament route; no odds or market data are exposed.
 	Markets []map[string]any `json:"markets,omitempty"`
 }
