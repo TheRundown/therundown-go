@@ -147,6 +147,26 @@ const (
 	DevigMethodCurve          DevigMethod = "curve"
 )
 
+// VenueType is one of the values the API accepts for a venue type parameter.
+type VenueType string
+
+// The values of VenueType.
+const (
+	VenueTypeExchange   VenueType = "exchange"
+	VenueTypeSportsbook VenueType = "sportsbook"
+	VenueTypeAll        VenueType = "all"
+)
+
+// DislocationSort is one of the values the API accepts for a dislocation sort parameter.
+type DislocationSort string
+
+// The values of DislocationSort.
+const (
+	DislocationSortEdge   DislocationSort = "edge"
+	DislocationSortEv     DislocationSort = "ev"
+	DislocationSortProfit DislocationSort = "profit"
+)
+
 // PromotionType is one of the values the API accepts for a promotion type parameter.
 type PromotionType string
 

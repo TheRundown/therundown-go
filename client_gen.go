@@ -19,7 +19,8 @@ type Client struct {
 	// Market definitions, the markets available for a date or an event, price history and market
 	// deltas.
 	Markets *MarketsService
-	// Derived odds views: best price, consensus, steamers, outliers and same-book parlay prices.
+	// Derived odds views: best price, consensus, dislocations, steamers, outliers, sample showcase
+	// and same-book parlay prices.
 	Odds *OddsService
 	// Futures and outright competitions such as championship and tournament winners.
 	Futures *FuturesService

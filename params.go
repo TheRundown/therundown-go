@@ -399,7 +399,7 @@ type MarketsAvailableParams struct {
 	// Set to 1 to omit definitions without matching open prices; omitted or other values include
 	// closed-market definitions.
 	HideClosedMarkets *bool
-	// Set to 1 to add distinct enabled matching sportsbook coverage in book_count. Omitted and all
+	// Set to 1 to add event_count and open_event_count to each market definition. Omitted and all
 	// other values keep the legacy response shape.
 	IncludeCounts *bool
 	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
@@ -426,7 +426,7 @@ type MarketsAvailableByDateParams struct {
 	// Set to 1 to omit definitions without matching open prices; omitted or other values include
 	// closed-market definitions.
 	HideClosedMarkets *bool
-	// Set to 1 to add distinct enabled matching sportsbook coverage in book_count. Omitted and all
+	// Set to 1 to add event_count and open_event_count to each market definition. Omitted and all
 	// other values keep the legacy response shape.
 	IncludeCounts *bool
 	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
@@ -875,6 +875,108 @@ type OddsConsensusByDateParams struct {
 	// Raw candidate read cap. Missing/invalid/below 1 uses 10000; capped at 20000. Default: 10000.
 	SampleLimit *int64
 	// Maximum consensus rows. Missing/invalid/below 1 uses 250; capped at 1000. Default: 250.
+	Limit *int64
+}
+
+// OddsDislocationsParams holds the optional parameters of Odds.Dislocations.
+type OddsDislocationsParams struct {
+	// Odds representation for REST prices (american, decimal, fractional, probability). Default:
+	// american.
+	OddsFormat OddsFormat
+	// Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected with 400.
+	MarketID *int64
+	// Period ID; omitted or malformed uses 0 (full game). Live periods are rejected with 400.
+	// Default: 0.
+	PeriodID *int64
+	// Exact stored line string to match, after whitespace trimming.
+	Line string
+	// Consider alternate/extended lines when no exact line is specified. Default: false.
+	IncludeAlternates *bool
+	// Positive affiliate IDs to filter participating quotes.
+	AffiliateIDs []int64
+	// Target venue class to score against sportsbook fair consensus. Defaults to exchange.
+	VenueType VenueType
+	// Minimum positive probability dislocation in basis points (non-negative integer). Defaults to
+	// 50.
+	MinEdgeBps *int64
+	// Minimum top-of-book USD liquidity for exchange quotes (non-negative number). Suppresses thin
+	// exchange noise. Defaults to 100.
+	MinLiquidityUSD *float64
+	// Ranking order for returned dislocations. Defaults to edge (dislocation_bps descending).
+	Sort DislocationSort
+	// Method to remove sportsbook margin. Unsupported values return 400. Default: power.
+	Devig DevigMethod
+	// Minimum independent books required for consensus. Missing/invalid/below 3 uses 3; values above
+	// 20 are capped at 20. Default: 3.
+	MinBooks *int64
+	// Maximum dislocation rows to return. Missing/invalid/below 1 uses 250; capped at 1000. Default:
+	// 250.
+	Limit *int64
+}
+
+// OddsDislocationsForEventParams holds the optional parameters of Odds.DislocationsForEvent.
+type OddsDislocationsForEventParams struct {
+	// Odds representation for REST prices (american, decimal, fractional, probability). Default:
+	// american.
+	OddsFormat OddsFormat
+	// Prematch two-way market ID. Defaults to 1 (moneyline); live markets return 400.
+	MarketID *int64
+	// Period ID; omitted or malformed uses 0 (full game). Live periods return 400. Default: 0.
+	PeriodID *int64
+	// Exact stored line string to match, after whitespace trimming.
+	Line string
+	// Consider alternate/extended lines when no exact line is specified. Default: false.
+	IncludeAlternates *bool
+	// Positive affiliate IDs to filter participating quotes.
+	AffiliateIDs []int64
+	// Target venue class to score against sportsbook fair consensus. Defaults to exchange.
+	VenueType VenueType
+	// Minimum positive probability dislocation in basis points. Defaults to 50.
+	MinEdgeBps *int64
+	// Minimum top-of-book USD liquidity for exchange quotes. Defaults to 100.
+	MinLiquidityUSD *float64
+	// Ranking order for returned dislocations (edge, ev, profit). Defaults to edge.
+	Sort DislocationSort
+	// Method to remove sportsbook margin. Default: power.
+	Devig DevigMethod
+	// Minimum independent books required for consensus (3..20). Defaults to 3.
+	MinBooks *int64
+	// Maximum dislocation rows to return (1..1000). Defaults to 250.
+	Limit *int64
+}
+
+// OddsDislocationsByDateParams holds the optional parameters of Odds.DislocationsByDate.
+type OddsDislocationsByDateParams struct {
+	// Timezone offset in minutes from UTC (-840..840). Defaults to 0.
+	Offset *int64
+	// Odds representation for REST prices (american, decimal, fractional, probability). Default:
+	// american.
+	OddsFormat OddsFormat
+	// Prematch two-way market ID. Defaults to 1 (moneyline); live markets return 400.
+	MarketID *int64
+	// Period ID; omitted or malformed uses 0 (full game). Live periods return 400. Default: 0.
+	PeriodID *int64
+	// Exact stored line string to match, after whitespace trimming.
+	Line string
+	// Consider alternate/extended lines when no exact line is specified. Default: false.
+	IncludeAlternates *bool
+	// Positive affiliate IDs to filter participating quotes.
+	AffiliateIDs []int64
+	// Target venue class to score against sportsbook fair consensus. Defaults to exchange.
+	VenueType VenueType
+	// Minimum positive probability dislocation in basis points. Defaults to 50.
+	MinEdgeBps *int64
+	// Minimum top-of-book USD liquidity for exchange quotes. Defaults to 100.
+	MinLiquidityUSD *float64
+	// Ranking order for returned dislocations (edge, ev, profit). Defaults to edge.
+	Sort DislocationSort
+	// Method to remove sportsbook margin. Default: power.
+	Devig DevigMethod
+	// Minimum independent books required for consensus (3..20). Defaults to 3.
+	MinBooks *int64
+	// Raw candidate read cap. Missing/invalid/below 1 uses 10000; capped at 20000. Default: 10000.
+	SampleLimit *int64
+	// Maximum dislocation rows to return (1..1000). Defaults to 250.
 	Limit *int64
 }
 
