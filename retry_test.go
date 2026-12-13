@@ -137,6 +137,23 @@ func TestRateLimitRetries(t *testing.T) {
 			t.Errorf("wait = %v, want 1.125s", waits[0])
 		}
 	})
+	// The only test that varies the random source: it shows the loop feeds it into the wait.
+	t.Run("the jitter spans 0 to 250 ms on top of Retry-After", func(t *testing.T) {
+		for _, tc := range []struct {
+			random float64
+			want   time.Duration
+		}{{0, 2 * time.Second}, {0.5, 2125 * time.Millisecond}, {0.999999, 2*time.Second + 249999750*time.Nanosecond}} {
+			srv := newScripted(t, failure(429, `{}`, "Retry-After", "2"), ok(sportsBody))
+			c, sl := newTestClient(t, srv.URL)
+			c.t.random = func() float64 { return tc.random }
+			if _, _, err := c.Sports.List(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if got := sl.waits(); len(got) != 1 || got[0] != tc.want {
+				t.Errorf("random %v: waits = %v, want %v", tc.random, got, tc.want)
+			}
+		}
+	})
 	noRetry := map[string]*reply{
 		"a daily data point limit":        failure(429, `{"error":"Daily data point limit reached"}`, "Retry-After", "1"),
 		"a monthly data point limit":      failure(429, `{"error":"Monthly limit reached"}`, "Retry-After", "1"),
