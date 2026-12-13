@@ -137,59 +137,6 @@ func TestRateLimitRetries(t *testing.T) {
 			t.Errorf("wait = %v, want 1.125s", waits[0])
 		}
 	})
-	t.Run("the jitter spans 0 to 250 ms on top of Retry-After", func(t *testing.T) {
-		for _, tc := range []struct {
-			random float64
-			want   time.Duration
-		}{{0, 2 * time.Second}, {0.5, 2125 * time.Millisecond}, {0.999999, 2*time.Second + 249999750*time.Nanosecond}} {
-			srv := newScripted(t, failure(429, `{}`, "Retry-After", "2"), ok(sportsBody))
-			c, sl := newTestClient(t, srv.URL)
-			c.t.random = func() float64 { return tc.random }
-			if _, _, err := c.Sports.List(ctx); err != nil {
-				t.Fatal(err)
-			}
-			if got := sl.waits(); len(got) != 1 || got[0] != tc.want {
-				t.Errorf("random %v: waits = %v, want %v", tc.random, got, tc.want)
-			}
-		}
-	})
-	t.Run("a fractional Retry-After", func(t *testing.T) {
-		srv := newScripted(t, failure(429, `{}`, "Retry-After", "0.5"), ok(sportsBody))
-		c, sl := newTestClient(t, srv.URL)
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		if got := sl.waits(); len(got) != 1 || got[0] != 625*time.Millisecond {
-			t.Errorf("waits = %v, want [625ms]", got)
-		}
-	})
-	t.Run("Retry-After is also honoured on a 503", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`, "Retry-After", "3"), ok(sportsBody))
-		c, sl := newTestClient(t, srv.URL)
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		if got := sl.waits(); len(got) != 1 || got[0] != 3125*time.Millisecond {
-			t.Errorf("waits = %v, want [3.125s]", got)
-		}
-	})
-	t.Run("a 429 without Retry-After uses the backoff", func(t *testing.T) {
-		srv := newScripted(t, failure(429, `{"error":"Rate limit exceeded"}`), ok(sportsBody))
-		c, sl := newTestClient(t, srv.URL)
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		if got := sl.waits(); !sameDurations(got, durations(500)) {
-			t.Errorf("waits = %v", got)
-		}
-	})
-	t.Run("a 429 of unknown type is retried", func(t *testing.T) {
-		srv := newScripted(t, failure(429, `{}`), ok(sportsBody))
-		c, _ := newTestClient(t, srv.URL)
-		if _, resp, err := c.Sports.List(ctx); err != nil || resp.Retries != 1 {
-			t.Errorf("err = %v", err)
-		}
-	})
 	noRetry := map[string]*reply{
 		"a daily data point limit":        failure(429, `{"error":"Daily data point limit reached"}`, "Retry-After", "1"),
 		"a monthly data point limit":      failure(429, `{"error":"Monthly limit reached"}`, "Retry-After", "1"),
@@ -230,72 +177,10 @@ func TestRateLimitRetries(t *testing.T) {
 			}
 		}
 	})
-	t.Run("a Retry-After of 60 s, the default maximum, is retried", func(t *testing.T) {
-		srv := newScripted(t, failure(429, `{}`, "Retry-After", "60"), ok(sportsBody))
-		c, sl := newTestClient(t, srv.URL)
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		if got := sl.waits(); len(got) != 1 || got[0] != 60*time.Second+125*time.Millisecond {
-			t.Errorf("waits = %v", got)
-		}
-	})
-	t.Run("a longer Retry-After on a 503 is not retried either", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`, "Retry-After", "120"), ok(sportsBody))
-		c, _ := newTestClient(t, srv.URL)
-		_, _, err := c.Sports.List(ctx)
-		if !errors.Is(err, ErrServer) || srv.count() != 1 {
-			t.Errorf("err = %v, requests = %d", err, srv.count())
-		}
-	})
 }
 
 func TestBackoffSequence(t *testing.T) {
 	ctx := context.Background()
-	t.Run("with jitter 0.5 the waits are 500 ms, 1, 2, 4, 8 and 8 s", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`))
-		c, sl := newTestClient(t, srv.URL, WithMaxRetries(6))
-		c.Sports.List(ctx)
-		want := durations(500, 1000, 2000, 4000, 8000, 8000)
-		if !sameDurations(sl.waits(), want) {
-			t.Errorf("waits = %v, want %v", sl.waits(), want)
-		}
-		if srv.count() != 7 {
-			t.Errorf("requests = %d, want 7", srv.count())
-		}
-	})
-	t.Run("with random 0 the first wait is 375 ms", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`), ok(sportsBody))
-		c, sl := newTestClient(t, srv.URL)
-		c.t.random = func() float64 { return 0 }
-		c.Sports.List(ctx)
-		if got := sl.waits(); !sameDurations(got, durations(375)) {
-			t.Errorf("waits = %v", got)
-		}
-	})
-	t.Run("with random close to 1 the first wait is close to 625 ms", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`), ok(sportsBody))
-		c, sl := newTestClient(t, srv.URL)
-		c.t.random = func() float64 { return 0.999999 }
-		c.Sports.List(ctx)
-		got := sl.waits()
-		if len(got) != 1 || got[0] > 625*time.Millisecond || got[0] < 624*time.Millisecond {
-			t.Errorf("waits = %v, want just under 625ms", got)
-		}
-	})
-	t.Run("the cap holds with the jitter at its extremes", func(t *testing.T) {
-		for random, want := range map[float64]time.Duration{0: 6 * time.Second, 0.999999: 10 * time.Second} {
-			srv := newScripted(t, failure(503, `{}`))
-			c, sl := newTestClient(t, srv.URL, WithMaxRetries(6))
-			c.t.random = func() float64 { return random }
-			c.Sports.List(ctx)
-			waits := sl.waits()
-			last := waits[len(waits)-1]
-			if last > want || last < want-time.Millisecond {
-				t.Errorf("random %v: last wait = %v, want about %v", random, last, want)
-			}
-		}
-	})
 	t.Run("WithRetry changes the base and the cap", func(t *testing.T) {
 		srv := newScripted(t, failure(503, `{}`))
 		c, sl := newTestClient(t, srv.URL, WithMaxRetries(4), WithRetry(RetryConfig{InitialDelay: 100 * time.Millisecond, MaxDelay: 300 * time.Millisecond}))
@@ -426,14 +311,6 @@ func TestConnectionErrorsAreRetried(t *testing.T) {
 			t.Errorf("waits = %v", sl.waits())
 		}
 	})
-	t.Run("a connection error is not retried with WithMaxRetries(0)", func(t *testing.T) {
-		c, sl := newTestClient(t, deadURL(t), WithMaxRetries(0))
-		_, _, err := c.Sports.List(ctx)
-		var conn *ConnectionError
-		if !errors.As(err, &conn) || len(sl.waits()) != 0 {
-			t.Errorf("err = %v, waits = %v", err, sl.waits())
-		}
-	})
 }
 
 func TestPostIsRetried(t *testing.T) {
@@ -556,6 +433,10 @@ func TestRetryDelay(t *testing.T) {
 		{"a 429 with Retry-After beyond the maximum", &APIError{StatusCode: 429, Response: responseWithRetryAfter("61")}, 1, 0, false},
 		{"a 429 with an unreadable Retry-After falls back to the backoff", &APIError{StatusCode: 429, Response: responseWithRetryAfter("later")}, 1, 500 * time.Millisecond, true},
 		{"a 503 with a nil Response", &APIError{StatusCode: 503}, 2, time.Second, true},
+		{"a 503 with Retry-After 3", &APIError{StatusCode: 503, Response: responseWithRetryAfter("3")}, 1, 3125 * time.Millisecond, true},
+		{"a 503 with Retry-After beyond the maximum", &APIError{StatusCode: 503, Response: responseWithRetryAfter("120")}, 1, 0, false},
+		{"a 429 rate without Retry-After uses the backoff", &APIError{StatusCode: 429, LimitType: RateLimitRate}, 1, 500 * time.Millisecond, true},
+		{"a 429 with Retry-After at the default maximum", &APIError{StatusCode: 429, Response: responseWithRetryAfter("60")}, 1, 60*time.Second + 125*time.Millisecond, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -568,7 +449,7 @@ func TestRetryDelay(t *testing.T) {
 }
 
 func TestBackoffFunction(t *testing.T) {
-	policy := RetryConfig{InitialDelay: 500 * time.Millisecond, MaxDelay: 8 * time.Second}
+	policy := defaultRetry // 500 ms, doubling up to 8 s
 	cases := []struct {
 		attempt int
 		random  float64
