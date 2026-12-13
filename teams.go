@@ -24,7 +24,6 @@ type TeamsService service
 func (s *TeamsService) Get(ctx context.Context, teamID int64, opts ...Option) (*TeamsResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/teams/{teamID}/",
 		path:   "/api/v2/teams/" + pathInt(teamID) + "/",
 	}
 	out := new(TeamsResponse)
@@ -51,7 +50,6 @@ func (s *TeamsService) Get(ctx context.Context, teamID int64, opts ...Option) (*
 func (s *TeamsService) Players(ctx context.Context, teamID int64, opts ...Option) (*PlayersResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/teams/{teamID}/players",
 		path:   "/api/v2/teams/" + pathInt(teamID) + "/players",
 	}
 	out := new(PlayersResponse)
@@ -86,7 +84,6 @@ func (s *TeamsService) Stats(ctx context.Context, teamID int64, params *TeamsSta
 	q.ints("stat_ids", params.StatIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/teams/{teamID}/stats",
 		path:   "/api/v2/teams/" + pathInt(teamID) + "/stats",
 		query:  q,
 	}
@@ -123,7 +120,6 @@ func (s *TeamsService) PlayerStats(ctx context.Context, teamID int64, params *Te
 	q.ints("stat_ids", params.StatIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/teams/{teamID}/players/stats",
 		path:   "/api/v2/teams/" + pathInt(teamID) + "/players/stats",
 		query:  q,
 	}

@@ -18,7 +18,6 @@ type SportsService service
 func (s *SportsService) List(ctx context.Context, opts ...Option) (*SportsResponse, *Response, error) {
 	op := &operation{
 		method:  "GET",
-		route:   "/api/v2/sports",
 		path:    "/api/v2/sports",
 		keyless: true,
 	}
@@ -54,7 +53,6 @@ func (s *SportsService) Dates(ctx context.Context, sportID int64, params *Sports
 	q.flagTrue("exclude_canceled", params.ExcludeCanceled)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/dates",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/dates",
 		query:  q,
 	}
@@ -94,7 +92,6 @@ func (s *SportsService) DatesForSports(ctx context.Context, sportIDs []int64, pa
 	q.flagTrue("exclude_canceled", params.ExcludeCanceled)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/dates",
 		path:   "/api/v2/sports/dates",
 		query:  q,
 	}
@@ -123,7 +120,6 @@ func (s *SportsService) DatesForSports(ctx context.Context, sportIDs []int64, pa
 func (s *SportsService) Teams(ctx context.Context, sportID int64, opts ...Option) (*TeamsResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/teams",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/teams",
 	}
 	out := new(TeamsResponse)
@@ -150,7 +146,6 @@ func (s *SportsService) Teams(ctx context.Context, sportID int64, opts ...Option
 func (s *SportsService) Divisions(ctx context.Context, sportID int64, opts ...Option) (*DivisionsResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/divisions",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/divisions",
 	}
 	out := new(DivisionsResponse)
@@ -177,7 +172,6 @@ func (s *SportsService) Divisions(ctx context.Context, sportID int64, opts ...Op
 func (s *SportsService) Conferences(ctx context.Context, sportID int64, opts ...Option) (*ConferencesResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/conferences",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/conferences",
 	}
 	out := new(ConferencesResponse)

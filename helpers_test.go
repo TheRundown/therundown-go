@@ -158,14 +158,6 @@ func (s *scripted) waitForRequest(t *testing.T) {
 	}
 }
 
-// queryPairs splits a raw query string into decoded pairs, or returns nil for an empty one.
-func queryPairs(raw string) [][2]string {
-	if raw == "" {
-		return nil
-	}
-	return splitQuery(raw)
-}
-
 // values returns every decoded value of one query parameter, in order.
 func (r recordedRequest) values(name string) []string {
 	var out []string

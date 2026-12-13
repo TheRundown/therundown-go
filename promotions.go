@@ -37,7 +37,6 @@ func (s *PromotionsService) List(ctx context.Context, params *PromotionsListPara
 	q.str("cursor", params.Cursor)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/promotions",
 		path:   "/api/v2/promotions",
 		query:  q,
 	}

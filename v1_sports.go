@@ -21,7 +21,6 @@ type V1SportsService service
 func (s *V1SportsService) List(ctx context.Context, opts ...Option) (*SportsResponse, *Response, error) {
 	op := &operation{
 		method:  "GET",
-		route:   "/api/v1/sports",
 		path:    "/api/v1/sports",
 		keyless: true,
 	}
@@ -57,7 +56,6 @@ func (s *V1SportsService) Dates(ctx context.Context, sportID int64, params *V1Sp
 	q.flagTrue("exclude_canceled", params.ExcludeCanceled)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/sports/{sportID}/dates",
 		path:   "/api/v1/sports/" + pathInt(sportID) + "/dates",
 		query:  q,
 	}
@@ -86,7 +84,6 @@ func (s *V1SportsService) Dates(ctx context.Context, sportID int64, params *V1Sp
 func (s *V1SportsService) Teams(ctx context.Context, sportID int64, opts ...Option) (*TeamsResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/sports/{sportID}/teams",
 		path:   "/api/v1/sports/" + pathInt(sportID) + "/teams",
 	}
 	out := new(TeamsResponse)
@@ -114,7 +111,6 @@ func (s *V1SportsService) Teams(ctx context.Context, sportID int64, opts ...Opti
 func (s *V1SportsService) Divisions(ctx context.Context, sportID int64, opts ...Option) (*DivisionsResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/sports/{sportID}/divisions",
 		path:   "/api/v1/sports/" + pathInt(sportID) + "/divisions",
 	}
 	out := new(DivisionsResponse)
@@ -142,7 +138,6 @@ func (s *V1SportsService) Divisions(ctx context.Context, sportID int64, opts ...
 func (s *V1SportsService) Conferences(ctx context.Context, sportID int64, opts ...Option) (*ConferencesResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/sports/{sportID}/conferences",
 		path:   "/api/v1/sports/" + pathInt(sportID) + "/conferences",
 	}
 	out := new(ConferencesResponse)
@@ -184,7 +179,6 @@ func (s *V1SportsService) Schedule(ctx context.Context, sportID int64, params *V
 	addRepeated(&q, "include", params.Include)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/sports/{sportID}/schedule",
 		path:   "/api/v1/sports/" + pathInt(sportID) + "/schedule",
 		query:  q,
 	}

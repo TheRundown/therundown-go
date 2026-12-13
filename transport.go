@@ -16,8 +16,6 @@ import (
 // An operation is one API call, ready to send.
 type operation struct {
 	method string
-	// route is the path as the API documents it, with its {placeholders}.
-	route string
 	// path is the route with the arguments filled in.
 	path    string
 	query   query
@@ -46,8 +44,6 @@ func sleep(ctx context.Context, d time.Duration) error {
 	}
 }
 
-func queryEscape(s string) string { return url.QueryEscape(s) }
-
 // settings returns the client's settings with the options of one call applied.
 func (t *transport) settings(opts []Option) (*config, error) {
 	cfg := t.cfg
@@ -63,10 +59,7 @@ func (t *transport) settings(opts []Option) (*config, error) {
 }
 
 func (c *Client) call(ctx context.Context, op *operation, out any, opts []Option) (*Response, error) {
-	return c.t.call(ctx, op, out, opts)
-}
-
-func (t *transport) call(ctx context.Context, op *operation, out any, opts []Option) (*Response, error) {
+	t := c.t
 	cfg, err := t.settings(opts)
 	if err != nil {
 		return nil, err

@@ -594,7 +594,7 @@ def emit_method(op: Operation) -> str:
         for p in op.query_params:
             expr = go_arg(p.name) if p.required else f"params.{go_field(p.name)}"
             out.append(f"\t{query_statement(p, expr, p.required)}\n")
-    fields = [f"method: {json.dumps(op.http_method)}", f"route: {json.dumps(op.path)}", f"path: {path_expr(op)}"]
+    fields = [f"method: {json.dumps(op.http_method)}", f"path: {path_expr(op)}"]
     if op.query_params:
         fields.append("query: q")
     if op.body is not None:
@@ -749,11 +749,9 @@ def emit_contract_test(api: Api) -> str:
             args.append(f"&{params_type(op)}{{{fields}}}")
         call = f"c.{'.'.join(go_name(r) for r in op.resource)}.{method_name(op)}({', '.join(args)})"
         query = ", ".join("{" + json.dumps(n) + ", " + json.dumps(v) + "}" for n, v in row["expectedQuery"])
-        empty = {"ref": "{}", "array": "[]", "map": "{}"}[op.response.kind]
         out.append("\t{\n")
         out.append(f"\t\tid: {json.dumps(op.id)}, name: {json.dumps(accessor(op))}, method: {json.dumps(op.http_method)}, path: {json.dumps(row['expectedPath'])},\n")
         out.append(f"\t\tquery: [][2]string{{{query}}},\n")
-        out.append(f"\t\tkeyless: {'true' if op.keyless else 'false'}, hasFixture: {'true' if op.example is not None else 'false'}, empty: {json.dumps(empty)},\n")
         if op.body is not None:
             out.append(f"\t\tbody: {json.dumps(json.dumps(row['body'], sort_keys=True))},\n")
         out.append("\t\tcall: func(ctx context.Context, c *Client) (any, *Response, error) {\n")
