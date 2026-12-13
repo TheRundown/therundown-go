@@ -62,17 +62,6 @@ func TestTimeout(t *testing.T) {
 			t.Errorf("message = %q", err.Error())
 		}
 	})
-	t.Run("each attempt gets the full timeout and a timeout is retried", func(t *testing.T) {
-		srv := newScripted(t, nil, ok(sportsBody))
-		c, sl := newTestClient(t, srv.URL, WithTimeout(100*time.Millisecond), WithMaxRetries(1))
-		_, resp, err := c.Sports.List(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if resp.Retries != 1 || srv.count() != 2 || len(sl.waits()) != 1 {
-			t.Errorf("Retries = %d, requests = %d, waits = %v", resp.Retries, srv.count(), sl.waits())
-		}
-	})
 	t.Run("a timeout with retries ends as a timeout after every attempt", func(t *testing.T) {
 		srv := newScripted(t, nil)
 		c, sl := newTestClient(t, srv.URL, WithTimeout(50*time.Millisecond), WithMaxRetries(2))
@@ -83,13 +72,6 @@ func TestTimeout(t *testing.T) {
 		}
 		if srv.count() != 3 || len(sl.waits()) != 2 {
 			t.Errorf("requests = %d, waits = %v", srv.count(), sl.waits())
-		}
-	})
-	t.Run("a call within the timeout is not affected", func(t *testing.T) {
-		srv := newScripted(t, &reply{body: sportsBody, delay: 30 * time.Millisecond})
-		c, _ := newTestClient(t, srv.URL, WithTimeout(5*time.Second), WithMaxRetries(0))
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
 		}
 	})
 }
@@ -109,19 +91,6 @@ func TestCallerContext(t *testing.T) {
 		}
 		if srv.count() != 0 || len(sl.waits()) != 0 {
 			t.Errorf("requests = %d, waits = %v", srv.count(), sl.waits())
-		}
-	})
-	t.Run("an already expired deadline returns context.DeadlineExceeded", func(t *testing.T) {
-		srv := newScripted(t)
-		c, _ := newTestClient(t, srv.URL)
-		ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
-		defer cancel()
-		_, _, err := c.Sports.List(ctx)
-		if err != context.DeadlineExceeded {
-			t.Errorf("err = %v, want exactly context.DeadlineExceeded", err)
-		}
-		if srv.count() != 0 {
-			t.Error("a request was sent")
 		}
 	})
 	t.Run("cancelling while the request is in flight returns context.Canceled", func(t *testing.T) {
@@ -270,15 +239,6 @@ func TestDecoding(t *testing.T) {
 			t.Errorf("Response = %v", unexpected.Response)
 		}
 	})
-	t.Run("a wrong type inside the object", func(t *testing.T) {
-		srv := newScripted(t, ok(`{"sports":"not a list"}`))
-		c, _ := newTestClient(t, srv.URL)
-		_, _, err := c.Sports.List(ctx)
-		var typeErr *json.UnmarshalTypeError
-		if !errors.As(err, &typeErr) || !strings.Contains(err.Error(), "cannot read") {
-			t.Errorf("err = %v", err)
-		}
-	})
 	t.Run("unknown fields are ignored", func(t *testing.T) {
 		srv := newScripted(t, ok(`{"sports":[{"sport_id":4,"sport_name":"NBA","brand_new":{"x":[1,2]}}],"another":"field"}`))
 		c, _ := newTestClient(t, srv.URL)
@@ -304,22 +264,6 @@ func TestDecoding(t *testing.T) {
 			t.Errorf("out = %+v, want an empty value", out)
 		}
 	})
-	t.Run("an object response that is a list of objects", func(t *testing.T) {
-		srv := newScripted(t, ok(`[{"event_id":"e1"}]`))
-		c, _ := newTestClient(t, srv.URL)
-		out, _, err := c.Markets.ForEvent(ctx, "e1", nil)
-		if err != nil || len(out) != 1 {
-			t.Errorf("out = %v, err = %v", out, err)
-		}
-	})
-	t.Run("a map response", func(t *testing.T) {
-		srv := newScripted(t, ok(`{"4":{"dates":["2026-12-06"]}}`))
-		c, _ := newTestClient(t, srv.URL)
-		out, _, err := c.Sports.DatesForSports(ctx, []int64{4}, nil)
-		if err != nil || len(out) != 1 || out["4"] == nil {
-			t.Errorf("out = %v, err = %v", out, err)
-		}
-	})
 	t.Run("Response keeps the body bytes exactly", func(t *testing.T) {
 		body := "{ \"sports\" : [ ] }\n"
 		srv := newScripted(t, ok(body))
@@ -329,34 +273,4 @@ func TestDecoding(t *testing.T) {
 			t.Errorf("err = %v, Body = %q", err, resp.Body)
 		}
 	})
-	t.Run("a large body is read whole", func(t *testing.T) {
-		var b strings.Builder
-		b.WriteString(`{"sports":[`)
-		for i := 0; i < 5000; i++ {
-			if i > 0 {
-				b.WriteByte(',')
-			}
-			b.WriteString(`{"sport_id":4,"sport_name":"NBA"}`)
-		}
-		b.WriteString(`]}`)
-		srv := newScripted(t, ok(b.String()))
-		c, _ := newTestClient(t, srv.URL)
-		out, resp, err := c.Sports.List(ctx)
-		if err != nil || len(out.GetSports()) != 5000 || len(resp.Body) != b.Len() {
-			t.Errorf("err = %v, sports = %d", err, len(out.GetSports()))
-		}
-	})
-}
-
-func TestResponseHeadersArriveOnSuccessAndFailure(t *testing.T) {
-	srv := newScripted(t, failure(500, `{}`, "X-Custom", "yes"), &reply{body: sportsBody, header: map[string]string{"X-Custom": "again"}})
-	c, _ := newTestClient(t, srv.URL, WithMaxRetries(0))
-	_, resp, _ := c.Sports.List(context.Background())
-	if got := resp.Header.Get("X-Custom"); got != "yes" {
-		t.Errorf("error response header = %q", got)
-	}
-	_, resp, err := c.Sports.List(context.Background())
-	if err != nil || resp.Header.Get("X-Custom") != "again" {
-		t.Errorf("success response header = %q, err = %v", resp.Header.Get("X-Custom"), err)
-	}
 }

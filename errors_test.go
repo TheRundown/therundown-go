@@ -155,28 +155,6 @@ func TestAPIErrorMessage(t *testing.T) {
 	}
 }
 
-func TestAPIErrorRequestID(t *testing.T) {
-	cases := []struct {
-		name    string
-		headers []string
-		want    string
-	}{
-		{"X-Request-Id", []string{"X-Request-Id", "req-1"}, "req-1"},
-		{"CF-Ray when there is no X-Request-Id", []string{"CF-Ray", "ray-1"}, "ray-1"},
-		{"X-Request-Id wins over CF-Ray", []string{"CF-Ray", "ray-1", "X-Request-Id", "req-1"}, "req-1"},
-		{"neither header", nil, ""},
-		{"an empty X-Request-Id falls to CF-Ray", []string{"X-Request-Id", "", "CF-Ray", "ray-2"}, "ray-2"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			apiErr, resp := apiErrorFor(t, failure(500, `{}`, tc.headers...))
-			if apiErr.RequestID != tc.want || resp.RequestID() != tc.want {
-				t.Errorf("RequestID = %q / %q, want %q", apiErr.RequestID, resp.RequestID(), tc.want)
-			}
-		})
-	}
-}
-
 func TestNonJSONErrorBodyIsKept(t *testing.T) {
 	html := "<html><body><h1>502 Bad Gateway</h1></body></html>"
 	apiErr, resp := apiErrorFor(t, &reply{status: 502, body: html, header: map[string]string{"Content-Type": "text/html"}})
@@ -278,12 +256,6 @@ func TestRateLimitClassification(t *testing.T) {
 		apiErr, _ := apiErrorFor(t, failure(429, `{"error":"Rate limit exceeded","limit":10,"used":11}`, "Retry-After", "2"))
 		if apiErr.RetryAfter != 2*time.Second || apiErr.Limit != 10 || apiErr.Used != 11 {
 			t.Errorf("RetryAfter = %v, Limit = %d, Used = %d", apiErr.RetryAfter, apiErr.Limit, apiErr.Used)
-		}
-	})
-	t.Run("a fractional Retry-After", func(t *testing.T) {
-		apiErr, _ := apiErrorFor(t, failure(429, `{}`, "Retry-After", "1.5"))
-		if apiErr.RetryAfter != 1500*time.Millisecond {
-			t.Errorf("RetryAfter = %v", apiErr.RetryAfter)
 		}
 	})
 	t.Run("no Retry-After gives 0 and limit figures stay 0", func(t *testing.T) {

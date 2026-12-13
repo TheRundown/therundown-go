@@ -158,29 +158,14 @@ func TestParseRetryAfter(t *testing.T) {
 	}
 }
 
+// TestResponseRetryAfter checks that an HTTP date is measured from the present. The values
+// themselves are in TestParseRetryAfter.
 func TestResponseRetryAfter(t *testing.T) {
-	if got, ok := responseWith("Retry-After", "3").RetryAfter(); got != 3*time.Second || !ok {
-		t.Errorf("RetryAfter = (%v, %v)", got, ok)
+	date := time.Now().Add(30 * time.Second).UTC().Format(http.TimeFormat)
+	got, ok := responseWith("Retry-After", date).RetryAfter()
+	if !ok || got < 27*time.Second || got > 31*time.Second {
+		t.Errorf("RetryAfter = (%v, %v), want about 30 s", got, ok)
 	}
-	if got, ok := responseWith().RetryAfter(); got != 0 || ok {
-		t.Errorf("absent header = (%v, %v), want (0, false)", got, ok)
-	}
-	if got, ok := responseWith("Retry-After", "nonsense").RetryAfter(); got != 0 || ok {
-		t.Errorf("garbage header = (%v, %v), want (0, false)", got, ok)
-	}
-	t.Run("an HTTP date is measured from the present", func(t *testing.T) {
-		date := time.Now().Add(30 * time.Second).UTC().Format(http.TimeFormat)
-		got, ok := responseWith("Retry-After", date).RetryAfter()
-		if !ok || got < 27*time.Second || got > 31*time.Second {
-			t.Errorf("RetryAfter = (%v, %v), want about 30 s", got, ok)
-		}
-	})
-	t.Run("a past date is 0 and true", func(t *testing.T) {
-		date := time.Now().Add(-time.Minute).UTC().Format(http.TimeFormat)
-		if got, ok := responseWith("Retry-After", date).RetryAfter(); got != 0 || !ok {
-			t.Errorf("RetryAfter = (%v, %v), want (0, true)", got, ok)
-		}
-	})
 }
 
 func TestNilResponseMethodsDoNotPanic(t *testing.T) {
