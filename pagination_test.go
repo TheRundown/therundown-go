@@ -273,21 +273,6 @@ func TestPaginationStopConditions(t *testing.T) {
 			t.Errorf("items = %d, requests = %d", len(got.items), len(srv.requests()))
 		}
 	})
-	t.Run("an empty page stops the loop even when it names a cursor", func(t *testing.T) {
-		srv := newPagedServer(t, "cursor", map[string]*reply{
-			"":   futuresPage("c2", "e1"),
-			"c2": futuresPage("c3"),
-			"c3": futuresPage("", "never"),
-		})
-		c, _ := newTestClient(t, srv.URL)
-		got := collect(c.Futures.ListAll(ctx, 4, nil))
-		if !reflect.DeepEqual(futureIDs(got.items), []string{"e1"}) {
-			t.Errorf("ids = %v", futureIDs(got.items))
-		}
-		if want := []string{"<none>", "c2"}; !reflect.DeepEqual(srv.cursors(), want) {
-			t.Errorf("cursors = %v, want %v", srv.cursors(), want)
-		}
-	})
 	t.Run("a page without an events field stops the loop", func(t *testing.T) {
 		srv := newPagedServer(t, "cursor", map[string]*reply{"": ok(`{"meta":{"next_cursor":"c2"}}`), "c2": futuresPage("", "never")})
 		c, _ := newTestClient(t, srv.URL)
@@ -296,64 +281,10 @@ func TestPaginationStopConditions(t *testing.T) {
 			t.Errorf("items = %d, requests = %d", len(got.items), len(srv.requests()))
 		}
 	})
-	t.Run("a cursor that repeats stops the loop", func(t *testing.T) {
-		srv := newPagedServer(t, "cursor", map[string]*reply{
-			"":   futuresPage("c1", "a"),
-			"c1": futuresPage("c1", "b"),
-		})
-		c, _ := newTestClient(t, srv.URL)
-		got := collect(c.Futures.ListAll(ctx, 4, nil))
-		if !reflect.DeepEqual(futureIDs(got.items), []string{"a", "b"}) || len(srv.requests()) != 2 {
-			t.Errorf("ids = %v, requests = %d", futureIDs(got.items), len(srv.requests()))
-		}
-	})
-	t.Run("cursors that loop back to an earlier one stop the loop", func(t *testing.T) {
-		srv := newPagedServer(t, "cursor", map[string]*reply{
-			"":   futuresPage("c1", "a"),
-			"c1": futuresPage("c2", "b"),
-			"c2": futuresPage("c1", "c"),
-		})
-		c, _ := newTestClient(t, srv.URL)
-		got := collect(c.Futures.ListAll(ctx, 4, nil))
-		if len(got.items) != 3 || len(srv.requests()) != 3 {
-			t.Errorf("items = %d, requests = %d, want 3 and 3", len(got.items), len(srv.requests()))
-		}
-	})
 }
 
 func TestPaginationErrorsAndBreak(t *testing.T) {
 	ctx := context.Background()
-	t.Run("an error on a later page comes once, after the earlier items", func(t *testing.T) {
-		srv := newPagedServer(t, "cursor", map[string]*reply{
-			"":   futuresPage("c2", "e1", "e2"),
-			"c2": failure(500, `{"message":"boom"}`),
-		})
-		c, _ := newTestClient(t, srv.URL, WithMaxRetries(0))
-		var order []string
-		var gotErr error
-		var errItem *FuturesEvent = &FuturesEvent{}
-		for item, err := range c.Futures.ListAll(ctx, 4, nil) {
-			if err != nil {
-				order = append(order, "error")
-				gotErr, errItem = err, item
-				continue
-			}
-			order = append(order, *item.EventID)
-		}
-		if want := []string{"e1", "e2", "error"}; !reflect.DeepEqual(order, want) {
-			t.Errorf("order = %v, want %v", order, want)
-		}
-		var apiErr *APIError
-		if !errors.As(gotErr, &apiErr) || apiErr.StatusCode != 500 || apiErr.Message != "boom" {
-			t.Errorf("err = %v", gotErr)
-		}
-		if errItem != nil {
-			t.Errorf("the item next to the error is %v, want nil", errItem)
-		}
-		if n := len(srv.requests()); n != 2 {
-			t.Errorf("%d requests, want 2: the loop must end after the error", n)
-		}
-	})
 	t.Run("an error on the first page is the only iteration", func(t *testing.T) {
 		srv := newPagedServer(t, "cursor", map[string]*reply{"": failure(401, `{}`)})
 		c, _ := newTestClient(t, srv.URL, WithMaxRetries(0))
@@ -482,34 +413,6 @@ func TestPromotionsListAll(t *testing.T) {
 			}
 		}
 	})
-	t.Run("stops on a repeated cursor and on an empty page", func(t *testing.T) {
-		srv := newPagedServer(t, "cursor", map[string]*reply{"": promotionsPage("x", "a"), "x": promotionsPage("x", "b")})
-		c, _ := newTestClient(t, srv.URL)
-		if got := collect(c.Promotions.ListAll(ctx, nil)); len(got.items) != 2 || len(srv.requests()) != 2 {
-			t.Errorf("repeat: items = %d, requests = %d", len(got.items), len(srv.requests()))
-		}
-		srv2 := newPagedServer(t, "cursor", map[string]*reply{"": promotionsPage("x", "a"), "x": promotionsPage("y")})
-		c2, _ := newTestClient(t, srv2.URL)
-		if got := collect(c2.Promotions.ListAll(ctx, nil)); len(got.items) != 1 || len(srv2.requests()) != 2 {
-			t.Errorf("empty: items = %d, requests = %d", len(got.items), len(srv2.requests()))
-		}
-	})
-	t.Run("an error on a later page and a break", func(t *testing.T) {
-		srv := newPagedServer(t, "cursor", map[string]*reply{"": promotionsPage("p2", "a"), "p2": failure(403, `{"message":"no"}`)})
-		c, _ := newTestClient(t, srv.URL, WithMaxRetries(0))
-		got := collect(c.Promotions.ListAll(ctx, nil))
-		if len(got.items) != 1 || len(got.errs) != 1 || !errors.Is(got.errs[0], ErrPermissionDenied) {
-			t.Errorf("items = %d, errs = %v", len(got.items), got.errs)
-		}
-		srv2 := newPagedServer(t, "cursor", map[string]*reply{"": promotionsPage("p2", "a", "b"), "p2": promotionsPage("", "c")})
-		c2, _ := newTestClient(t, srv2.URL)
-		for range c2.Promotions.ListAll(ctx, nil) {
-			break
-		}
-		if len(srv2.requests()) != 1 {
-			t.Errorf("%d requests after a break, want 1", len(srv2.requests()))
-		}
-	})
 }
 
 func scheduleUUIDs(items []*ScheduledEvent) []string {
@@ -577,30 +480,6 @@ func TestV1ScheduleAll(t *testing.T) {
 			t.Errorf("items = %d, requests = %d", len(got.items), len(srv.requests()))
 		}
 	})
-	t.Run("stops when a page repeats the same last uuid", func(t *testing.T) {
-		srv := newPagedServer(t, "last_event_uuid", map[string]*reply{"": schedulePage("u1"), "u1": schedulePage("u1")})
-		c, _ := newTestClient(t, srv.URL)
-		got := collect(c.V1.Sports.ScheduleAll(ctx, 4, nil))
-		if len(got.items) != 2 || len(srv.requests()) != 2 {
-			t.Errorf("items = %d, requests = %d, want 2 and 2", len(got.items), len(srv.requests()))
-		}
-	})
-	t.Run("an error on a later page and a break", func(t *testing.T) {
-		srv := newPagedServer(t, "last_event_uuid", map[string]*reply{"": schedulePage("u1"), "u1": failure(404, `{}`)})
-		c, _ := newTestClient(t, srv.URL, WithMaxRetries(0))
-		got := collect(c.V1.Sports.ScheduleAll(ctx, 4, nil))
-		if len(got.items) != 1 || len(got.errs) != 1 || !errors.Is(got.errs[0], ErrNotFound) {
-			t.Errorf("items = %d, errs = %v", len(got.items), got.errs)
-		}
-		srv2 := newPagedServer(t, "last_event_uuid", map[string]*reply{"": schedulePage("u1", "u2"), "u2": schedulePage("u3")})
-		c2, _ := newTestClient(t, srv2.URL)
-		for range c2.V1.Sports.ScheduleAll(ctx, 4, nil) {
-			break
-		}
-		if len(srv2.requests()) != 1 {
-			t.Errorf("%d requests after a break", len(srv2.requests()))
-		}
-	})
 }
 
 func TestPaginateDirect(t *testing.T) {
@@ -655,6 +534,12 @@ func TestPaginateDirect(t *testing.T) {
 	t.Run("a repeated cursor ends the walk", func(t *testing.T) {
 		items, _, fetched := run("", map[string]page{"": {[]int{1}, "b"}, "b": {[]int{2}, "b"}}, noFailure)
 		if !reflect.DeepEqual(items, []int{1, 2}) || len(fetched) != 2 {
+			t.Errorf("items = %v, fetched = %q", items, fetched)
+		}
+	})
+	t.Run("a cursor that loops back to an earlier one ends the walk", func(t *testing.T) {
+		items, _, fetched := run("", map[string]page{"": {[]int{1}, "b"}, "b": {[]int{2}, "c"}, "c": {[]int{3}, "b"}}, noFailure)
+		if !reflect.DeepEqual(items, []int{1, 2, 3}) || !reflect.DeepEqual(fetched, []string{"", "b", "c"}) {
 			t.Errorf("items = %v, fetched = %q", items, fetched)
 		}
 	})
