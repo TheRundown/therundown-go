@@ -30,7 +30,6 @@ func (s *MarketsService) List(ctx context.Context, params *MarketsListParams, op
 	q.int("sport_id", params.SportID)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/markets",
 		path:   "/api/v2/markets",
 		query:  q,
 	}
@@ -75,7 +74,6 @@ func (s *MarketsService) Available(ctx context.Context, sportID int64, date stri
 	q.int("offset", params.Offset)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/markets/{date}",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/markets/" + pathSegment(date),
 		query:  q,
 	}
@@ -118,7 +116,6 @@ func (s *MarketsService) AvailableByDate(ctx context.Context, date string, param
 	q.int("offset", params.Offset)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/markets/{date}",
 		path:   "/api/v2/sports/markets/" + pathSegment(date),
 		query:  q,
 	}
@@ -162,7 +159,6 @@ func (s *MarketsService) ForEvent(ctx context.Context, eventID string, params *M
 	q.flag01("include_counts", params.IncludeCounts)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/markets",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/markets",
 		query:  q,
 	}
@@ -204,7 +200,6 @@ func (s *MarketsService) History(ctx context.Context, eventID string, params *Ma
 	q.boolean("main_line", params.MainLine)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/markets/history",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/markets/history",
 		query:  q,
 	}
@@ -242,7 +237,6 @@ func (s *MarketsService) Opening(ctx context.Context, eventID string, params *Ma
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/markets/opening",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/markets/opening",
 		query:  q,
 	}
@@ -286,7 +280,6 @@ func (s *MarketsService) LineHistory(ctx context.Context, eventID string, market
 	q.boolean("main_line", params.MainLine)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/markets/{marketID}/history",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/markets/" + pathInt(marketID) + "/history",
 		query:  q,
 	}
@@ -329,7 +322,6 @@ func (s *MarketsService) PriceHistory(ctx context.Context, marketLinePriceIDs []
 	q.boolean("main_line", params.MainLine)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/markets/history",
 		path:   "/api/v2/markets/history",
 		query:  q,
 	}
@@ -368,7 +360,6 @@ func (s *MarketsService) Participants(ctx context.Context, eventID string, param
 	q.str("participant_type", string(params.ParticipantType))
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/markets/participants",
 		path:   "/api/v2/markets/participants",
 		query:  q,
 	}
@@ -416,7 +407,6 @@ func (s *MarketsService) Delta(ctx context.Context, lastID string, params *Marke
 	q.str("affiliate_visibility_token", params.AffiliateVisibilityToken)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/markets/delta",
 		path:   "/api/v2/markets/delta",
 		query:  q,
 	}

@@ -26,7 +26,6 @@ func (s *StatsService) List(ctx context.Context, params *StatsListParams, opts .
 	q.int("sport_id", params.SportID)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/stats",
 		path:   "/api/v2/stats",
 		query:  q,
 	}
@@ -50,7 +49,6 @@ func (s *StatsService) List(ctx context.Context, params *StatsListParams, opts .
 func (s *StatsService) Sample(ctx context.Context, opts ...Option) (*StatsSampleResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/stats/sample",
 		path:   "/api/v2/stats/sample",
 	}
 	out := new(StatsSampleResponse)
@@ -88,7 +86,6 @@ func (s *StatsService) ForEvent(ctx context.Context, eventID string, params *Sta
 	q.ints("stat_ids", params.StatIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/stats",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/stats",
 		query:  q,
 	}
@@ -127,7 +124,6 @@ func (s *StatsService) PlayersForEvent(ctx context.Context, eventID string, para
 	q.ints("stat_ids", params.StatIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/players/stats",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/players/stats",
 		query:  q,
 	}

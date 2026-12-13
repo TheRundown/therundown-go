@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -272,7 +273,7 @@ func redact(text, apiKey string) string {
 	if apiKey != "" {
 		out = strings.ReplaceAll(out, apiKey, "[redacted]")
 		// A key can also appear escaped, as it travels in a URL.
-		if escaped := queryEscape(apiKey); escaped != apiKey {
+		if escaped := url.QueryEscape(apiKey); escaped != apiKey {
 			out = strings.ReplaceAll(out, escaped, "[redacted]")
 		}
 	}

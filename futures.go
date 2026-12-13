@@ -44,7 +44,6 @@ func (s *FuturesService) List(ctx context.Context, sportID int64, params *Future
 	q.boolean("hide_closed", params.HideClosed)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/futures",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/futures",
 		query:  q,
 	}
@@ -107,7 +106,6 @@ func (s *FuturesService) Get(ctx context.Context, sportID int64, eventID string,
 	q.boolean("hide_closed", params.HideClosed)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/futures/{eventID}",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/futures/" + pathSegment(eventID),
 		query:  q,
 	}

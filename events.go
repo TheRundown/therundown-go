@@ -48,7 +48,6 @@ func (s *EventsService) List(ctx context.Context, sportID int64, date string, pa
 	addRepeated(&q, "include", params.Include)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/events/{date}",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/events/" + pathSegment(date),
 		query:  q,
 	}
@@ -100,7 +99,6 @@ func (s *EventsService) ListByDate(ctx context.Context, date string, params *Eve
 	addRepeated(&q, "include", params.Include)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/events/{date}",
 		path:   "/api/v2/sports/events/" + pathSegment(date),
 		query:  q,
 	}
@@ -144,7 +142,6 @@ func (s *EventsService) Get(ctx context.Context, eventID string, params *EventsG
 	q.boolean("include_live", params.IncludeLive)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}",
 		path:   "/api/v2/events/" + pathSegment(eventID),
 		query:  q,
 	}
@@ -191,7 +188,6 @@ func (s *EventsService) Openers(ctx context.Context, sportID int64, date string,
 	q.boolean("hide_closed", params.HideClosed)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/openers/{date}",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/openers/" + pathSegment(date),
 		query:  q,
 	}
@@ -238,7 +234,6 @@ func (s *EventsService) Closing(ctx context.Context, sportID int64, date string,
 	q.boolean("hide_closed", params.HideClosed)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/closing/{date}",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/closing/" + pathSegment(date),
 		query:  q,
 	}
@@ -278,7 +273,6 @@ func (s *EventsService) OpenersForEvent(ctx context.Context, eventID string, par
 	q.boolean("hide_closed", params.HideClosed)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/openers",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/openers",
 		query:  q,
 	}
@@ -319,7 +313,6 @@ func (s *EventsService) ClosingForEvent(ctx context.Context, eventID string, par
 	q.boolean("hide_closed", params.HideClosed)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/closing",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/closing",
 		query:  q,
 	}
@@ -357,7 +350,6 @@ func (s *EventsService) BestLine(ctx context.Context, eventID string, params *Ev
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/best-line",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/best-line",
 		query:  q,
 	}
@@ -395,7 +387,6 @@ func (s *EventsService) Plays(ctx context.Context, eventID string, params *Event
 	q.int("after_sequence", params.AfterSequence)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/plays",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/plays",
 		query:  q,
 	}
@@ -434,7 +425,6 @@ func (s *EventsService) Delta(ctx context.Context, lastID string, params *Events
 	q.str("affiliate_visibility_token", params.AffiliateVisibilityToken)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/delta",
 		path:   "/api/v2/delta",
 		query:  q,
 	}

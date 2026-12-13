@@ -9,8 +9,11 @@ import (
 	"strings"
 )
 
-// splitQuery splits a raw query string into decoded pairs, keeping their order.
-func splitQuery(raw string) [][2]string {
+// queryPairs splits a raw query string into decoded pairs, keeping their order.
+func queryPairs(raw string) [][2]string {
+	if raw == "" {
+		return nil
+	}
 	var pairs [][2]string
 	for _, part := range strings.Split(raw, "&") {
 		name, value, _ := strings.Cut(part, "=")

@@ -289,7 +289,7 @@ func (c *Client) Do(ctx context.Context, method, path string, body, out any, opt
 	if !strings.HasPrefix(path, "/") || strings.ContainsAny(path, "?#") {
 		return nil, fmt.Errorf("%w: the path must start with a slash and hold no query string (pass query parameters with WithQuery)", ErrInvalidArgument)
 	}
-	return c.call(ctx, &operation{method: method, route: path, path: path, body: body, keyless: true}, out, opts)
+	return c.call(ctx, &operation{method: method, path: path, body: body, keyless: true}, out, opts)
 }
 
 // service is the base of every endpoint group.

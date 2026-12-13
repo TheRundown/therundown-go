@@ -46,7 +46,6 @@ func (s *OddsService) BestLine(ctx context.Context, eventID string, marketID int
 	q.boolean("include_live", params.IncludeLive)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/odds/best-line",
 		path:   "/api/v2/odds/best-line",
 		query:  q,
 	}
@@ -95,7 +94,6 @@ func (s *OddsService) BestLineForEvent(ctx context.Context, eventID string, mark
 	q.boolean("include_live", params.IncludeLive)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/odds/best-line",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/odds/best-line",
 		query:  q,
 	}
@@ -150,7 +148,6 @@ func (s *OddsService) BestLines(ctx context.Context, sportID int64, date string,
 	q.int("offset", params.Offset)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/odds/best-lines/{date}",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/odds/best-lines/" + pathSegment(date),
 		query:  q,
 	}
@@ -201,7 +198,6 @@ func (s *OddsService) Consensus(ctx context.Context, eventID string, params *Odd
 	q.str("side", string(params.Side))
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/odds/consensus",
 		path:   "/api/v2/odds/consensus",
 		query:  q,
 	}
@@ -251,7 +247,6 @@ func (s *OddsService) ConsensusForEvent(ctx context.Context, eventID string, par
 	q.str("side", string(params.Side))
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/odds/consensus",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/odds/consensus",
 		query:  q,
 	}
@@ -307,7 +302,6 @@ func (s *OddsService) ConsensusByDate(ctx context.Context, sportID int64, date s
 	q.int("limit", params.Limit)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/odds/consensus/{date}",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/odds/consensus/" + pathSegment(date),
 		query:  q,
 	}
@@ -357,7 +351,6 @@ func (s *OddsService) Dislocations(ctx context.Context, eventID string, params *
 	q.int("limit", params.Limit)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/odds/dislocations",
 		path:   "/api/v2/odds/dislocations",
 		query:  q,
 	}
@@ -405,7 +398,6 @@ func (s *OddsService) DislocationsForEvent(ctx context.Context, eventID string, 
 	q.int("limit", params.Limit)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/events/{eventID}/odds/dislocations",
 		path:   "/api/v2/events/" + pathSegment(eventID) + "/odds/dislocations",
 		query:  q,
 	}
@@ -458,7 +450,6 @@ func (s *OddsService) DislocationsByDate(ctx context.Context, sportID int64, dat
 	q.int("limit", params.Limit)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/odds/dislocations/{date}",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/odds/dislocations/" + pathSegment(date),
 		query:  q,
 	}
@@ -483,7 +474,6 @@ func (s *OddsService) DislocationsByDate(ctx context.Context, sportID int64, dat
 func (s *OddsService) Sample(ctx context.Context, opts ...Option) (*OddsSampleResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/odds/sample",
 		path:   "/api/v2/odds/sample",
 	}
 	out := new(OddsSampleResponse)
@@ -522,7 +512,6 @@ func (s *OddsService) Steamers(ctx context.Context, sportID int64, params *OddsS
 	q.int("limit", params.Limit)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/odds/steamers",
 		path:   "/api/v2/odds/steamers",
 		query:  q,
 	}
@@ -566,7 +555,6 @@ func (s *OddsService) SteamersByDate(ctx context.Context, sportID int64, date st
 	q.int("limit", params.Limit)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/odds/steamers/{date}",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/odds/steamers/" + pathSegment(date),
 		query:  q,
 	}
@@ -616,7 +604,6 @@ func (s *OddsService) Outliers(ctx context.Context, sportID int64, affiliateID i
 	q.int("limit", params.Limit)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/odds/outliers",
 		path:   "/api/v2/odds/outliers",
 		query:  q,
 	}
@@ -670,7 +657,6 @@ func (s *OddsService) OutliersByDate(ctx context.Context, sportID int64, date st
 	q.int("limit", params.Limit)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/sports/{sportID}/odds/outliers/{date}",
 		path:   "/api/v2/sports/" + pathInt(sportID) + "/odds/outliers/" + pathSegment(date),
 		query:  q,
 	}
@@ -707,7 +693,6 @@ func (s *OddsService) ParlayBook(ctx context.Context, body *ParlayBookRequest, p
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "POST",
-		route:  "/api/v2/odds/parlay-book",
 		path:   "/api/v2/odds/parlay-book",
 		query:  q,
 		body:   body,
@@ -745,7 +730,6 @@ func (s *OddsService) BestParlayBook(ctx context.Context, body *ParlayBookReques
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "POST",
-		route:  "/api/v2/parlays/best-book",
 		path:   "/api/v2/parlays/best-book",
 		query:  q,
 		body:   body,

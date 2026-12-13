@@ -24,7 +24,6 @@ func (s *V1ReferenceService) Affiliates(ctx context.Context, params *V1Reference
 	q.int("sport_id", params.SportID)
 	op := &operation{
 		method:  "GET",
-		route:   "/api/v1/affiliates",
 		path:    "/api/v1/affiliates",
 		query:   q,
 		keyless: true,
@@ -53,7 +52,6 @@ func (s *V1ReferenceService) Sportsbooks(ctx context.Context, params *V1Referenc
 	q.int("sport_id", params.SportID)
 	op := &operation{
 		method:  "GET",
-		route:   "/api/v1/sportsbooks",
 		path:    "/api/v1/sportsbooks",
 		query:   q,
 		keyless: true,
@@ -79,7 +77,6 @@ func (s *V1ReferenceService) Sportsbooks(ctx context.Context, params *V1Referenc
 func (s *V1ReferenceService) SeasonTypes(ctx context.Context, opts ...Option) (*SeasonTypesResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/season_types",
 		path:   "/api/v1/season_types",
 	}
 	out := new(SeasonTypesResponse)

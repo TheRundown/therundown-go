@@ -23,7 +23,6 @@ type PlayersService service
 func (s *PlayersService) Get(ctx context.Context, playerID int64, opts ...Option) (*PlayersResponse, *Response, error) {
 	op := &operation{
 		method: "GET",
-		route:  "/api/v2/players/{playerID}",
 		path:   "/api/v2/players/" + pathInt(playerID),
 	}
 	out := new(PlayersResponse)

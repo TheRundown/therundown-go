@@ -3,12 +3,10 @@ package therundown
 import (
 	"context"
 	"encoding/json"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"testing"
 )
@@ -17,15 +15,12 @@ const testKey = "test-key-123"
 
 // A contractCase is one sample call and the request it must produce.
 type contractCase struct {
-	id, name   string
-	method     string
-	path       string
-	query      [][2]string
-	keyless    bool
-	hasFixture bool
-	empty      string
-	body       string
-	call       func(ctx context.Context, c *Client) (any, *Response, error)
+	id, name string
+	method   string
+	path     string
+	query    [][2]string
+	body     string
+	call     func(ctx context.Context, c *Client) (any, *Response, error)
 }
 
 func mustDecode(text string, into any) {
@@ -34,93 +29,53 @@ func mustDecode(text string, into any) {
 	}
 }
 
-// seenRequest is what the test server saw of one request.
-type seenRequest struct {
-	method string
-	path   string
-	query  [][2]string
-	header http.Header
-	body   []byte
-}
-
-func rawQueryPairs(t *testing.T, r *http.Request) [][2]string {
-	t.Helper()
-	var pairs [][2]string
-	if r.URL.RawQuery == "" {
-		return pairs
-	}
-	for _, part := range splitQuery(r.URL.RawQuery) {
-		pairs = append(pairs, part)
-	}
-	return pairs
-}
-
 func TestContract(t *testing.T) {
 	if len(contractCases) != 82 {
 		t.Fatalf("got %d contract cases, want 82", len(contractCases))
 	}
 	for _, tc := range contractCases {
 		t.Run(tc.id, func(t *testing.T) {
-			payload := []byte(tc.empty)
-			if tc.hasFixture {
-				var err error
-				payload, err = os.ReadFile(filepath.Join("testdata", "fixtures", tc.id+".json"))
-				if err != nil {
-					t.Fatal(err)
-				}
+			payload, err := os.ReadFile(filepath.Join("testdata", "fixtures", tc.id+".json"))
+			if err != nil {
+				t.Fatal(err)
 			}
-			var seen []seenRequest
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				body, _ := io.ReadAll(r.Body)
-				seen = append(seen, seenRequest{r.Method, r.URL.EscapedPath(), rawQueryPairs(t, r), r.Header.Clone(), body})
-				w.Header().Set("Content-Type", "application/json")
-				w.Header().Set("X-Tier", "ultra")
-				w.Write(payload)
-			}))
-			defer srv.Close()
+			srv := newScripted(t, &reply{body: string(payload), header: map[string]string{"X-Tier": "ultra"}})
 			client := NewClient(WithAPIKey(testKey), WithBaseURL(srv.URL), WithMaxRetries(0))
 
 			out, resp, err := tc.call(context.Background(), client)
 			if err != nil {
 				t.Fatalf("%s: %v", tc.name, err)
 			}
-			if len(seen) != 1 {
-				t.Fatalf("server saw %d requests, want 1", len(seen))
+			got := srv.only(t)
+			if got.Method != tc.method || got.Path != tc.path {
+				t.Errorf("request = %s %s, want %s %s", got.Method, got.Path, tc.method, tc.path)
 			}
-			got := seen[0]
-			if got.method != tc.method || got.path != tc.path {
-				t.Errorf("request = %s %s, want %s %s", got.method, got.path, tc.method, tc.path)
+			if !slices.Equal(got.Query, tc.query) {
+				t.Errorf("query = %v, want %v", got.Query, tc.query)
 			}
-			if len(got.query) != 0 || len(tc.query) != 0 {
-				if !reflect.DeepEqual(got.query, tc.query) {
-					t.Errorf("query = %v, want %v", got.query, tc.query)
-				}
-			}
-			if key := got.header.Get("X-TheRundown-Key"); key != testKey {
+			if key := got.Header.Get("X-TheRundown-Key"); key != testKey {
 				t.Errorf("key header = %q, want the test key", key)
 			}
 			if tc.body != "" {
 				var sent, want any
-				mustDecode(string(got.body), &sent)
+				mustDecode(string(got.Body), &sent)
 				mustDecode(tc.body, &want)
 				if !reflect.DeepEqual(sent, want) {
-					t.Errorf("body = %s, want %s", got.body, tc.body)
+					t.Errorf("body = %s, want %s", got.Body, tc.body)
 				}
-				if ct := got.header.Get("Content-Type"); ct != "application/json" {
+				if ct := got.Header.Get("Content-Type"); ct != "application/json" {
 					t.Errorf("Content-Type = %q", ct)
 				}
-			} else if len(got.body) != 0 {
-				t.Errorf("unexpected request body %q", got.body)
+			} else if len(got.Body) != 0 {
+				t.Errorf("unexpected request body %q", got.Body)
 			}
 			if resp == nil || resp.StatusCode != 200 || resp.Tier() != "ultra" {
 				t.Errorf("response metadata = %+v", resp)
 			}
-			if out == nil || reflect.ValueOf(out).IsZero() && tc.hasFixture {
+			if out == nil || reflect.ValueOf(out).IsZero() {
 				t.Fatalf("no data returned")
 			}
-			if tc.hasFixture {
-				assertNoDataLost(t, payload, out)
-			}
+			assertNoDataLost(t, payload, out)
 		})
 	}
 }

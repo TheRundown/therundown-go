@@ -36,7 +36,6 @@ func (s *V1LinesService) Best(ctx context.Context, eventIDs []string, params *V1
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/lines/best",
 		path:   "/api/v1/lines/best",
 		query:  q,
 	}
@@ -72,7 +71,6 @@ func (s *V1LinesService) Moneyline(ctx context.Context, lineID int64, params *V1
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/lines/{id}/moneyline",
 		path:   "/api/v1/lines/" + pathInt(lineID) + "/moneyline",
 		query:  q,
 	}
@@ -109,7 +107,6 @@ func (s *V1LinesService) Spread(ctx context.Context, lineID int64, params *V1Lin
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/lines/{id}/spread",
 		path:   "/api/v1/lines/" + pathInt(lineID) + "/spread",
 		query:  q,
 	}
@@ -145,7 +142,6 @@ func (s *V1LinesService) Total(ctx context.Context, lineID int64, params *V1Line
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/lines/{id}/total",
 		path:   "/api/v1/lines/" + pathInt(lineID) + "/total",
 		query:  q,
 	}
@@ -181,7 +177,6 @@ func (s *V1LinesService) TeamTotal(ctx context.Context, lineID int64, params *V1
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/lines/{id}/team_total",
 		path:   "/api/v1/lines/" + pathInt(lineID) + "/team_total",
 		query:  q,
 	}

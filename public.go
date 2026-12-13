@@ -30,7 +30,6 @@ func (s *PublicService) Odds(ctx context.Context, sportID int64, params *PublicO
 	q.str("odds_format", string(params.OddsFormat))
 	op := &operation{
 		method:  "GET",
-		route:   "/api/v2/public/odds/{sportID}",
 		path:    "/api/v2/public/odds/" + pathInt(sportID),
 		query:   q,
 		keyless: true,
@@ -66,7 +65,6 @@ func (s *PublicService) Schedule(ctx context.Context, sportID int64, params *Pub
 	q.str("odds_format", string(params.OddsFormat))
 	op := &operation{
 		method:  "GET",
-		route:   "/api/v2/public/schedule/{sportID}",
 		path:    "/api/v2/public/schedule/" + pathInt(sportID),
 		query:   q,
 		keyless: true,
@@ -106,7 +104,6 @@ func (s *PublicService) ScheduleEvent(ctx context.Context, sportID int64, eventI
 	q.str("odds_format", string(params.OddsFormat))
 	op := &operation{
 		method:  "GET",
-		route:   "/api/v2/public/schedule/{sportID}/events/{eventID}",
 		path:    "/api/v2/public/schedule/" + pathInt(sportID) + "/events/" + pathSegment(eventID),
 		query:   q,
 		keyless: true,
@@ -144,7 +141,6 @@ func (s *PublicService) Tournament(ctx context.Context, tournament string, param
 	q.str("odds_format", string(params.OddsFormat))
 	op := &operation{
 		method:  "GET",
-		route:   "/api/v2/public/tournament/{tournament}",
 		path:    "/api/v2/public/tournament/" + pathSegment(tournament),
 		query:   q,
 		keyless: true,

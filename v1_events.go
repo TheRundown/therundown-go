@@ -43,7 +43,6 @@ func (s *V1EventsService) List(ctx context.Context, sportID int64, date string, 
 	q.ints("market_ids", params.MarketIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/sports/{sportID}/events/{date}",
 		path:   "/api/v1/sports/" + pathInt(sportID) + "/events/" + pathSegment(date),
 		query:  q,
 	}
@@ -82,7 +81,6 @@ func (s *V1EventsService) Get(ctx context.Context, eventID string, params *V1Eve
 	q.ints("market_ids", params.MarketIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/events/{eventId}",
 		path:   "/api/v1/events/" + pathSegment(eventID),
 		query:  q,
 	}
@@ -121,7 +119,6 @@ func (s *V1EventsService) GetByLine(ctx context.Context, eventID string, lineID 
 	q.ints("market_ids", params.MarketIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/events/{eventId}/lines/{lineId}",
 		path:   "/api/v1/events/" + pathSegment(eventID) + "/lines/" + pathInt(lineID),
 		query:  q,
 	}
@@ -169,7 +166,6 @@ func (s *V1EventsService) Openers(ctx context.Context, sportID int64, date strin
 	q.ints("market_ids", params.MarketIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/sports/{sportID}/openers/{date}",
 		path:   "/api/v1/sports/" + pathInt(sportID) + "/openers/" + pathSegment(date),
 		query:  q,
 	}
@@ -217,7 +213,6 @@ func (s *V1EventsService) Closing(ctx context.Context, sportID int64, date strin
 	q.ints("market_ids", params.MarketIDs)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/sports/{sportID}/closing/{date}",
 		path:   "/api/v1/sports/" + pathInt(sportID) + "/closing/" + pathSegment(date),
 		query:  q,
 	}
@@ -261,7 +256,6 @@ func (s *V1EventsService) Delta(ctx context.Context, lastID string, params *V1Ev
 	q.str("affiliate_visibility_token", params.AffiliateVisibilityToken)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/delta",
 		path:   "/api/v1/delta",
 		query:  q,
 	}
@@ -303,7 +297,6 @@ func (s *V1EventsService) DeltaV2(ctx context.Context, lastID string, params *V1
 	q.str("affiliate_visibility_token", params.AffiliateVisibilityToken)
 	op := &operation{
 		method: "GET",
-		route:  "/api/v1/deltaV2",
 		path:   "/api/v1/deltaV2",
 		query:  q,
 	}
