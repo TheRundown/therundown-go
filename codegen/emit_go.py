@@ -519,10 +519,6 @@ def path_expr(op: Operation) -> str:
     return " + ".join(parts)
 
 
-def result_type(t: T) -> str:
-    return elem_type(t)
-
-
 def method_signature(op: Operation) -> Tuple[str, List[str]]:
     """The argument list of a method (after ctx) and the names of those arguments."""
     args: List[str] = []
@@ -585,7 +581,7 @@ def emit_method(op: Operation) -> str:
     svc = service_type(op.resource)
     name = method_name(op)
     args, names = method_signature(op)
-    ret = result_type(op.response)
+    ret = elem_type(op.response)
     sig = f"ctx context.Context{', ' + args if args else ''}, opts ...Option"
     out = [method_doc(op), f"func (s *{svc}) {name}({sig}) ({ret}, *Response, error) {{\n"]
     for p in op.path_params:
