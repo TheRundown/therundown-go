@@ -118,8 +118,7 @@ func (s *OddsService) BestLineForEvent(ctx context.Context, eventID string, mark
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: event date in YYYY-MM-DD format or Unix epoch timestamp. For today:
-//     time.Now().Format(time.DateOnly).
+//   - date: event date in YYYY-MM-DD format or Unix epoch timestamp.
 //   - marketID: market ID to price.
 //
 // GET /api/v2/sports/{sportID}/odds/best-lines/{date}
@@ -271,8 +270,7 @@ func (s *OddsService) ConsensusForEvent(ctx context.Context, eventID string, par
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: event date as YYYY-MM-DD or Unix epoch timestamp. For today:
-//     time.Now().Format(time.DateOnly).
+//   - date: event date as YYYY-MM-DD or Unix epoch timestamp.
 //
 // GET /api/v2/sports/{sportID}/odds/consensus/{date}
 func (s *OddsService) ConsensusByDate(ctx context.Context, sportID int64, date string, params *OddsConsensusByDateParams, opts ...Option) (*BulkConsensusResponse, *Response, error) {
@@ -421,8 +419,7 @@ func (s *OddsService) DislocationsForEvent(ctx context.Context, eventID string, 
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: target slate date in YYYY-MM-DD format. For today:
-//     time.Now().Format(time.DateOnly).
+//   - date: target slate date in YYYY-MM-DD format.
 //
 // GET /api/v2/sports/{sportID}/odds/dislocations/{date}
 func (s *OddsService) DislocationsByDate(ctx context.Context, sportID int64, date string, params *OddsDislocationsByDateParams, opts ...Option) (*DislocationsResponse, *Response, error) {
@@ -536,8 +533,7 @@ func (s *OddsService) Steamers(ctx context.Context, sportID int64, params *OddsS
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: event date as YYYY-MM-DD or Unix epoch timestamp. For today:
-//     time.Now().Format(time.DateOnly).
+//   - date: event date as YYYY-MM-DD or Unix epoch timestamp.
 //
 // GET /api/v2/sports/{sportID}/odds/steamers/{date}
 func (s *OddsService) SteamersByDate(ctx context.Context, sportID int64, date string, params *OddsSteamersByDateParams, opts ...Option) (*SteamerResponse, *Response, error) {
@@ -627,8 +623,7 @@ func (s *OddsService) Outliers(ctx context.Context, sportID int64, affiliateID i
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: event date as YYYY-MM-DD or Unix epoch timestamp. For today:
-//     time.Now().Format(time.DateOnly).
+//   - date: event date as YYYY-MM-DD or Unix epoch timestamp.
 //   - affiliateID: required positive affiliate ID of the target book to compare with its peers.
 //
 // GET /api/v2/sports/{sportID}/odds/outliers/{date}

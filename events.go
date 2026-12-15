@@ -21,7 +21,7 @@ type EventsService service
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
 //   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary. For today: time.Now().Format(time.DateOnly).
+//     the day boundary.
 //
 // GET /api/v2/sports/{sportID}/events/{date}
 func (s *EventsService) List(ctx context.Context, sportID int64, date string, params *EventsListParams, opts ...Option) (*EventsResponse, *Response, error) {
@@ -71,7 +71,7 @@ func (s *EventsService) List(ctx context.Context, sportID int64, date string, pa
 // Arguments:
 //
 //   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary. For today: time.Now().Format(time.DateOnly).
+//     the day boundary.
 //
 // GET /api/v2/sports/events/{date}
 func (s *EventsService) ListByDate(ctx context.Context, date string, params *EventsListByDateParams, opts ...Option) (*EventsResponse, *Response, error) {
@@ -167,7 +167,7 @@ func (s *EventsService) Get(ctx context.Context, eventID string, params *EventsG
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
 //   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary. For today: time.Now().Format(time.DateOnly).
+//     the day boundary.
 //
 // GET /api/v2/sports/{sportID}/openers/{date}
 func (s *EventsService) Openers(ctx context.Context, sportID int64, date string, params *EventsOpenersParams, opts ...Option) (*EventsResponse, *Response, error) {
@@ -213,7 +213,7 @@ func (s *EventsService) Openers(ctx context.Context, sportID int64, date string,
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
 //   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary. For today: time.Now().Format(time.DateOnly).
+//     the day boundary.
 //
 // GET /api/v2/sports/{sportID}/closing/{date}
 func (s *EventsService) Closing(ctx context.Context, sportID int64, date string, params *EventsClosingParams, opts ...Option) (*EventsResponse, *Response, error) {

@@ -15,8 +15,10 @@ func Example() {
 	client := therundown.NewClient() // reads THERUNDOWN_API_KEY
 	ctx := context.Background()
 
-	today := time.Now().Format(time.DateOnly)
+	const offset = 300 // minutes behind UTC: US Eastern standard time
+	today := time.Now().UTC().Add(-offset * time.Minute).Format(time.DateOnly)
 	result, resp, err := client.Events.List(ctx, 4, today, &therundown.EventsListParams{
+		Offset:    therundown.Int64(offset),
 		MarketIDs: []int64{1},
 		MainLine:  therundown.Bool(true),
 	})
@@ -93,8 +95,12 @@ func ExampleMarketsService_Delta() {
 	client := therundown.NewClient()
 	ctx := context.Background()
 
-	today := time.Now().Format(time.DateOnly)
-	snapshot, _, err := client.Events.List(ctx, 4, today, &therundown.EventsListParams{MarketIDs: []int64{1, 2, 3}})
+	const offset = 300 // minutes behind UTC: US Eastern standard time
+	today := time.Now().UTC().Add(-offset * time.Minute).Format(time.DateOnly)
+	snapshot, _, err := client.Events.List(ctx, 4, today, &therundown.EventsListParams{
+		Offset:    therundown.Int64(offset),
+		MarketIDs: []int64{1, 2, 3},
+	})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -151,9 +157,12 @@ func ExampleStreamService_Multiplexed() {
 	}
 	defer stream.Close()
 
+	const offset = 300 // minutes behind UTC: US Eastern standard time
+	today := time.Now().UTC().Add(-offset * time.Minute).Format(time.DateOnly)
 	scores, err := stream.Subscribe(ctx, therundown.ChannelScores, &therundown.SubscriptionParams{
 		SportIDs: []int64{4},
-		Date:     time.Now().Format(time.DateOnly),
+		Date:     today,
+		Offset:   therundown.Int64(offset),
 		Snapshot: true,
 	})
 	if err != nil {

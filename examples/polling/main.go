@@ -19,11 +19,13 @@ func main() {
 
 func run(ctx context.Context) error {
 	client := therundown.NewClient()
-	today := time.Now().Format(time.DateOnly)
+	const offset = 300 // minutes behind UTC: US Eastern standard time
+	today := time.Now().UTC().Add(-offset * time.Minute).Format(time.DateOnly)
 
 	// Load today's NBA moneylines, spreads and totals once, and keep the cursor that comes with
 	// them.
 	snapshot, _, err := client.Events.List(ctx, 4, today, &therundown.EventsListParams{
+		Offset:    therundown.Int64(offset),
 		MarketIDs: []int64{1, 2, 3},
 	})
 	if err != nil {

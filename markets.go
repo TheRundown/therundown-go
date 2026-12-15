@@ -54,7 +54,7 @@ func (s *MarketsService) List(ctx context.Context, params *MarketsListParams, op
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
 //   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary. For today: time.Now().Format(time.DateOnly).
+//     the day boundary.
 //
 // GET /api/v2/sports/{sportID}/markets/{date}
 func (s *MarketsService) Available(ctx context.Context, sportID int64, date string, params *MarketsAvailableParams, opts ...Option) (map[string][]*AvailableMarket, *Response, error) {
@@ -96,7 +96,7 @@ func (s *MarketsService) Available(ctx context.Context, sportID int64, date stri
 // Arguments:
 //
 //   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary. For today: time.Now().Format(time.DateOnly).
+//     the day boundary.
 //
 // GET /api/v2/sports/markets/{date}
 func (s *MarketsService) AvailableByDate(ctx context.Context, date string, params *MarketsAvailableByDateParams, opts ...Option) (map[string][]*AvailableMarket, *Response, error) {

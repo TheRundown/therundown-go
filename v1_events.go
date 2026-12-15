@@ -21,7 +21,6 @@ type V1EventsService service
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
 //   - date: caller-local event date in YYYY-MM-DD form; offset controls the UTC day boundary.
-//     For today: time.Now().Format(time.DateOnly).
 //
 // GET /api/v1/sports/{sportID}/events/{date}
 func (s *V1EventsService) List(ctx context.Context, sportID int64, date string, params *V1EventsListParams, opts ...Option) (*V1EventsResponse, *Response, error) {
@@ -144,7 +143,6 @@ func (s *V1EventsService) GetByLine(ctx context.Context, eventID string, lineID 
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
 //   - date: caller-local event date in YYYY-MM-DD form; offset controls the UTC day boundary.
-//     For today: time.Now().Format(time.DateOnly).
 //
 // GET /api/v1/sports/{sportID}/openers/{date}
 func (s *V1EventsService) Openers(ctx context.Context, sportID int64, date string, params *V1EventsOpenersParams, opts ...Option) (*V1EventsResponse, *Response, error) {
@@ -191,7 +189,6 @@ func (s *V1EventsService) Openers(ctx context.Context, sportID int64, date strin
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
 //   - date: caller-local event date in YYYY-MM-DD form; offset controls the UTC day boundary.
-//     For today: time.Now().Format(time.DateOnly).
 //
 // GET /api/v1/sports/{sportID}/closing/{date}
 func (s *V1EventsService) Closing(ctx context.Context, sportID int64, date string, params *V1EventsClosingParams, opts ...Option) (*V1EventsResponse, *Response, error) {

@@ -50,8 +50,10 @@ func main() {
 	ctx := context.Background()
 
 	// Today's NBA games with moneyline, spread and total main lines from two sportsbooks.
-	today := time.Now().Format(time.DateOnly)
+	const offset = 300 // minutes behind UTC: US Eastern standard time
+	today := time.Now().UTC().Add(-offset * time.Minute).Format(time.DateOnly)
 	result, resp, err := client.Events.List(ctx, 4, today, &therundown.EventsListParams{
+		Offset:       therundown.Int64(offset),
 		MarketIDs:    []int64{1, 2, 3},
 		AffiliateIDs: []int64{19, 23},
 		MainLine:     therundown.Bool(true),
@@ -89,6 +91,8 @@ func main() {
 	}
 }
 ```
+
+`Offset` is in minutes behind UTC. With 300 the day starts at 05:00 UTC, which is midnight Eastern standard time. Without it the day starts at midnight UTC, and an evening game in the United States is usually on the next date. Take the date with the same minutes subtracted, as above.
 
 Sport IDs, sportsbook (affiliate) IDs and market IDs are listed in the [reference tables](https://docs.therundown.io/reference/sports), and the SDK can fetch them too: `client.Sports.List`, `client.Reference.Affiliates` and `client.Markets.List`.
 
@@ -137,6 +141,7 @@ Every call returns the typed result and a `*therundown.Response`. The response d
 
 ```go
 	result, resp, err := client.Events.List(ctx, 4, today, &therundown.EventsListParams{
+		Offset:    therundown.Int64(offset),
 		MarketIDs: []int64{1},
 		MainLine:  therundown.Bool(true),
 	})
@@ -201,6 +206,7 @@ Load prices once, then ask only for what changed since. The first call hands you
 	// Load today's NBA moneylines, spreads and totals once, and keep the cursor that comes with
 	// them.
 	snapshot, _, err := client.Events.List(ctx, 4, today, &therundown.EventsListParams{
+		Offset:    therundown.Int64(offset),
 		MarketIDs: []int64{1, 2, 3},
 	})
 	if err != nil {
@@ -353,9 +359,12 @@ One connection that carries several subscriptions: `markets`, `scores`, `plays`,
 	}
 	defer stream.Close()
 
+	const offset = 300 // minutes behind UTC: US Eastern standard time
+	today := time.Now().UTC().Add(-offset * time.Minute).Format(time.DateOnly)
 	_, err = stream.Subscribe(ctx, therundown.ChannelScores, &therundown.SubscriptionParams{
 		SportIDs: []int64{4},
-		Date:     time.Now().Format(time.DateOnly),
+		Date:     today,
+		Offset:   therundown.Int64(offset),
 		Snapshot: true,
 	})
 	if err != nil {
@@ -411,6 +420,7 @@ Best available moneyline price for an upcoming game, across sportsbooks:
 
 ```go
 	schedule, _, err := client.Events.List(ctx, 4, today, &therundown.EventsListParams{
+		Offset:      therundown.Int64(offset),
 		MarketIDs:   []int64{1},
 		MainLine:    therundown.Bool(true),
 		EventStatus: []string{"STATUS_SCHEDULED"},
