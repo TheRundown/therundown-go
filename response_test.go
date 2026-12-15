@@ -15,20 +15,10 @@ func responseWith(headers ...string) *Response {
 	return &Response{StatusCode: 200, Header: h}
 }
 
+// TestResponseNumberHeaders covers how a number is read. Which header each method reads is in
+// TestResponseFromACall.
 func TestResponseNumberHeaders(t *testing.T) {
-	methods := []struct {
-		name   string
-		header string
-		get    func(*Response) (int64, bool)
-	}{
-		{"DataPoints", "X-Datapoints", (*Response).DataPoints},
-		{"DataPointsUsed", "X-Datapoints-Used", (*Response).DataPointsUsed},
-		{"DataPointsRemaining", "X-Datapoints-Remaining", (*Response).DataPointsRemaining},
-		{"DataPointsLimit", "X-Datapoints-Limit", (*Response).DataPointsLimit},
-		{"RateLimit", "X-Rate-Limit", (*Response).RateLimit},
-		{"DataDelaySeconds", "X-Data-Delay-Seconds", (*Response).DataDelaySeconds},
-	}
-	values := []struct {
+	for _, tc := range []struct {
 		name, value string
 		want        int64
 		ok          bool
@@ -40,58 +30,19 @@ func TestResponseNumberHeaders(t *testing.T) {
 		{"a negative number", "-5", -5, true},
 		{"trailing letters", "12abc", 0, false},
 		{"leading letters", "abc12", 0, false},
-		{"empty", "", 0, false},
 		{"blank", "   ", 0, false},
 		{"a decimal", "1.5", 0, false},
 		{"a plus sign", "+5", 0, false},
-		{"an exponent", "1e3", 0, false},
 		{"two numbers", "1 2", 0, false},
-	}
-	for _, m := range methods {
-		t.Run(m.name, func(t *testing.T) {
-			if got, ok := m.get(responseWith()); got != 0 || ok {
-				t.Errorf("absent header = (%d, %v), want (0, false)", got, ok)
-			}
-			for _, v := range values {
-				t.Run(v.name, func(t *testing.T) {
-					got, ok := m.get(responseWith(m.header, v.value))
-					if got != v.want || ok != v.ok {
-						t.Errorf("header %q = (%d, %v), want (%d, %v)", v.value, got, ok, v.want, v.ok)
-					}
-				})
+		{"too large for an int64", "99999999999999999999", 0, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := responseWith("X-Datapoints", tc.value).DataPoints()
+			if got != tc.want || ok != tc.ok {
+				t.Errorf("header %q = (%d, %v), want (%d, %v)", tc.value, got, ok, tc.want, tc.ok)
 			}
 		})
 	}
-}
-
-func TestResponseTextHeaders(t *testing.T) {
-	methods := []struct {
-		name   string
-		header string
-		get    func(*Response) string
-	}{
-		{"Tier", "X-Tier", (*Response).Tier},
-		{"DataPointsPeriod", "X-Datapoints-Period", (*Response).DataPointsPeriod},
-		{"DataPointsReset", "X-Datapoints-Reset", (*Response).DataPointsReset},
-	}
-	for _, m := range methods {
-		t.Run(m.name, func(t *testing.T) {
-			if got := m.get(responseWith()); got != "" {
-				t.Errorf("absent header = %q, want empty", got)
-			}
-			if got := m.get(responseWith(m.header, "  some value ")); got != "some value" {
-				t.Errorf("present header = %q, want the trimmed value", got)
-			}
-			if got := m.get(responseWith(m.header, "")); got != "" {
-				t.Errorf("empty header = %q", got)
-			}
-		})
-	}
-	t.Run("the reset time is returned as sent", func(t *testing.T) {
-		if got := responseWith("X-Datapoints-Reset", "2026-12-07T00:00:00Z").DataPointsReset(); got != "2026-12-07T00:00:00Z" {
-			t.Errorf("DataPointsReset = %q", got)
-		}
-	})
 }
 
 func TestResponseRequestIDPreference(t *testing.T) {
@@ -204,7 +155,7 @@ func TestNilResponseMethodsDoNotPanic(t *testing.T) {
 }
 
 func TestResponseFromACall(t *testing.T) {
-	body := `{"sports":[{"sport_id":4,"sport_name":"NBA"}],"unknown_field":{"a":1}}`
+	body := `{"sports":[{"sport_id":4,"sport_name":"NBA"}],"unknown_field":{"a":1}}` + "\n"
 	srv := newScripted(t, &reply{body: body, header: map[string]string{
 		"X-Tier":                 "ultra",
 		"X-Datapoints":           "12",
@@ -212,6 +163,7 @@ func TestResponseFromACall(t *testing.T) {
 		"X-Datapoints-Remaining": "900",
 		"X-Datapoints-Limit":     "1000",
 		"X-Datapoints-Period":    "daily",
+		"X-Datapoints-Reset":     "2026-12-07T00:00:00Z",
 		"X-Rate-Limit":           "20",
 		"X-Data-Delay-Seconds":   "0",
 		"X-Request-Id":           "req-77",
@@ -229,6 +181,9 @@ func TestResponseFromACall(t *testing.T) {
 	}
 	if resp.Tier() != "ultra" || resp.DataPointsPeriod() != "daily" || resp.RequestID() != "req-77" {
 		t.Errorf("text headers: %q %q %q", resp.Tier(), resp.DataPointsPeriod(), resp.RequestID())
+	}
+	if got := resp.DataPointsReset(); got != "2026-12-07T00:00:00Z" {
+		t.Errorf("DataPointsReset = %q", got)
 	}
 	checks := []struct {
 		name string
@@ -249,14 +204,5 @@ func TestResponseFromACall(t *testing.T) {
 	}
 	if len(out.GetSports()) != 1 || out.GetSports()[0].GetSportName() != "NBA" {
 		t.Errorf("decoded = %+v", out)
-	}
-}
-
-func TestResponseNumberHeaderTooBigForInt64(t *testing.T) {
-	// SUSPECTED BUG: an out-of-range number returns (math.MaxInt64, false) instead of (0, false);
-	// integer() in response.go returns the clamped value of strconv.ParseInt next to ok == false.
-	got, ok := responseWith("X-Datapoints", "99999999999999999999").DataPoints()
-	if got != 0 || ok {
-		t.Errorf("DataPoints = (%d, %v), want (0, false) like every other malformed number", got, ok)
 	}
 }

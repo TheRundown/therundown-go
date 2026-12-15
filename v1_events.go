@@ -37,8 +37,8 @@ func (s *V1EventsService) List(ctx context.Context, sportID int64, date string, 
 	q.int("conference_id", params.ConferenceID)
 	q.int("division_id", params.DivisionID)
 	q.ints("affiliate_ids", params.AffiliateIDs)
-	q.strs("event_status", params.EventStatus)
-	q.strs("exclude_status", params.ExcludeStatus)
+	addCSV(&q, "event_status", params.EventStatus)
+	addCSV(&q, "exclude_status", params.ExcludeStatus)
 	addRepeated(&q, "include", params.Include)
 	q.ints("market_ids", params.MarketIDs)
 	op := &operation{
@@ -160,8 +160,8 @@ func (s *V1EventsService) Openers(ctx context.Context, sportID int64, date strin
 	q.int("conference_id", params.ConferenceID)
 	q.int("division_id", params.DivisionID)
 	q.ints("affiliate_ids", params.AffiliateIDs)
-	q.strs("event_status", params.EventStatus)
-	q.strs("exclude_status", params.ExcludeStatus)
+	addCSV(&q, "event_status", params.EventStatus)
+	addCSV(&q, "exclude_status", params.ExcludeStatus)
 	addRepeated(&q, "include", params.Include)
 	q.ints("market_ids", params.MarketIDs)
 	op := &operation{
@@ -207,8 +207,8 @@ func (s *V1EventsService) Closing(ctx context.Context, sportID int64, date strin
 	q.int("conference_id", params.ConferenceID)
 	q.int("division_id", params.DivisionID)
 	q.ints("affiliate_ids", params.AffiliateIDs)
-	q.strs("event_status", params.EventStatus)
-	q.strs("exclude_status", params.ExcludeStatus)
+	addCSV(&q, "event_status", params.EventStatus)
+	addCSV(&q, "exclude_status", params.ExcludeStatus)
 	addRepeated(&q, "include", params.Include)
 	q.ints("market_ids", params.MarketIDs)
 	op := &operation{

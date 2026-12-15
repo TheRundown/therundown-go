@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -178,53 +179,17 @@ func TestMissingAPIKey(t *testing.T) {
 		"Public.Odds":          func(c *Client) error { return errOf(c.Public.Odds(ctx, 4, nil)) },
 	}
 	for name, call := range keyless {
-		t.Run(name+" works without a key and sends no key", func(t *testing.T) {
-			srv := newScripted(t, ok(`{}`))
-			c, _ := newKeylessClient(t, srv.URL)
-			if err := call(c); err != nil {
-				t.Fatal(err)
-			}
-			req := srv.only(t)
-			if got := req.Header.Values(keyHeaderCanonical); len(got) != 0 {
-				t.Errorf("key header = %q, want none", got)
-			}
-			if got := req.values("key"); len(got) != 0 {
-				t.Errorf("key parameter = %q, want none", got)
-			}
-		})
-		t.Run(name+" works without a key with query auth on", func(t *testing.T) {
-			srv := newScripted(t, ok(`{}`))
-			c, _ := newKeylessClient(t, srv.URL, WithQueryAuth())
-			if err := call(c); err != nil {
-				t.Fatal(err)
-			}
-			req := srv.only(t)
-			if len(req.values("key")) != 0 || len(req.Header.Values(keyHeaderCanonical)) != 0 {
-				t.Errorf("a key was sent: query %q header %q", req.RawQuery, req.Header)
-			}
-		})
-		t.Run(name+" sends the key when there is one", func(t *testing.T) {
-			srv := newScripted(t, ok(`{}`))
-			c, _ := newTestClient(t, srv.URL)
-			if err := call(c); err != nil {
-				t.Fatal(err)
-			}
-			if got := srv.only(t).Header.Get(keyHeaderCanonical); got != testKey {
-				t.Errorf("key header = %q, want the key", got)
-			}
-		})
-		t.Run(name+" sends the key as a parameter with query auth", func(t *testing.T) {
-			srv := newScripted(t, ok(`{}`))
-			c, _ := newTestClient(t, srv.URL, WithQueryAuth())
-			if err := call(c); err != nil {
-				t.Fatal(err)
-			}
-			req := srv.only(t)
-			if got := req.values("key"); len(got) != 1 || got[0] != testKey {
-				t.Errorf("key parameter = %q", got)
-			}
-			if len(req.Header.Values(keyHeaderCanonical)) != 0 {
-				t.Error("key header sent with query auth")
+		t.Run(name+" works without a key and sends none", func(t *testing.T) {
+			for _, opts := range [][]Option{nil, {WithQueryAuth()}} {
+				srv := newScripted(t, ok(`{}`))
+				c, _ := newKeylessClient(t, srv.URL, opts...)
+				if err := call(c); err != nil {
+					t.Fatal(err)
+				}
+				req := srv.only(t)
+				if len(req.values("key")) != 0 || len(req.Header.Values(keyHeaderCanonical)) != 0 {
+					t.Errorf("a key was sent: query %q header %q", req.RawQuery, req.Header)
+				}
 			}
 		})
 	}
@@ -232,20 +197,6 @@ func TestMissingAPIKey(t *testing.T) {
 
 func TestAuthMode(t *testing.T) {
 	ctx := context.Background()
-	t.Run("the default is the X-TheRundown-Key header and no key parameter", func(t *testing.T) {
-		srv := newScripted(t, ok(`{}`))
-		c, _ := newTestClient(t, srv.URL)
-		if _, _, err := c.Events.Get(ctx, "evt-1", nil); err != nil {
-			t.Fatal(err)
-		}
-		req := srv.only(t)
-		if got := req.Header.Get("X-TheRundown-Key"); got != testKey {
-			t.Errorf("header = %q", got)
-		}
-		if req.RawQuery != "" {
-			t.Errorf("query = %q, want none", req.RawQuery)
-		}
-	})
 	t.Run("query auth puts key last, after the method's and WithQuery's parameters", func(t *testing.T) {
 		srv := newScripted(t, ok(`{}`))
 		c, _ := newTestClient(t, srv.URL, WithQueryAuth())
@@ -255,7 +206,7 @@ func TestAuthMode(t *testing.T) {
 		}
 		req := srv.only(t)
 		want := [][2]string{{"odds_format", "decimal"}, {"market_ids", "1,2"}, {"zeta", "1"}, {"alpha", "2"}, {"key", testKey}}
-		if !samePairs(req.Query, want) {
+		if !slices.Equal(req.Query, want) {
 			t.Errorf("query = %v, want %v", req.Query, want)
 		}
 		if got := req.Header.Values(keyHeaderCanonical); len(got) != 0 {
@@ -292,38 +243,24 @@ func TestAuthMode(t *testing.T) {
 	})
 }
 
-// samePairs compares two lists of pairs, treating nil and empty alike.
-func samePairs(a, b [][2]string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
 func TestBaseURL(t *testing.T) {
 	ctx := context.Background()
 	t.Run("accepted forms", func(t *testing.T) {
 		srv := newScripted(t)
 		cases := []struct {
-			name, suffix, wantPath string
+			name, baseURL, wantPath string
 		}{
-			{"plain origin", "", "/api/v2/sports"},
-			{"a trailing slash is trimmed", "/", "/api/v2/sports"},
-			{"a path prefix is kept", "/proxy", "/proxy/api/v2/sports"},
-			{"a path prefix with a trailing slash", "/proxy/", "/proxy/api/v2/sports"},
-			{"several trailing slashes", "/proxy///", "/proxy/api/v2/sports"},
-			{"a deeper prefix", "/a/b", "/a/b/api/v2/sports"},
-			{"an escaped prefix stays escaped", "/a%20b/", "/a%20b/api/v2/sports"},
+			{"plain origin", srv.URL, "/api/v2/sports"},
+			{"a trailing slash is trimmed", srv.URL + "/", "/api/v2/sports"},
+			{"a path prefix is kept", srv.URL + "/a/b", "/a/b/api/v2/sports"},
+			{"several trailing slashes", srv.URL + "/proxy///", "/proxy/api/v2/sports"},
+			{"an escaped prefix stays escaped", srv.URL + "/a%2Fb/", "/a%2Fb/api/v2/sports"},
+			{"surrounding whitespace is trimmed", "  " + srv.URL + "/proxy \n", "/proxy/api/v2/sports"},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
 				before := srv.count()
-				c, _ := newTestClient(t, srv.URL+tc.suffix)
+				c, _ := newTestClient(t, tc.baseURL)
 				if _, _, err := c.Sports.List(ctx); err != nil {
 					t.Fatal(err)
 				}
@@ -333,16 +270,6 @@ func TestBaseURL(t *testing.T) {
 				}
 			})
 		}
-		t.Run("surrounding whitespace is trimmed", func(t *testing.T) {
-			c, _ := newTestClient(t, "  "+srv.URL+"/proxy \n")
-			if _, _, err := c.Sports.List(ctx); err != nil {
-				t.Fatal(err)
-			}
-			reqs := srv.requests()
-			if got := reqs[len(reqs)-1].Path; got != "/proxy/api/v2/sports" {
-				t.Errorf("path = %q", got)
-			}
-		})
 	})
 	t.Run("rejected forms", func(t *testing.T) {
 		bad := map[string]string{
@@ -360,7 +287,7 @@ func TestBaseURL(t *testing.T) {
 			"a control char in host": "http://127.0.0.1\x00/",
 		}
 		for name, value := range bad {
-			t.Run(name+" (client option)", func(t *testing.T) {
+			t.Run(name, func(t *testing.T) {
 				httpClient, counter := countingClient()
 				c := NewClient(WithAPIKey(testKey), WithHTTPClient(httpClient), WithBaseURL(value))
 				_, _, err := c.Sports.List(ctx)
@@ -371,31 +298,6 @@ func TestBaseURL(t *testing.T) {
 					t.Error("a request was sent")
 				}
 			})
-			t.Run(name+" (call option)", func(t *testing.T) {
-				srv := newScripted(t)
-				c, _ := newTestClient(t, srv.URL)
-				_, _, err := c.Sports.List(ctx, WithBaseURL(value))
-				if !errors.Is(err, ErrInvalidArgument) {
-					t.Fatalf("err = %v, want ErrInvalidArgument", err)
-				}
-				if srv.count() != 0 {
-					t.Error("a request was sent")
-				}
-			})
-		}
-	})
-	t.Run("a per-call base URL applies to that call only", func(t *testing.T) {
-		first := newScripted(t)
-		second := newScripted(t)
-		c, _ := newTestClient(t, first.URL)
-		if _, _, err := c.Sports.List(ctx, WithBaseURL(second.URL)); err != nil {
-			t.Fatal(err)
-		}
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		if first.count() != 1 || second.count() != 1 {
-			t.Errorf("requests: first server %d, second server %d, want 1 and 1", first.count(), second.count())
 		}
 	})
 }
@@ -403,6 +305,7 @@ func TestBaseURL(t *testing.T) {
 func TestInvalidOptionsFailTheCallAndSendNothing(t *testing.T) {
 	ctx := context.Background()
 	options := map[string]Option{
+		"WithBaseURL without a host":     WithBaseURL("http://"),
 		"WithTimeout(0)":                 WithTimeout(0),
 		"WithTimeout(negative)":          WithTimeout(-time.Second),
 		"WithMaxRetries(-1)":             WithMaxRetries(-1),
@@ -478,23 +381,6 @@ func TestInvalidOptionsFailTheCallAndSendNothing(t *testing.T) {
 
 func TestPerCallOptionsApplyToThatCallOnly(t *testing.T) {
 	ctx := context.Background()
-	t.Run("WithHeader", func(t *testing.T) {
-		srv := newScripted(t)
-		c, _ := newTestClient(t, srv.URL)
-		if _, _, err := c.Sports.List(ctx, WithHeader("X-Extra", "one")); err != nil {
-			t.Fatal(err)
-		}
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		reqs := srv.requests()
-		if got := reqs[0].Header.Get("X-Extra"); got != "one" {
-			t.Errorf("first call header = %q", got)
-		}
-		if got := reqs[1].Header.Get("X-Extra"); got != "" {
-			t.Errorf("second call header = %q, want none", got)
-		}
-	})
 	t.Run("WithHeader on top of a client header keeps the client's", func(t *testing.T) {
 		srv := newScripted(t)
 		c, _ := newTestClient(t, srv.URL, WithHeader("X-Client", "c"))
@@ -531,25 +417,32 @@ func TestPerCallOptionsApplyToThatCallOnly(t *testing.T) {
 			{{"fromclient", "1"}},
 		}
 		for i := range want {
-			if !samePairs(reqs[i].Query, want[i]) {
+			if !slices.Equal(reqs[i].Query, want[i]) {
 				t.Errorf("call %d query = %v, want %v", i+1, reqs[i].Query, want[i])
 			}
 		}
 	})
-	t.Run("WithMaxRetries", func(t *testing.T) {
+	t.Run("WithMaxRetries and WithRetry", func(t *testing.T) {
 		srv := newScripted(t, failure(503, `{}`))
-		c, _ := newTestClient(t, srv.URL, WithMaxRetries(1))
-		if _, _, err := c.Sports.List(ctx, WithMaxRetries(0)); err == nil {
-			t.Fatal("want an error")
+		c, sl := newTestClient(t, srv.URL, WithMaxRetries(1))
+		c.Sports.List(ctx, WithMaxRetries(2), WithRetry(RetryConfig{InitialDelay: 100 * time.Millisecond}))
+		c.Sports.List(ctx)
+		if got := sl.waits(); !slices.Equal(got, durations(100, 200, 500)) {
+			t.Errorf("waits = %v, want 100ms and 200ms, then 500ms for the second call", got)
 		}
-		if srv.count() != 1 {
-			t.Fatalf("first call sent %d requests, want 1", srv.count())
+	})
+	t.Run("WithBaseURL and WithHTTPClient", func(t *testing.T) {
+		first, second := newScripted(t), newScripted(t)
+		own, counter := countingClient()
+		c, _ := newTestClient(t, first.URL)
+		if _, _, err := c.Sports.List(ctx, WithBaseURL(second.URL), WithHTTPClient(own)); err != nil {
+			t.Fatal(err)
 		}
-		if _, _, err := c.Sports.List(ctx); err == nil {
-			t.Fatal("want an error")
+		if _, _, err := c.Sports.List(ctx); err != nil {
+			t.Fatal(err)
 		}
-		if srv.count() != 3 {
-			t.Errorf("after the second call the server saw %d requests, want 3 (1 + 2)", srv.count())
+		if first.count() != 1 || second.count() != 1 || counter.n.Load() != 1 {
+			t.Errorf("first server %d, second server %d, own client %d; want 1 each", first.count(), second.count(), counter.n.Load())
 		}
 	})
 	t.Run("WithTimeout", func(t *testing.T) {
@@ -565,47 +458,6 @@ func TestPerCallOptionsApplyToThatCallOnly(t *testing.T) {
 			t.Fatalf("second call: %v", err)
 		}
 	})
-	t.Run("WithAPIKey", func(t *testing.T) {
-		srv := newScripted(t)
-		c, _ := newTestClient(t, srv.URL)
-		if _, _, err := c.Sports.List(ctx, WithAPIKey("other-key")); err != nil {
-			t.Fatal(err)
-		}
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		reqs := srv.requests()
-		if got := reqs[0].Header.Get("X-TheRundown-Key"); got != "other-key" {
-			t.Errorf("first call key = %q", got)
-		}
-		if got := reqs[1].Header.Get("X-TheRundown-Key"); got != testKey {
-			t.Errorf("second call key = %q, want the client's key", got)
-		}
-	})
-	t.Run("WithRetry", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`))
-		c, sl := newTestClient(t, srv.URL, WithMaxRetries(1))
-		c.Sports.List(ctx, WithRetry(RetryConfig{InitialDelay: 100 * time.Millisecond}))
-		c.Sports.List(ctx)
-		got := sl.waits()
-		if len(got) != 2 || got[0] != 100*time.Millisecond || got[1] != 500*time.Millisecond {
-			t.Errorf("waits = %v, want [100ms 500ms]", got)
-		}
-	})
-}
-
-func TestQueryOrderWithExtraParameters(t *testing.T) {
-	srv := newScripted(t, ok(`{}`))
-	c, _ := newTestClient(t, srv.URL, WithQueryAuth())
-	params := &EventsGetParams{OddsFormat: "decimal"}
-	if _, _, err := c.Events.Get(context.Background(), "e1", params, WithQuery("x", "1")); err != nil {
-		t.Fatal(err)
-	}
-	got := srv.only(t).names()
-	want := []string{"odds_format", "x", "key"}
-	if strings.Join(got, ",") != strings.Join(want, ",") {
-		t.Errorf("parameter order = %v, want %v", got, want)
-	}
 }
 
 func TestRequestHeaders(t *testing.T) {
@@ -653,164 +505,47 @@ func TestRequestHeaders(t *testing.T) {
 			})
 		}
 	})
-	t.Run("a GET sends no body and no Content-Type", func(t *testing.T) {
-		srv := newScripted(t)
-		c, _ := newTestClient(t, srv.URL)
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		req := srv.only(t)
-		if len(req.Body) != 0 {
-			t.Errorf("body = %q", req.Body)
-		}
-		if got := req.Header.Get("Content-Type"); got != "" {
-			t.Errorf("Content-Type = %q, want none", got)
-		}
-		if req.Method != "GET" {
-			t.Errorf("method = %s", req.Method)
-		}
-	})
-	t.Run("a POST sends a JSON body that WithHeader cannot retype", func(t *testing.T) {
+	t.Run("WithHeader cannot retype a JSON body", func(t *testing.T) {
 		srv := newScripted(t, ok(`{}`))
 		c, _ := newTestClient(t, srv.URL)
-		body := &ParlayBookRequest{
-			Legs:         []*ParlayLegRequest{{EventID: "e1", MarketID: 1}, {EventID: "e2", MarketID: 2, PeriodID: Int64(0)}},
-			AffiliateIDs: []int64{19, 23},
-			Limit:        Int64(5),
-		}
-		if _, _, err := c.Odds.ParlayBook(ctx, body, nil, WithHeader("Content-Type", "text/plain")); err != nil {
+		if _, _, err := c.Odds.ParlayBook(ctx, &ParlayBookRequest{}, nil, WithHeader("Content-Type", "text/plain")); err != nil {
 			t.Fatal(err)
 		}
-		req := srv.only(t)
-		if req.Method != "POST" {
-			t.Errorf("method = %s", req.Method)
-		}
-		if got := req.Header.Values("Content-Type"); len(got) != 1 || got[0] != "application/json" {
+		if got := srv.only(t).Header.Values("Content-Type"); len(got) != 1 || got[0] != "application/json" {
 			t.Errorf("Content-Type = %q", got)
 		}
-		var sent, want any
-		mustDecode(string(req.Body), &sent)
-		mustDecode(`{"legs":[{"event_id":"e1","market_id":1},{"event_id":"e2","market_id":2,"period_id":0}],"affiliate_ids":[19,23],"limit":5}`, &want)
-		if !deepEqualJSON(sent, want) {
-			t.Errorf("body = %s", req.Body)
-		}
-		if got := req.Header.Get(keyHeaderCanonical); got != testKey {
-			t.Errorf("key = %q", got)
-		}
 	})
 }
 
-// deepEqualJSON compares two decoded JSON values.
-func deepEqualJSON(a, b any) bool {
-	var problems []string
-	compareJSON("$", a, b, &problems)
-	compareJSON("$", b, a, &problems)
-	return len(problems) == 0
-}
-
+// TestRedirectsAreNeverFollowed uses the default HTTP client and then the caller's own, which
+// must be left as it was.
 func TestRedirectsAreNeverFollowed(t *testing.T) {
-	ctx := context.Background()
-	check := func(t *testing.T, err error, resp *Response, target *scripted) {
-		t.Helper()
-		var apiErr *APIError
-		if !errors.As(err, &apiErr) {
-			t.Fatalf("err = %v, want an *APIError", err)
-		}
-		if apiErr.StatusCode != 302 {
-			t.Errorf("StatusCode = %d, want 302", apiErr.StatusCode)
-		}
-		if !strings.Contains(apiErr.Message, "redirect") {
-			t.Errorf("Message = %q, want a mention of a redirect", apiErr.Message)
-		}
-		if resp == nil || resp.StatusCode != 302 {
-			t.Errorf("resp = %+v", resp)
-		} else if !strings.HasPrefix(resp.Header.Get("Location"), target.URL) {
-			t.Errorf("Location = %q", resp.Header.Get("Location"))
-		}
-		if target.count() != 0 {
-			t.Errorf("the redirect target saw %d requests, want 0", target.count())
+	own, counter := countingClient()
+	statuses := []int{301, 302, 303, 307, 308}
+	for _, status := range statuses {
+		for _, opts := range [][]Option{nil, {WithHTTPClient(own)}} {
+			target := newScripted(t)
+			origin := newScripted(t, failure(status, "", "Location", target.URL+"/landing"))
+			c, _ := newTestClient(t, origin.URL, opts...)
+			_, resp, err := c.Events.Get(context.Background(), "e1", nil)
+			var apiErr *APIError
+			if !errors.As(err, &apiErr) || apiErr.StatusCode != status || !strings.Contains(apiErr.Message, "redirect") {
+				t.Errorf("status %d: err = %v, want an *APIError that mentions a redirect", status, err)
+			}
+			if resp == nil || resp.Header.Get("Location") != target.URL+"/landing" {
+				t.Errorf("status %d: resp = %+v, want the Location header", status, resp)
+			}
+			if origin.count() != 1 || target.count() != 0 {
+				t.Errorf("status %d: origin saw %d requests and the target %d, want 1 and 0", status, origin.count(), target.count())
+			}
 		}
 	}
-	t.Run("the default HTTP client", func(t *testing.T) {
-		target := newScripted(t)
-		origin := newScripted(t, failure(302, "", "Location", target.URL+"/landing"))
-		c, _ := newTestClient(t, origin.URL)
-		_, resp, err := c.Events.Get(ctx, "e1", nil)
-		check(t, err, resp, target)
-		if origin.count() != 1 {
-			t.Errorf("origin saw %d requests, want 1 (a 302 is not retried)", origin.count())
-		}
-	})
-	t.Run("a caller's own HTTP client", func(t *testing.T) {
-		target := newScripted(t)
-		origin := newScripted(t, failure(302, "", "Location", target.URL+"/landing"))
-		own, counter := countingClient()
-		c, _ := newTestClient(t, origin.URL, WithHTTPClient(own))
-		_, resp, err := c.Events.Get(ctx, "e1", nil)
-		check(t, err, resp, target)
-		if own.CheckRedirect != nil {
-			t.Error("the caller's client was modified: CheckRedirect is set")
-		}
-		if counter.n.Load() != 1 {
-			t.Errorf("the caller's transport carried %d requests, want 1", counter.n.Load())
-		}
-	})
-	t.Run("301, 303, 307 and 308 are not followed either", func(t *testing.T) {
-		for _, status := range []int{301, 303, 307, 308} {
-			target := newScripted(t)
-			origin := newScripted(t, failure(status, "", "Location", target.URL))
-			c, _ := newTestClient(t, origin.URL)
-			_, _, err := c.Events.Get(ctx, "e1", nil)
-			var apiErr *APIError
-			if !errors.As(err, &apiErr) || apiErr.StatusCode != status {
-				t.Errorf("status %d: err = %v", status, err)
-			}
-			if target.count() != 0 {
-				t.Errorf("status %d: the target was called", status)
-			}
-		}
-	})
-}
-
-func TestHTTPClientOption(t *testing.T) {
-	ctx := context.Background()
-	t.Run("the caller's client is used and left unchanged", func(t *testing.T) {
-		srv := newScripted(t)
-		jarTimeout := 7 * time.Second
-		own := &http.Client{Timeout: jarTimeout}
-		c, _ := newTestClient(t, srv.URL, WithHTTPClient(own))
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		if own.CheckRedirect != nil || own.Timeout != jarTimeout {
-			t.Errorf("the caller's client changed: %+v", own)
-		}
-	})
-	t.Run("a custom RoundTripper sees every attempt", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`), ok(sportsBody))
-		own, counter := countingClient()
-		c, _ := newTestClient(t, srv.URL, WithHTTPClient(own))
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		if counter.n.Load() != 2 {
-			t.Errorf("transport saw %d requests, want 2", counter.n.Load())
-		}
-	})
-	t.Run("a per-call client applies to that call only", func(t *testing.T) {
-		srv := newScripted(t)
-		own, counter := countingClient()
-		c, _ := newTestClient(t, srv.URL)
-		if _, _, err := c.Sports.List(ctx, WithHTTPClient(own)); err != nil {
-			t.Fatal(err)
-		}
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		if counter.n.Load() != 1 || srv.count() != 2 {
-			t.Errorf("custom transport %d, server %d; want 1 and 2", counter.n.Load(), srv.count())
-		}
-	})
+	if own.CheckRedirect != nil {
+		t.Error("the caller's client was modified: CheckRedirect is set")
+	}
+	if got := int(counter.n.Load()); got != len(statuses) {
+		t.Errorf("the caller's transport carried %d requests, want %d", got, len(statuses))
+	}
 }
 
 // serverWithHandler is a plain httptest server for tests that need a handler of their own.

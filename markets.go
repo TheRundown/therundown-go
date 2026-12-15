@@ -23,10 +23,10 @@ func (s *MarketsService) List(ctx context.Context, params *MarketsListParams, op
 		params = &MarketsListParams{}
 	}
 	var q query
-	q.strs("class", params.Class)
-	q.strs("family", params.Family)
-	q.strs("scope", params.Scope)
-	q.strs("settlement", params.Settlement)
+	addCSV(&q, "class", params.Class)
+	addCSV(&q, "family", params.Family)
+	addCSV(&q, "scope", params.Scope)
+	addCSV(&q, "settlement", params.Settlement)
 	q.int("sport_id", params.SportID)
 	op := &operation{
 		method: "GET",
@@ -154,8 +154,8 @@ func (s *MarketsService) ForEvent(ctx context.Context, eventID string, params *M
 	q.str("participant_type", string(params.ParticipantType))
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	q.boolean("hide_closed", params.HideClosed)
-	q.strs("class", params.Class)
-	q.strs("family", params.Family)
+	addCSV(&q, "class", params.Class)
+	addCSV(&q, "family", params.Family)
 	q.flag01("include_counts", params.IncludeCounts)
 	op := &operation{
 		method: "GET",

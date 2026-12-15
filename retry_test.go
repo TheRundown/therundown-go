@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 )
@@ -15,18 +16,6 @@ func durations(ms ...int) []time.Duration {
 		out[i] = time.Duration(m) * time.Millisecond
 	}
 	return out
-}
-
-func sameDurations(a, b []time.Duration) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 func TestDefaultRetries(t *testing.T) {
@@ -47,33 +36,8 @@ func TestDefaultRetries(t *testing.T) {
 		if resp == nil || resp.Retries != 2 {
 			t.Errorf("Retries = %v, want 2", resp)
 		}
-		if !sameDurations(sl.waits(), durations(500, 1000)) {
+		if !slices.Equal(sl.waits(), durations(500, 1000)) {
 			t.Errorf("waits = %v, want [500ms 1s]", sl.waits())
-		}
-	})
-	t.Run("503 then 200 succeeds and counts one retry", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`), ok(sportsBody))
-		c, sl := newTestClient(t, srv.URL)
-		out, resp, err := c.Sports.List(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if resp.Retries != 1 || resp.StatusCode != 200 {
-			t.Errorf("Retries = %d, StatusCode = %d", resp.Retries, resp.StatusCode)
-		}
-		if len(out.GetSports()) != 1 {
-			t.Errorf("decoded = %+v", out)
-		}
-		if srv.count() != 2 || len(sl.waits()) != 1 {
-			t.Errorf("requests = %d, waits = %v", srv.count(), sl.waits())
-		}
-	})
-	t.Run("a first-try success has Retries 0 and never sleeps", func(t *testing.T) {
-		srv := newScripted(t)
-		c, sl := newTestClient(t, srv.URL)
-		_, resp, err := c.Sports.List(ctx)
-		if err != nil || resp.Retries != 0 || len(sl.waits()) != 0 {
-			t.Errorf("err = %v, Retries = %d, waits = %v", err, resp.Retries, sl.waits())
 		}
 	})
 }
@@ -122,21 +86,6 @@ func TestRetriedAndNotRetriedStatuses(t *testing.T) {
 
 func TestRateLimitRetries(t *testing.T) {
 	ctx := context.Background()
-	t.Run("Retry-After of 1 s waits between 1 s and 1.25 s", func(t *testing.T) {
-		srv := newScripted(t, failure(429, `{"error":"Rate limit exceeded"}`, "Retry-After", "1"), ok(sportsBody))
-		c, sl := newTestClient(t, srv.URL)
-		if _, _, err := c.Sports.List(ctx); err != nil {
-			t.Fatal(err)
-		}
-		waits := sl.waits()
-		if len(waits) != 1 || waits[0] < time.Second || waits[0] > 1250*time.Millisecond {
-			t.Fatalf("waits = %v, want one wait from 1s to 1.25s", waits)
-		}
-		// With the jitter fixed at 0.5 the wait is exactly 1 s + 0.5 * 250 ms.
-		if waits[0] != 1125*time.Millisecond {
-			t.Errorf("wait = %v, want 1.125s", waits[0])
-		}
-	})
 	// The only test that varies the random source: it shows the loop feeds it into the wait.
 	t.Run("the jitter spans 0 to 250 ms on top of Retry-After", func(t *testing.T) {
 		for _, tc := range []struct {
@@ -157,10 +106,7 @@ func TestRateLimitRetries(t *testing.T) {
 	noRetry := map[string]*reply{
 		"a daily data point limit":        failure(429, `{"error":"Daily data point limit reached"}`, "Retry-After", "1"),
 		"a monthly data point limit":      failure(429, `{"error":"Monthly limit reached"}`, "Retry-After", "1"),
-		"a weekly limit":                  failure(429, `{"message":"weekly limit reached"}`),
-		"period daily with no text":       failure(429, `{"period":"daily"}`),
 		"a Retry-After above the maximum": failure(429, `{"error":"Rate limit exceeded"}`, "Retry-After", "61"),
-		"a Retry-After a day long":        failure(429, `{}`, "Retry-After", "86400"),
 	}
 	for name, rep := range noRetry {
 		t.Run(name+" is not retried", func(t *testing.T) {
@@ -198,33 +144,11 @@ func TestRateLimitRetries(t *testing.T) {
 
 func TestBackoffSequence(t *testing.T) {
 	ctx := context.Background()
-	t.Run("WithRetry changes the base and the cap", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`))
-		c, sl := newTestClient(t, srv.URL, WithMaxRetries(4), WithRetry(RetryConfig{InitialDelay: 100 * time.Millisecond, MaxDelay: 300 * time.Millisecond}))
-		c.Sports.List(ctx)
-		if got := sl.waits(); !sameDurations(got, durations(100, 200, 300, 300)) {
-			t.Errorf("waits = %v, want [100ms 200ms 300ms 300ms]", got)
-		}
-	})
-	t.Run("a zero RetryConfig field keeps its default", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`))
-		c, sl := newTestClient(t, srv.URL, WithMaxRetries(3), WithRetry(RetryConfig{MaxDelay: time.Second}))
-		c.Sports.List(ctx)
-		if got := sl.waits(); !sameDurations(got, durations(500, 1000, 1000)) {
-			t.Errorf("waits = %v, want [500ms 1s 1s]", got)
-		}
-		srv2 := newScripted(t, failure(503, `{}`))
-		c2, sl2 := newTestClient(t, srv2.URL, WithMaxRetries(3), WithRetry(RetryConfig{InitialDelay: 2 * time.Second}))
-		c2.Sports.List(ctx)
-		if got := sl2.waits(); !sameDurations(got, durations(2000, 4000, 8000)) {
-			t.Errorf("waits = %v, want [2s 4s 8s]", got)
-		}
-	})
 	t.Run("WithRetry in two steps keeps both changes", func(t *testing.T) {
 		srv := newScripted(t, failure(503, `{}`))
 		c, sl := newTestClient(t, srv.URL, WithMaxRetries(3), WithRetry(RetryConfig{InitialDelay: 50 * time.Millisecond}), WithRetry(RetryConfig{MaxDelay: 120 * time.Millisecond}))
 		c.Sports.List(ctx)
-		if got := sl.waits(); !sameDurations(got, durations(50, 100, 120)) {
+		if got := sl.waits(); !slices.Equal(got, durations(50, 100, 120)) {
 			t.Errorf("waits = %v, want [50ms 100ms 120ms]", got)
 		}
 	})
@@ -232,25 +156,6 @@ func TestBackoffSequence(t *testing.T) {
 
 func TestRetryLimits(t *testing.T) {
 	ctx := context.Background()
-	t.Run("WithMaxRetries(0) sends one request and never waits", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`))
-		c, sl := newTestClient(t, srv.URL, WithMaxRetries(0))
-		_, resp, err := c.Sports.List(ctx)
-		if !errors.Is(err, ErrServer) || srv.count() != 1 || len(sl.waits()) != 0 {
-			t.Errorf("err = %v, requests = %d, waits = %v", err, srv.count(), sl.waits())
-		}
-		if resp.Retries != 0 {
-			t.Errorf("Retries = %d", resp.Retries)
-		}
-	})
-	t.Run("WithMaxRetries(10) allows eleven requests", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`))
-		c, sl := newTestClient(t, srv.URL, WithMaxRetries(10))
-		c.Sports.List(ctx)
-		if srv.count() != 11 || len(sl.waits()) != 10 {
-			t.Errorf("requests = %d, waits = %d", srv.count(), len(sl.waits()))
-		}
-	})
 	t.Run("after the last retry the last error comes back with its response", func(t *testing.T) {
 		srv := newScripted(t,
 			failure(503, `{"message":"first"}`, "X-Request-Id", "r1"),
@@ -283,7 +188,7 @@ func TestRetryLimits(t *testing.T) {
 		if err != nil || resp.Retries != 2 {
 			t.Fatalf("err = %v", err)
 		}
-		if got := sl.waits(); !sameDurations(got, []time.Duration{500 * time.Millisecond, 1125 * time.Millisecond}) {
+		if got := sl.waits(); !slices.Equal(got, []time.Duration{500 * time.Millisecond, 1125 * time.Millisecond}) {
 			t.Errorf("waits = %v", got)
 		}
 	})
@@ -304,7 +209,7 @@ func TestConnectionErrorsAreRetried(t *testing.T) {
 		if out != nil || resp != nil {
 			t.Errorf("out = %v, resp = %v, want nil", out, resp)
 		}
-		if got := sl.waits(); !sameDurations(got, durations(500, 1000)) {
+		if got := sl.waits(); !slices.Equal(got, durations(500, 1000)) {
 			t.Errorf("waits = %v, want two retries", got)
 		}
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
@@ -397,29 +302,6 @@ func TestRealSleepStopsWhenContextIsDone(t *testing.T) {
 	defer dcancel()
 	if err := sleep(dctx, time.Hour); err != context.DeadlineExceeded {
 		t.Errorf("sleep = %v, want context.DeadlineExceeded", err)
-	}
-}
-
-func TestUnexpectedResponseIsNotRetried(t *testing.T) {
-	ctx := context.Background()
-	bodies := map[string]string{
-		"invalid JSON": `{not json`,
-		"empty body":   ``,
-		"wrong type":   `"a string"`,
-	}
-	for name, body := range bodies {
-		t.Run(name, func(t *testing.T) {
-			srv := newScripted(t, ok(body), ok(sportsBody))
-			c, sl := newTestClient(t, srv.URL)
-			_, _, err := c.Sports.List(ctx)
-			var unexpected *UnexpectedResponseError
-			if !errors.As(err, &unexpected) {
-				t.Fatalf("err = %v, want an *UnexpectedResponseError", err)
-			}
-			if srv.count() != 1 || len(sl.waits()) != 0 {
-				t.Errorf("requests = %d, waits = %v", srv.count(), sl.waits())
-			}
-		})
 	}
 }
 

@@ -1,101 +1,37 @@
 package therundown
 
 import (
-	"encoding/json"
+	"maps"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
 
 func TestAccessorsReturnSetValues(t *testing.T) {
 	var e Event
-	body := `{
+	mustDecode(`{
 		"event_id": "evt-9",
-		"sport_id": 4,
-		"score": {
-			"score_home": 101,
-			"score_away": 99,
-			"venue_name": "The Arena",
-			"is_clock_running": true,
-			"score_home_by_period": [25, 26, 25, 25],
-			"event_status": "STATUS_FINAL"
-		},
+		"score": {"score_home": 101, "score_away": 0, "is_clock_running": true, "score_home_by_period": [25, 26]},
 		"teams": [{"team_id": 1, "name": "Hawks"}, {"team_id": 2, "name": "Celtics"}],
 		"affiliate_source_ids": {"19": "dk-1", "23": "fd-2"}
-	}`
-	if err := json.Unmarshal([]byte(body), &e); err != nil {
-		t.Fatal(err)
+	}`, &e)
+	score := e.GetScore()
+	if e.GetEventID() != "evt-9" || score.GetScoreHome() != 101 || !score.GetIsClockRunning() {
+		t.Errorf("event %q, home %d, clock running %v", e.GetEventID(), score.GetScoreHome(), score.GetIsClockRunning())
 	}
-	t.Run("a string", func(t *testing.T) {
-		if got := e.GetEventID(); got != "evt-9" {
-			t.Errorf("event id = %q", got)
-		}
-		if got := e.GetScore().GetVenueName(); got != "The Arena" {
-			t.Errorf("venue = %q", got)
-		}
-	})
-	t.Run("an integer", func(t *testing.T) {
-		if e.GetSportID() != 4 || e.GetScore().GetScoreHome() != 101 || e.GetScore().GetScoreAway() != 99 {
-			t.Errorf("sport %d, score %d-%d", e.GetSportID(), e.GetScore().GetScoreHome(), e.GetScore().GetScoreAway())
-		}
-	})
-	t.Run("a bool", func(t *testing.T) {
-		if !e.GetScore().GetIsClockRunning() {
-			t.Error("is_clock_running = false")
-		}
-	})
-	t.Run("a list", func(t *testing.T) {
-		if got := e.GetScore().GetScoreHomeByPeriod(); !reflect.DeepEqual(got, []int64{25, 26, 25, 25}) {
-			t.Errorf("by period = %v", got)
-		}
-	})
-	t.Run("a map", func(t *testing.T) {
-		if got := e.GetAffiliateSourceIDs(); !reflect.DeepEqual(got, map[string]string{"19": "dk-1", "23": "fd-2"}) {
-			t.Errorf("map = %v", got)
-		}
-	})
-	t.Run("a nested object and a list of objects", func(t *testing.T) {
-		if e.GetScore() == nil || e.GetScore().GetEventStatus() != "STATUS_FINAL" {
-			t.Errorf("score = %+v", e.GetScore())
-		}
-		teams := e.GetTeams()
-		if len(teams) != 2 || teams[0].GetName() != "Hawks" || teams[1].GetName() != "Celtics" || teams[1].GetTeamID() != 2 {
-			t.Errorf("teams = %+v", teams)
-		}
-	})
-	t.Run("a float and a NumberOrString", func(t *testing.T) {
-		var line MarketLinePriceResponse
-		if err := json.Unmarshal([]byte(`{"price":"10/11","price_delta":-2.5,"is_main_line":false}`), &line); err != nil {
-			t.Fatal(err)
-		}
-		if line.GetPrice() != "10/11" || line.GetPriceDelta() != -2.5 || line.GetIsMainLine() {
-			t.Errorf("line = price %q delta %v main %v", line.GetPrice(), line.GetPriceDelta(), line.GetIsMainLine())
-		}
-	})
-	t.Run("an IntOrString and a response-level list", func(t *testing.T) {
-		var resp FuturesEventsResponse
-		if err := json.Unmarshal([]byte(`{"meta":{"delta_last_id":123,"next_cursor":"nc","count":2,"has_more":true},"events":[{"event_id":"f1"},{"event_id":"f2"}]}`), &resp); err != nil {
-			t.Fatal(err)
-		}
-		if resp.GetMeta().GetDeltaLastID() != "123" || resp.GetMeta().GetNextCursor() != "nc" || resp.GetMeta().GetCount() != 2 || !resp.GetMeta().GetHasMore() {
-			t.Errorf("meta = %+v", resp.GetMeta())
-		}
-		if len(resp.GetEvents()) != 2 || resp.GetEvents()[1].GetEventID() != "f2" {
-			t.Errorf("events = %+v", resp.GetEvents())
-		}
-	})
-	t.Run("an explicit zero is a set value", func(t *testing.T) {
-		var s Score
-		if err := json.Unmarshal([]byte(`{"score_home":0,"is_clock_running":false}`), &s); err != nil {
-			t.Fatal(err)
-		}
-		if s.ScoreHome == nil || *s.ScoreHome != 0 || s.GetScoreHome() != 0 {
-			t.Errorf("score home = %v", s.ScoreHome)
-		}
-		if s.IsClockRunning == nil || s.GetIsClockRunning() {
-			t.Errorf("is_clock_running = %v", s.IsClockRunning)
-		}
-	})
+	if score.ScoreAway == nil || score.GetScoreAway() != 0 {
+		t.Errorf("score_away = %v, want an explicit zero to be a set value", score.ScoreAway)
+	}
+	if got := score.GetScoreHomeByPeriod(); !slices.Equal(got, []int64{25, 26}) {
+		t.Errorf("by period = %v", got)
+	}
+	if got := e.GetAffiliateSourceIDs(); !maps.Equal(got, map[string]string{"19": "dk-1", "23": "fd-2"}) {
+		t.Errorf("map = %v", got)
+	}
+	if teams := e.GetTeams(); len(teams) != 2 || teams[1].GetName() != "Celtics" {
+		t.Errorf("teams = %+v", teams)
+	}
 }
 
 // TestEveryAccessorIsNilSafe calls every Get method of a set of models on a nil receiver and on

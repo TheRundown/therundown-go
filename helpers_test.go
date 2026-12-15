@@ -169,15 +169,6 @@ func (r recordedRequest) values(name string) []string {
 	return out
 }
 
-// names returns the decoded parameter names in order.
-func (r recordedRequest) names() []string {
-	var out []string
-	for _, p := range r.Query {
-		out = append(out, p[0])
-	}
-	return out
-}
-
 // A sleeper stands in for the transport's sleep, so no test waits on a real retry delay. It
 // records every wait.
 type sleeper struct {
@@ -272,9 +263,6 @@ func countingClient() (*http.Client, *countingTransport) {
 // errOf keeps only the error of a generated service call, so a call can sit in a table:
 // errOf(c.Events.Get(ctx, "", nil)).
 func errOf[T any](_ T, _ *Response, err error) error { return err }
-
-// respOf keeps only the Response of a generated service call.
-func respOf[T any](_ T, resp *Response, _ error) *Response { return resp }
 
 // containsAny returns the first text that holds the needle.
 func containsAny(needle string, texts ...string) (string, bool) {
