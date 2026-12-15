@@ -1,6 +1,7 @@
 package therundown
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"iter"
@@ -195,9 +196,7 @@ type subscribeResult struct {
 //
 // A MultiplexedStream is safe for use by several goroutines.
 type MultiplexedStream struct {
-	stream           *Stream
-	subscribeTimeout time.Duration
-	onGap            func(StreamGap)
+	stream *Stream
 
 	mu            sync.Mutex
 	subscriptions map[string]*registration
@@ -245,13 +244,7 @@ func (s *StreamService) Multiplexed(ctx context.Context, opts ...StreamOption) (
 	if err != nil {
 		return nil, err
 	}
-	m := &MultiplexedStream{
-		stream:           stream,
-		subscribeTimeout: stream.opt.subscribeTimeout,
-		onGap:            stream.opt.onGap,
-		subscriptions:    map[string]*registration{},
-		nextID:           1,
-	}
+	m := &MultiplexedStream{stream: stream, subscriptions: map[string]*registration{}, nextID: 1}
 	stream.hooks = streamHooks{connected: m.onConnected, frame: m.onFrame, ended: m.onEnded}
 	if err := stream.start(ctx); err != nil {
 		return nil, err
@@ -358,22 +351,22 @@ func (m *MultiplexedStream) subscribe(ctx context.Context, id string, named bool
 	}
 	m.mu.Unlock()
 
-	timer := time.NewTimer(m.subscribeTimeout)
+	timeout := m.stream.opt.subscribeTimeout
+	timer := time.NewTimer(timeout)
 	defer timer.Stop()
+	var failure error
 	select {
 	case result := <-answer:
 		return result.subscription, result.err
 	case <-ctx.Done():
-		if result, answered := m.abandon(registered, answer); answered {
-			return result.subscription, result.err
-		}
-		return nil, ctx.Err()
+		failure = ctx.Err()
 	case <-timer.C:
-		if result, answered := m.abandon(registered, answer); answered {
-			return result.subscription, result.err
-		}
-		return nil, &StreamActionError{ID: id, Message: fmt.Sprintf("the server did not answer the subscribe within %s", m.subscribeTimeout)}
+		failure = &StreamActionError{ID: id, Message: fmt.Sprintf("the server did not answer the subscribe within %s", timeout)}
 	}
+	if result, answered := m.abandon(registered, answer); answered {
+		return result.subscription, result.err
+	}
+	return nil, failure
 }
 
 // abandon drops a subscription whose answer did not come in time. If the answer came after
@@ -481,18 +474,16 @@ func (m *MultiplexedStream) sendSubscribeLocked(conn *websocket.Conn, generation
 	params := registered.params
 	if afterReconnect && registered.channel == ChannelPlays {
 		// Replay without loss needs a position for every subscribed event.
-		events := params.EventIDs
-		complete := len(events) > 0 && len(events) <= maxResumeEvents
-		for _, event := range events {
-			if _, known := registered.playCursors[event]; !known {
-				complete = false
+		plays := make(map[string]int64, len(params.EventIDs))
+		for _, event := range params.EventIDs {
+			sequence, known := registered.playCursors[event]
+			if !known {
+				plays = nil
+				break
 			}
+			plays[event] = sequence
 		}
-		if complete {
-			plays := make(map[string]int64, len(events))
-			for _, event := range events {
-				plays[event] = registered.playCursors[event]
-			}
+		if len(plays) > 0 && len(params.EventIDs) <= maxResumeEvents {
 			params.Snapshot = false
 			params.BeforeSequence = nil
 			params.AfterSequence = nil
@@ -575,20 +566,14 @@ func (m *MultiplexedStream) onFrame(head *frameHead, message StreamMessage) {
 		// The server refused a subscription that was waiting for its answer.
 		if registered != nil && registered.answer != nil {
 			m.removeLocked(registered.id)
-			text := head.Message
-			if text == "" {
-				text = "the subscription was refused"
-			}
+			text := cmp.Or(head.Message, "the subscription was refused")
 			m.answerLocked(registered, nil, &StreamActionError{ID: registered.id, Code: head.Code, Message: text})
 		}
 	case "unsubscribed":
 		// The server removed it, for example after a failed first snapshot.
 		if registered != nil {
 			m.removeLocked(registered.id)
-			text := head.Message
-			if text == "" {
-				text = "the server removed the subscription"
-			}
+			text := cmp.Or(head.Message, "the server removed the subscription")
 			m.answerLocked(registered, nil, &StreamActionError{ID: registered.id, Message: text})
 		}
 	case "resume_complete":
@@ -601,7 +586,7 @@ func (m *MultiplexedStream) onFrame(head *frameHead, message StreamMessage) {
 		}
 	}
 	m.mu.Unlock()
-	if gap != nil && m.onGap != nil {
-		m.onGap(*gap)
+	if onGap := m.stream.opt.onGap; gap != nil && onGap != nil {
+		onGap(*gap)
 	}
 }
