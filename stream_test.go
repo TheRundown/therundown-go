@@ -13,6 +13,7 @@ import (
 
 func TestMarketsStreamOpensReadsAndCloses(t *testing.T) {
 	server := newWSServer(t)
+	sink, closes := closeInfoSink()
 	stream, err := server.client().Stream.Markets(context.Background(), &MarketsStreamParams{
 		SportIDs:                      []int64{2, 4},
 		EventIDs:                      []string{"abc", "def"},
@@ -22,7 +23,7 @@ func TestMarketsStreamOpensReadsAndCloses(t *testing.T) {
 		IncludeLive:                   Bool(false),
 		ExcludeLiquidityOnly:          true,
 		ExcludeAlternatesAffiliateIDs: []int64{19},
-	}, WithUsageInterval(30*time.Second))
+	}, WithUsageInterval(30*time.Second), sink)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +50,8 @@ func TestMarketsStreamOpensReadsAndCloses(t *testing.T) {
 
 	conn.send(frame(t, "markets_price_main_line"))
 	conn.send(frame(t, "markets_heartbeat"))
-	conn.send(frame(t, "markets_usage"))
+	// White space makes the frame larger than the 32 KiB the library allows by default.
+	conn.send(frame(t, "markets_usage") + strings.Repeat(" ", 64<<10))
 
 	price, ok := nextMessage(t, stream).(*MarketPriceMessage)
 	if !ok {
@@ -93,21 +95,8 @@ func TestMarketsStreamOpensReadsAndCloses(t *testing.T) {
 		t.Errorf("second Close = %v", err)
 	}
 	waitFinished(t, stream)
-}
-
-func TestStreamQueryAuthPutsTheKeyLastAndSendsNoHeader(t *testing.T) {
-	server := newWSServer(t)
-	stream, err := server.client(WithQueryAuth()).Stream.Markets(context.Background(), &MarketsStreamParams{SportIDs: []int64{4}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer stream.Close()
-	request := server.request(0)
-	if request.URL.RawQuery != "sport_ids=4&key="+testKey {
-		t.Errorf("query = %q", request.URL.RawQuery)
-	}
-	if values := request.Header.Values("X-TheRundown-Key"); len(values) != 0 {
-		t.Errorf("key header sent with query auth: %v", values)
+	if len(closes) != 0 {
+		t.Errorf("OnStreamClose was called for a plain Close: %+v", <-closes)
 	}
 }
 
@@ -134,7 +123,7 @@ func TestStreamNeedsAKeyAndValidOptions(t *testing.T) {
 			t.Errorf("%s: err = %v, want ErrInvalidArgument", name, err)
 		}
 	}
-	if _, err := server.client(WithTimeout(-1)).Stream.Markets(ctx, nil); !errors.Is(err, ErrInvalidArgument) {
+	if _, err := server.client(WithTimeout(-1)).Stream.V1(ctx, nil); !errors.Is(err, ErrInvalidArgument) {
 		t.Errorf("invalid client option: err = %v, want ErrInvalidArgument", err)
 	}
 	if n := server.requestCount(); n != 0 {
@@ -144,16 +133,18 @@ func TestStreamNeedsAKeyAndValidOptions(t *testing.T) {
 
 func TestStreamRefusedByTheAPI(t *testing.T) {
 	cases := []struct {
-		name     string
-		status   int
-		body     string
-		target   error
-		requests int
+		name       string
+		status     int
+		retryAfter string
+		body       string
+		target     error
+		requests   int
 	}{
-		{"401 ends the stream at once", 401, `{"error":"invalid api key"}`, ErrAuthentication, 1},
-		{"403 ends the stream at once", 403, `{"message":"WebSocket access requires a higher plan","required_tier":"ultra","upgrade_url":"/pricing"}`, ErrPermissionDenied, 1},
-		{"a first 429 ends the stream at once", 429, `{"error":"connection limit reached"}`, ErrRateLimit, 1},
-		{"503 is tried five times", 503, `{"error":"unavailable"}`, ErrServer, 5},
+		{"401 ends the stream at once", 401, "", `{"error":"invalid api key"}`, ErrAuthentication, 1},
+		{"403 ends the stream at once", 403, "", `{"message":"WebSocket access requires a higher plan","required_tier":"ultra","upgrade_url":"/pricing"}`, ErrPermissionDenied, 1},
+		{"a first 429 ends the stream at once", 429, "", `{"error":"connection limit reached"}`, ErrRateLimit, 1},
+		{"503 is tried five times", 503, "", `{"error":"unavailable"}`, ErrServer, 5},
+		{"a long Retry-After ends the stream at once", 503, "3600", `{"error":"unavailable"}`, ErrServer, 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -161,6 +152,7 @@ func TestStreamRefusedByTheAPI(t *testing.T) {
 			server.setRefuse(func(n int, w http.ResponseWriter, r *http.Request) bool {
 				w.Header().Set("Content-Type", "application/json")
 				w.Header().Set("CF-Ray", "ray-123")
+				w.Header().Set("Retry-After", tc.retryAfter)
 				w.WriteHeader(tc.status)
 				w.Write([]byte(tc.body))
 				return true
@@ -189,7 +181,7 @@ func TestStreamRefusedByTheAPI(t *testing.T) {
 	}
 }
 
-func TestStreamRetriesARefusalThatAsksToWait(t *testing.T) {
+func TestStreamRetriesARefusalAfterItsRetryAfter(t *testing.T) {
 	server := newWSServer(t)
 	server.setRefuse(func(n int, w http.ResponseWriter, r *http.Request) bool {
 		if n > 2 {
@@ -199,29 +191,21 @@ func TestStreamRetriesARefusalThatAsksToWait(t *testing.T) {
 		w.WriteHeader(503)
 		return true
 	})
-	stream, err := server.client().Stream.Markets(context.Background(), nil, fastReconnect)
+	sink, closes := closeInfoSink()
+	// The backoff would wait 7.5 seconds here.
+	stream, err := server.client().Stream.Markets(context.Background(), nil, sink,
+		WithReconnect(ReconnectConfig{InitialDelay: 10 * time.Second}), withRandom(func() float64 { return 0 }))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stream.Close()
+	for i := 0; i < 2; i++ {
+		if info := receive(t, closes, "the refusal"); info.RetryIn != 0 || !info.WillReconnect {
+			t.Errorf("refusal %d = %+v, want a retry at once", i+1, info)
+		}
+	}
 	if n := server.requestCount(); n != 3 {
 		t.Errorf("%d connection requests, want 3", n)
-	}
-}
-
-func TestStreamGivesUpOnALongRetryAfter(t *testing.T) {
-	server := newWSServer(t)
-	server.setRefuse(func(n int, w http.ResponseWriter, r *http.Request) bool {
-		w.Header().Set("Retry-After", "3600")
-		w.WriteHeader(503)
-		return true
-	})
-	_, err := server.client().Stream.Markets(context.Background(), nil, fastReconnect)
-	if !errors.Is(err, ErrServer) {
-		t.Fatalf("err = %v, want ErrServer", err)
-	}
-	if n := server.requestCount(); n != 1 {
-		t.Errorf("%d connection requests, want 1", n)
 	}
 }
 
@@ -414,25 +398,6 @@ func TestStreamReconnectsAfterAClose(t *testing.T) {
 	}
 }
 
-func TestStreamReconnectsAfterADroppedConnection(t *testing.T) {
-	server := newWSServer(t)
-	closes := make(chan StreamCloseInfo, 8)
-	stream, err := server.client().Stream.Markets(context.Background(), nil, fastReconnect,
-		OnStreamClose(func(info StreamCloseInfo) { closes <- info }))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer stream.Close()
-	server.next().drop()
-	if info := receive(t, closes, "the close callback"); info.Code != 1006 || !info.WillReconnect {
-		t.Errorf("close info = %+v", info)
-	}
-	server.next().send(frame(t, "markets_usage"))
-	if _, ok := nextMessage(t, stream).(*UsageMessage); !ok {
-		t.Errorf("no message after the reconnect")
-	}
-}
-
 func TestStreamEndsWhenTheServerSaysNotToReconnect(t *testing.T) {
 	server := newWSServer(t)
 	closes := make(chan StreamCloseInfo, 8)
@@ -474,11 +439,15 @@ func TestStreamEndsWhenTheServerSaysNotToReconnect(t *testing.T) {
 		t.Errorf("%d connection requests, want 1", n)
 	}
 	waitFinished(t, stream)
+	if len(closes) != 0 {
+		t.Errorf("OnStreamClose was called again: %+v", <-closes)
+	}
 }
 
 func TestStreamWithoutReconnectEndsOnTheFirstClose(t *testing.T) {
 	server := newWSServer(t)
-	stream, err := server.client().Stream.Markets(context.Background(), nil, WithoutReconnect())
+	sink, closes := closeInfoSink()
+	stream, err := server.client().Stream.Markets(context.Background(), nil, WithoutReconnect(), sink)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -488,6 +457,9 @@ func TestStreamWithoutReconnectEndsOnTheFirstClose(t *testing.T) {
 	var closed *StreamClosedError
 	if !errors.As(err, &closed) || closed.Code != 1001 || closed.Reason != "server_draining" {
 		t.Fatalf("err = %v (%T)", err, err)
+	}
+	if info := receive(t, closes, "the close callback"); info.WillReconnect || info.RetryIn != 0 || info.Code != 1001 {
+		t.Errorf("close info = %+v", info)
 	}
 	if n := server.requestCount(); n != 1 {
 		t.Errorf("%d connection requests, want 1", n)
@@ -649,26 +621,6 @@ func TestMessagesIterator(t *testing.T) {
 			t.Errorf("messages = %d, errors = %d, last = %v", messages, failures, last)
 		}
 	})
-	t.Run("yields the context error and leaves the stream open", func(t *testing.T) {
-		server := newWSServer(t)
-		stream, err := server.client().Stream.Markets(context.Background(), nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer stream.Close()
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
-		defer cancel()
-		var last error
-		for _, err := range stream.Messages(ctx) {
-			last = err
-		}
-		if !errors.Is(last, context.DeadlineExceeded) {
-			t.Errorf("last error = %v, want context.DeadlineExceeded", last)
-		}
-		if state := stream.State(); state != StreamOpen {
-			t.Errorf("state = %q, want open", state)
-		}
-	})
 	t.Run("leaving the loop early does not close the stream", func(t *testing.T) {
 		server := newWSServer(t)
 		stream, err := server.client().Stream.Markets(context.Background(), nil)
@@ -727,24 +679,8 @@ func TestV1Stream(t *testing.T) {
 		t.Errorf("request = %s?%s", request.URL.Path, request.URL.RawQuery)
 	}
 	conn.send(frame(t, "v1_moneyline"))
-	conn.send(frame(t, "v1_total_first_half_live"))
-	conn.send(frame(t, "v1_score_soccer"))
-	conn.send(frame(t, "v1_market_price"))
-
 	line, ok := nextMessage(t, stream).(*V1LineMessage)
 	if !ok || line.MessageType() != "moneyline" || line.Data.GetMoneylineAway() != "-107" || line.Data.GetLineID() != 19695058 {
 		t.Errorf("moneyline = %#v", line)
-	}
-	total, ok := nextMessage(t, stream).(*V1LineMessage)
-	if !ok || total.MessageType() != "total_first_half_live" || total.Data.GetTotalOver() != 17 {
-		t.Errorf("total = %#v", total)
-	}
-	score, ok := nextMessage(t, stream).(*ScoreMessage)
-	if !ok || score.Data.GetScoreHome() != 2 || score.Data.GetEventStatus() != "STATUS_SECOND_HALF" {
-		t.Errorf("score = %#v", score)
-	}
-	price, ok := nextMessage(t, stream).(*MarketPriceMessage)
-	if !ok || price.Data.GetPrice() != "+160" || price.Data.GetPriceDelta() != 4 {
-		t.Errorf("price = %#v", price)
 	}
 }

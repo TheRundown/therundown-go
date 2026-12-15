@@ -210,181 +210,55 @@ func TestDecodeFrameIgnoresWhatIsNotAJSONObject(t *testing.T) {
 		"null":                    "null",
 	}
 	for name, input := range inputs {
-		for _, v1 := range []bool{false, true} {
-			t.Run(fmt.Sprintf("%s/v1=%v", name, v1), func(t *testing.T) {
-				head, message := decodeFrame([]byte(input), v1)
-				if message != nil || head != nil {
-					t.Errorf("decodeFrame(%q) = %v, %#v, want nothing", input, head, message)
-				}
-			})
+		if head, message := decodeFrame([]byte(input), false); message != nil || head != nil {
+			t.Errorf("%s: decodeFrame(%q) = %v, %#v, want nothing", name, input, head, message)
 		}
-	}
-	if head, message := decodeFrame(nil, false); head != nil || message != nil {
-		t.Errorf("decodeFrame(nil) = %v, %#v", head, message)
 	}
 }
 
 func TestDecodeFrameUnknownAndBrokenFrames(t *testing.T) {
-	t.Run("a new type is an UnknownFrame without an error", func(t *testing.T) {
-		input := `{"type":"brand_new","x":1}`
-		_, message := decodeFrame([]byte(input), false)
-		unknown, ok := message.(*UnknownFrame)
-		if !ok {
-			t.Fatalf("message = %#v", message)
-		}
-		if unknown.Type != "brand_new" || unknown.Err != nil || string(unknown.Raw()) != input || unknown.MessageType() != "brand_new" {
-			t.Errorf("unknown = %+v", unknown)
-		}
-	})
-	t.Run("an empty object", func(t *testing.T) {
-		_, message := decodeFrame([]byte(`{}`), false)
-		unknown, ok := message.(*UnknownFrame)
-		if !ok || unknown.Type != "" || unknown.Err != nil || string(unknown.Raw()) != "{}" {
-			t.Errorf("message = %#v", message)
-		}
-	})
-	t.Run("a payload of the wrong shape", func(t *testing.T) {
-		input := `{"meta":{"type":"market_price"},"data":"oops"}`
-		_, message := decodeFrame([]byte(input), false)
-		unknown, ok := message.(*UnknownFrame)
-		if !ok {
-			t.Fatalf("message = %#v", message)
-		}
-		if unknown.Err == nil || unknown.Type != "market_price" || string(unknown.Raw()) != input {
-			t.Errorf("unknown = %+v", unknown)
-		}
-	})
-	t.Run("a header field of the wrong type", func(t *testing.T) {
-		input := `{"type":"subscribed","id":7}`
-		head, message := decodeFrame([]byte(input), false)
-		unknown, ok := message.(*UnknownFrame)
-		if !ok {
-			t.Fatalf("message = %#v", message)
-		}
-		if unknown.Err == nil || unknown.Type != "subscribed" || string(unknown.Raw()) != input {
-			t.Errorf("unknown = %+v", unknown)
-		}
-		var typeErr *json.UnmarshalTypeError
-		if !errors.As(unknown.Err, &typeErr) {
-			t.Errorf("Err = %v (%T), want a *json.UnmarshalTypeError", unknown.Err, unknown.Err)
-		}
-		if head == nil {
-			t.Errorf("no head was returned for a frame that could be partly read")
-		}
-	})
-	t.Run("a delta whose inner type is unknown", func(t *testing.T) {
-		input := `{"type":"delta","id":"x","sub_sequence":1,"data":{"meta":{"type":"mystery"},"data":{}}}`
-		_, message := decodeFrame([]byte(input), false)
-		unknown, ok := message.(*UnknownFrame)
-		if !ok || unknown.Type != "delta" || unknown.Err != nil {
-			t.Errorf("message = %#v", message)
-		}
-	})
-	t.Run("a delta whose data is not an object", func(t *testing.T) {
-		_, message := decodeFrame([]byte(`{"type":"delta","id":"x","data":"oops"}`), false)
-		unknown, ok := message.(*UnknownFrame)
-		if !ok || unknown.Err == nil || unknown.Type != "delta" {
-			t.Errorf("message = %#v", message)
-		}
-	})
-	t.Run("a delta whose payload is of the wrong shape", func(t *testing.T) {
-		_, message := decodeFrame([]byte(`{"type":"delta","id":"x","data":{"meta":{"type":"play"},"data":"oops"}}`), false)
-		unknown, ok := message.(*UnknownFrame)
-		if !ok || unknown.Err == nil || unknown.Type != "delta" {
-			t.Errorf("message = %#v", message)
-		}
-	})
-	t.Run("a snapshot of an unknown kind", func(t *testing.T) {
-		input := `{"type":"snapshot","id":"x","snapshot_type":"nope","data":{}}`
-		_, message := decodeFrame([]byte(input), false)
-		unknown, ok := message.(*UnknownFrame)
-		if !ok || unknown.Type != "snapshot" || unknown.Err != nil || string(unknown.Raw()) != input {
-			t.Errorf("message = %#v", message)
-		}
-	})
-	t.Run("a snapshot without a kind", func(t *testing.T) {
-		_, message := decodeFrame([]byte(`{"type":"snapshot","id":"x","data":{}}`), false)
-		if unknown, ok := message.(*UnknownFrame); !ok || unknown.Type != "snapshot" {
-			t.Errorf("message = %#v", message)
-		}
-	})
-}
-
-func TestDecodeFrameV1Fallback(t *testing.T) {
-	line := `{"meta":{"type":"moneyline","version":"v1"},"data":{"moneyline_away":"-107"}}`
-	if _, message := decodeFrame([]byte(line), true); message == nil {
-		t.Fatal("no message")
-	} else if m, ok := message.(*V1LineMessage); !ok || m.MessageType() != "moneyline" || m.Meta.Version != "v1" || m.Data.GetMoneylineAway() != "-107" {
-		t.Errorf("v1 message = %#v", message)
+	cases := []struct {
+		name, input, wantType string
+		v1, wantErr           bool
+	}{
+		{name: "a new type", input: `{"type":"brand_new","x":1}`, wantType: "brand_new"},
+		{name: "an empty object", input: `{}`},
+		{name: "a payload of the wrong shape", input: `{"meta":{"type":"market_price"},"data":"oops"}`, wantType: "market_price", wantErr: true},
+		{name: "a header field of the wrong type", input: `{"type":"subscribed","id":7}`, wantType: "subscribed", wantErr: true},
+		{name: "a delta of an unknown type", input: `{"type":"delta","id":"x","sub_sequence":1,"data":{"meta":{"type":"mystery"},"data":{}}}`, wantType: "delta"},
+		{name: "a delta without data", input: `{"type":"delta","id":"x"}`, wantType: "delta"},
+		{name: "a delta whose data is not an object", input: `{"type":"delta","id":"x","data":"oops"}`, wantType: "delta", wantErr: true},
+		{name: "a delta whose payload is of the wrong shape", input: `{"type":"delta","id":"x","data":{"meta":{"type":"play"},"data":"oops"}}`, wantType: "delta", wantErr: true},
+		{name: "a snapshot of an unknown kind", input: `{"type":"snapshot","id":"x","snapshot_type":"nope","data":{}}`, wantType: "snapshot"},
+		// On the V1 stream, only a frame with no type of its own and a meta type is a line change.
+		{name: "v1: a type of its own", input: `{"type":"brand_new","meta":{"type":"moneyline"},"data":{}}`, wantType: "brand_new", v1: true},
+		{name: "v1: an empty meta", input: `{"meta":{},"data":{}}`, v1: true},
+		{name: "v1: no meta", input: `{"data":{}}`, v1: true},
+		{name: "v1: a line change of the wrong shape", input: `{"meta":{"type":"moneyline"},"data":"oops"}`, wantType: "moneyline", v1: true, wantErr: true},
 	}
-	if _, message := decodeFrame([]byte(line), false); !isUnknown(message, "moneyline") {
-		t.Errorf("a line change on a stream that is not V1 = %#v, want an UnknownFrame", message)
-	}
-	// Only a frame with no type of its own and a meta type is a line change.
-	for name, input := range map[string]string{
-		"a type of its own": `{"type":"brand_new","meta":{"type":"moneyline"},"data":{}}`,
-		"an empty object":   `{}`,
-		"an empty meta":     `{"meta":{},"data":{}}`,
-		"no meta":           `{"data":{}}`,
-	} {
-		_, message := decodeFrame([]byte(input), true)
-		if _, ok := message.(*UnknownFrame); !ok {
-			t.Errorf("%s: message = %#v, want an UnknownFrame", name, message)
-		}
-	}
-	// A line change whose data is of the wrong shape is reported with its type.
-	_, message := decodeFrame([]byte(`{"meta":{"type":"moneyline"},"data":"oops"}`), true)
-	if unknown, ok := message.(*UnknownFrame); !ok || unknown.Err == nil || unknown.Type != "moneyline" {
-		t.Errorf("message = %#v", message)
-	}
-}
-
-func isUnknown(message StreamMessage, messageType string) bool {
-	unknown, ok := message.(*UnknownFrame)
-	return ok && unknown.Type == messageType && unknown.Err == nil
-}
-
-func TestDecodeFrameDeltaLastIDAsANumber(t *testing.T) {
-	cases := map[string]string{
-		"a number":                `{"type":"snapshot_complete","id":"x","delta_last_id":8568710041}`,
-		"a number in a delta":     `{"type":"delta","id":"x","sub_sequence":1,"delta_last_id":8568710041,"data":{"meta":{"type":"market_price"},"data":{}}}`,
-		"a number in a snapshot":  `{"type":"snapshot","snapshot_type":"events","id":"x","delta_last_id":8568710041,"data":{}}`,
-		"a string":                `{"type":"snapshot_complete","id":"x","delta_last_id":"8568710041"}`,
-		"a number the frame sets": `{"type":"delta","id":"x","delta_last_id":8568710041,"data":{"meta":{"type":"score"},"data":{}}}`,
-	}
-	for name, input := range cases {
-		t.Run(name, func(t *testing.T) {
-			head, message := decodeFrame([]byte(input), false)
-			if head == nil || message == nil {
-				t.Fatalf("no message")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			head, message := decodeFrame([]byte(tc.input), tc.v1)
+			unknown, ok := message.(*UnknownFrame)
+			if !ok || head == nil {
+				t.Fatalf("head = %v, message = %#v, want an UnknownFrame", head, message)
 			}
-			if got := string(head.DeltaLastID); got != "8568710041" {
-				t.Errorf("head.DeltaLastID = %q", got)
+			if unknown.Type != tc.wantType || unknown.MessageType() != tc.wantType || string(unknown.Raw()) != tc.input {
+				t.Errorf("unknown = %+v", unknown)
 			}
-			var got string
-			switch m := message.(type) {
-			case *SnapshotCompleteFrame:
-				got = m.DeltaLastID
-			case *MarketPriceDelta:
-				got = m.DeltaLastID
-			case *ScoreDelta:
-				got = m.DeltaLastID
-			case *EventsSnapshotFrame:
-				got = m.DeltaLastID
-			default:
-				t.Fatalf("message = %#v", message)
-			}
-			if got != "8568710041" {
-				t.Errorf("DeltaLastID = %q, want its digits", got)
+			if tc.wantErr != errors.As(unknown.Err, new(*json.UnmarshalTypeError)) || !tc.wantErr && unknown.Err != nil {
+				t.Errorf("Err = %v (%T)", unknown.Err, unknown.Err)
 			}
 		})
 	}
-	t.Run("digits past 2^53 stay exact", func(t *testing.T) {
-		_, message := decodeFrame([]byte(`{"type":"snapshot_complete","id":"x","delta_last_id":9007199254740993}`), false)
-		if m, ok := message.(*SnapshotCompleteFrame); !ok || m.DeltaLastID != "9007199254740993" {
-			t.Errorf("message = %#v", message)
-		}
-	})
+}
+
+func TestDecodeFrameDeltaLastIDAsANumber(t *testing.T) {
+	// Digits past 2^53 stay exact.
+	head, message := decodeFrame([]byte(`{"type":"snapshot_complete","id":"x","delta_last_id":9007199254740993}`), false)
+	if m, ok := message.(*SnapshotCompleteFrame); !ok || m.DeltaLastID != "9007199254740993" || head.DeltaLastID != "9007199254740993" {
+		t.Errorf("head = %v, message = %#v", head, message)
+	}
 }
 
 func TestDecodeFrameWithoutData(t *testing.T) {

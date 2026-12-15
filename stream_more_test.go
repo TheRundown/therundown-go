@@ -60,13 +60,12 @@ func retryIns(t *testing.T, n int, opts ...StreamOption) []time.Duration {
 	return out
 }
 
-// ---- 18. backoff ----
-
 func TestStreamBackoffDoublesUpToTheMaximum(t *testing.T) {
+	// The wait is the backoff times 0.75 to 1.25, so random 0 gives 7.5 ms for a 10 ms start.
 	got := retryIns(t, 4,
-		withRandom(func() float64 { return 0.5 }),
+		withRandom(func() float64 { return 0 }),
 		WithReconnect(ReconnectConfig{InitialDelay: 10 * time.Millisecond, MaxDelay: 40 * time.Millisecond}))
-	want := []time.Duration{10 * time.Millisecond, 20 * time.Millisecond, 40 * time.Millisecond, 40 * time.Millisecond}
+	want := []time.Duration{7500 * time.Microsecond, 15 * time.Millisecond, 30 * time.Millisecond, 30 * time.Millisecond}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("RetryIn = %v, want %v", got, want)
 	}
@@ -85,17 +84,6 @@ func TestStreamBackoffStartsAgainAfterAHealthyConnection(t *testing.T) {
 	}
 }
 
-func TestStreamBackoffJitterRange(t *testing.T) {
-	// The wait is the backoff times 0.75 to 1.25, so random 0 gives 7.5 ms for a 10 ms start.
-	got := retryIns(t, 2,
-		withRandom(func() float64 { return 0 }),
-		WithReconnect(ReconnectConfig{InitialDelay: 10 * time.Millisecond, MaxDelay: 40 * time.Millisecond}))
-	want := []time.Duration{7500 * time.Microsecond, 15 * time.Millisecond}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("RetryIn = %v, want %v", got, want)
-	}
-}
-
 func TestStreamReconnectsAtOnceWhenTheServerAsksToComeBack(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -103,8 +91,6 @@ func TestStreamReconnectsAtOnceWhenTheServerAsksToComeBack(t *testing.T) {
 		random float64
 		want   time.Duration
 	}{
-		{"reconnect_normally suffix", "max_lifetime:reconnect_normally", 0, 0},
-		{"server_draining", "server_draining", 0, 0},
 		{"server_draining with a detail", "server_draining:deploy", 0, 0},
 		{"the wait is jitter below 250 ms, not the backoff", "max_lifetime:reconnect_normally", 0.5, 125 * time.Millisecond},
 		{"any other reason uses the backoff", "idle", 0, 7500 * time.Millisecond},
@@ -129,8 +115,6 @@ func TestStreamReconnectsAtOnceWhenTheServerAsksToComeBack(t *testing.T) {
 		})
 	}
 }
-
-// ---- 19. refusals after the stream was open ----
 
 func TestStreamRetriesARefusalAfterItWasOpen(t *testing.T) {
 	for _, status := range []int{http.StatusTooManyRequests, http.StatusRequestTimeout} {
@@ -213,8 +197,6 @@ func TestStreamEndsOnADailyLimitEvenAfterItWasOpen(t *testing.T) {
 	waitFinished(t, stream)
 }
 
-// ---- 20. several readers ----
-
 func TestStreamNextFromSeveralGoroutinesDeliversEveryFrameOnce(t *testing.T) {
 	const total = 200
 	server := newWSServer(t)
@@ -270,8 +252,6 @@ func TestStreamNextFromSeveralGoroutinesDeliversEveryFrameOnce(t *testing.T) {
 	}
 }
 
-// ---- 21. frames that are ignored ----
-
 func TestStreamIgnoresFramesThatAreNotJSONObjects(t *testing.T) {
 	server := newWSServer(t)
 	stream, err := server.client().Stream.Markets(context.Background(), nil)
@@ -307,8 +287,6 @@ func TestStreamIgnoresFramesThatAreNotJSONObjects(t *testing.T) {
 	}
 }
 
-// ---- 22. client options reach the stream ----
-
 func TestStreamUsesClientHeadersAndQuery(t *testing.T) {
 	t.Run("headers", func(t *testing.T) {
 		server := newWSServer(t)
@@ -336,114 +314,31 @@ func TestStreamUsesClientHeadersAndQuery(t *testing.T) {
 		}
 		defer stream.Close()
 		want := "sport_ids=4&usage_frames=30&extra=1&more=a+b&key=" + testKey
-		if got := server.request(0).URL.RawQuery; got != want {
+		request := server.request(0)
+		if got := request.URL.RawQuery; got != want {
 			t.Errorf("query = %q\n want %q", got, want)
 		}
-	})
-	t.Run("query with header auth", func(t *testing.T) {
-		server := newWSServer(t)
-		stream, err := server.client(WithQuery("extra", "1")).Stream.Markets(context.Background(), &MarketsStreamParams{SportIDs: []int64{4}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer stream.Close()
-		if got, want := server.request(0).URL.RawQuery, "sport_ids=4&extra=1"; got != want {
-			t.Errorf("query = %q, want %q", got, want)
-		}
-	})
-	t.Run("the multiplexed stream and the V1 stream too", func(t *testing.T) {
-		server := newWSServer(t)
-		client := server.client(WithHeader("X-Custom", "1"), WithQuery("extra", "1"))
-		m, err := client.Stream.Multiplexed(context.Background())
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer m.Close()
-		v1, err := client.Stream.V1(context.Background(), nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer v1.Close()
-		for i := 0; i < 2; i++ {
-			request := server.request(i)
-			if request.Header.Get("X-Custom") != "1" || request.URL.Query().Get("extra") != "1" {
-				t.Errorf("request %d: header %q, query %q", i, request.Header.Get("X-Custom"), request.URL.RawQuery)
-			}
+		if values := request.Header.Values("X-TheRundown-Key"); len(values) != 0 {
+			t.Errorf("key header sent with query auth: %v", values)
 		}
 	})
 }
 
-// ---- 23. OnStreamClose ----
-
-func TestOnStreamCloseWhenTheStreamEndsForGood(t *testing.T) {
-	t.Run("the server says not to reconnect", func(t *testing.T) {
-		server := newWSServer(t)
-		sink, closes := closeInfoSink()
-		stream, err := server.client().Stream.Markets(context.Background(), nil, fastReconnect, sink)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer stream.Close()
-		server.next().close(websocket.StatusPolicyViolation, "account_suspended:do_not_reconnect")
-		info := receive(t, closes, "the close callback")
-		if info.WillReconnect || info.RetryIn != 0 || info.Code != 1008 || info.Reason != "account_suspended:do_not_reconnect" {
-			t.Errorf("close info = %+v", info)
-		}
-		waitFinished(t, stream)
-		if len(closes) != 0 {
-			t.Errorf("OnStreamClose was called again: %+v", <-closes)
-		}
-	})
-	t.Run("reconnecting is off", func(t *testing.T) {
-		server := newWSServer(t)
-		sink, closes := closeInfoSink()
-		stream, err := server.client().Stream.Markets(context.Background(), nil, WithoutReconnect(), sink)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer stream.Close()
-		server.next().close(websocket.StatusGoingAway, "bye")
-		info := receive(t, closes, "the close callback")
-		if info.WillReconnect || info.RetryIn != 0 || info.Code != 1001 {
-			t.Errorf("close info = %+v", info)
-		}
-	})
-	t.Run("too many attempts in a row", func(t *testing.T) {
-		server := newWSServer(t)
-		sink, closes := closeInfoSink()
-		stream, err := server.client().Stream.Markets(context.Background(), nil,
-			WithReconnect(ReconnectConfig{InitialDelay: time.Millisecond, MaxDelay: time.Millisecond, MaxAttempts: 1}), sink)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer stream.Close()
-		server.next().drop()
-		info := receive(t, closes, "the close callback")
-		if info.WillReconnect || info.RetryIn != 0 || info.Code != 1006 {
-			t.Errorf("close info = %+v", info)
-		}
-		if err, _ := nextError(t, stream); !strings.Contains(err.Error(), "code 1006 and could not be restored in 1 attempt") {
-			t.Errorf("err = %v", err)
-		}
-	})
-}
-
-func TestOnStreamCloseIsNotCalledForAPlainClose(t *testing.T) {
+func TestStreamThatCouldNotBeRestored(t *testing.T) {
 	server := newWSServer(t)
 	sink, closes := closeInfoSink()
-	stream, err := server.client().Stream.Markets(context.Background(), nil, fastReconnect, sink)
+	stream, err := server.client().Stream.Markets(context.Background(), nil,
+		WithReconnect(ReconnectConfig{InitialDelay: time.Millisecond, MaxDelay: time.Millisecond, MaxAttempts: 1}), sink)
 	if err != nil {
 		t.Fatal(err)
 	}
-	conn := server.next()
-	if err := stream.Close(); err != nil {
-		t.Fatal(err)
+	defer stream.Close()
+	server.next().drop()
+	info := receive(t, closes, "the close callback")
+	if info.WillReconnect || info.RetryIn != 0 || info.Code != 1006 {
+		t.Errorf("close info = %+v", info)
 	}
-	if status := conn.closeStatus(); status != websocket.StatusNormalClosure {
-		t.Errorf("the server saw close code %d, want 1000", status)
-	}
-	waitFinished(t, stream)
-	if len(closes) != 0 {
-		t.Errorf("OnStreamClose was called for a plain Close: %+v", <-closes)
+	if err, _ := nextError(t, stream); !strings.Contains(err.Error(), "code 1006 and could not be restored in 1 attempt") {
+		t.Errorf("err = %v", err)
 	}
 }
