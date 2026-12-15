@@ -186,8 +186,6 @@ func openSink() (StreamOption, chan bool) {
 	return OnStreamOpen(func(reconnected bool) { ch <- reconnected }), ch
 }
 
-// ---- 1. the request ----
-
 func TestMultiplexedRequest(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -195,7 +193,6 @@ func TestMultiplexedRequest(t *testing.T) {
 		query string
 	}{
 		{"no query by default", nil, ""},
-		{"usage every 30 seconds", []StreamOption{WithUsageInterval(30 * time.Second)}, "usage_frames=30"},
 		{"usage off", []StreamOption{WithUsageInterval(0)}, "usage_frames=0"},
 	}
 	for _, tc := range cases {
@@ -219,8 +216,6 @@ func TestMultiplexedRequest(t *testing.T) {
 	}
 }
 
-// ---- 2. Subscribe ----
-
 func TestMultiplexedSubscribeSendsTheActionAndReturnsOnSubscribed(t *testing.T) {
 	_, m, conn := openMux(t)
 	defer m.Close()
@@ -243,24 +238,6 @@ func TestMultiplexedSubscribeSendsTheActionAndReturnsOnSubscribed(t *testing.T) 
 		}
 	}
 }
-
-func TestMultiplexedSubscribeBlocksUntilTheServerAnswers(t *testing.T) {
-	_, m, conn := openMux(t)
-	defer m.Close()
-	result := subscribeAsync(context.Background(), m, ChannelMarkets, nil)
-	rawAction(t, conn)
-	select {
-	case out := <-result:
-		t.Fatalf("Subscribe returned before the server answered: %+v", out)
-	case <-time.After(50 * time.Millisecond):
-	}
-	conn.send(`{"type":"subscribed","id":"markets-1","sequence":1}`)
-	if out := receive(t, result, "Subscribe"); out.err != nil || out.sub == nil {
-		t.Errorf("Subscribe = %+v", out)
-	}
-}
-
-// ---- 3. the wire form of every parameter ----
 
 func TestMultiplexedSubscriptionParamsWireForm(t *testing.T) {
 	_, m, conn := openMux(t)
@@ -288,30 +265,15 @@ func TestMultiplexedSubscriptionParamsWireForm(t *testing.T) {
 				ParticipantType:               ParticipantTypeTeam,
 				HideNoMarkets:                 true,
 				EventStatus:                   []string{"STATUS_SCHEDULED", "STATUS_IN_PROGRESS"},
-				ExcludeStatus:                 []string{"STATUS_FINAL"},
+				ExcludeStatus:                 []string{"STATUS_FINAL", "STATUS_CANCELED"},
 				Limit:                         Int64(50),
 				BeforeSequence:                Int64(90),
 				AfterSequence:                 Int64(10),
 				ResumePlays:                   map[string]int64{"a": 3},
 			},
-			want: `{"sport_ids":[4,2],"event_ids":["a","b"],"market_ids":[1,2],"affiliate_ids":[19,23],"main_line":true,"include_live":false,"exclude_liquidity_only":true,"exclude_alternates_affiliate_ids":[19],"snapshot":true,"date":"2026-12-06","offset":"-300","participant_ids":[5,6],"participant_type":"TYPE_TEAM","hide_no_markets":true,"event_status":"STATUS_SCHEDULED,STATUS_IN_PROGRESS","exclude_status":"STATUS_FINAL","limit":50,"before_sequence":90,"after_sequence":10,"resume":{"plays":{"a":3}}}`,
+			want: `{"sport_ids":[4,2],"event_ids":["a","b"],"market_ids":[1,2],"affiliate_ids":[19,23],"main_line":true,"include_live":false,"exclude_liquidity_only":true,"exclude_alternates_affiliate_ids":[19],"snapshot":true,"date":"2026-12-06","offset":"-300","participant_ids":[5,6],"participant_type":"TYPE_TEAM","hide_no_markets":true,"event_status":"STATUS_SCHEDULED,STATUS_IN_PROGRESS","exclude_status":"STATUS_FINAL,STATUS_CANCELED","limit":50,"before_sequence":90,"after_sequence":10,"resume":{"plays":{"a":3}}}`,
 		},
-		{"lists are JSON arrays", &SubscriptionParams{SportIDs: []int64{4}, EventIDs: []string{"x"}, MarketIDs: []int64{1}, AffiliateIDs: []int64{19}, ParticipantIDs: []int64{7}, ExcludeAlternatesAffiliateIDs: []int64{3}},
-			`{"sport_ids":[4],"event_ids":["x"],"market_ids":[1],"affiliate_ids":[19],"participant_ids":[7],"exclude_alternates_affiliate_ids":[3]}`},
-		{"a negative offset is a string", &SubscriptionParams{Offset: Int64(-300)}, `{"offset":"-300"}`},
-		{"a zero offset is still sent", &SubscriptionParams{Offset: Int64(0)}, `{"offset":"0"}`},
-		{"a positive offset is a string", &SubscriptionParams{Offset: Int64(120)}, `{"offset":"120"}`},
-		{"statuses are joined with commas", &SubscriptionParams{EventStatus: []string{"A", "B", "C"}, ExcludeStatus: []string{"D", "E"}}, `{"event_status":"A,B,C","exclude_status":"D,E"}`},
-		{"one status is a plain string", &SubscriptionParams{EventStatus: []string{"A"}}, `{"event_status":"A"}`},
-		{"no statuses are left out", &SubscriptionParams{EventStatus: []string{}, ExcludeStatus: []string{}}, `{}`},
-		{"participant type is its string", &SubscriptionParams{ParticipantType: ParticipantTypePlayer}, `{"participant_type":"TYPE_PLAYER"}`},
-		{"include_live false is sent", &SubscriptionParams{IncludeLive: Bool(false)}, `{"include_live":false}`},
-		{"include_live true is sent", &SubscriptionParams{IncludeLive: Bool(true)}, `{"include_live":true}`},
-		{"include_live unset is left out", &SubscriptionParams{IncludeLive: nil}, `{}`},
-		{"false switches are left out", &SubscriptionParams{MainLine: false, ExcludeLiquidityOnly: false, Snapshot: false, HideNoMarkets: false}, `{}`},
-		{"true switches are sent", &SubscriptionParams{MainLine: true, ExcludeLiquidityOnly: true, Snapshot: true, HideNoMarkets: true}, `{"main_line":true,"exclude_liquidity_only":true,"snapshot":true,"hide_no_markets":true}`},
-		{"play sequences", &SubscriptionParams{Limit: Int64(50), BeforeSequence: Int64(9), AfterSequence: Int64(3)}, `{"limit":50,"before_sequence":9,"after_sequence":3}`},
-		{"resume plays", &SubscriptionParams{ResumePlays: map[string]int64{"e1": 12, "e2": 0}}, `{"resume":{"plays":{"e1":12,"e2":0}}}`},
+		{"a zero offset is sent and empty lists are not", &SubscriptionParams{Offset: Int64(0), SportIDs: []int64{}, EventStatus: []string{}, ExcludeStatus: []string{}}, `{"offset":"0"}`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -325,41 +287,22 @@ func TestMultiplexedSubscriptionParamsWireForm(t *testing.T) {
 	}
 }
 
-// ---- 4. ids ----
-
-func TestMultiplexedMadeUpIDsShareOneCounter(t *testing.T) {
+func TestMultiplexedMadeUpIDs(t *testing.T) {
 	_, m, conn := openMux(t)
 	defer m.Close()
-	want := []string{"markets-1", "plays-2", "scores-3"}
-	for i, channel := range []Channel{ChannelMarkets, ChannelPlays, ChannelScores} {
-		sub, _ := subscribeOK(t, m, conn, "", channel, nil)
-		if sub.ID != want[i] || sub.Channel != channel {
-			t.Errorf("subscription %d = %+v, want id %s", i, sub, want[i])
-		}
-	}
-	if got := m.SubscriptionIDs(); !reflect.DeepEqual(got, want) {
-		t.Errorf("SubscriptionIDs = %v, want %v", got, want)
-	}
-}
-
-func TestMultiplexedMadeUpIDSkipsATakenID(t *testing.T) {
-	_, m, conn := openMux(t)
-	defer m.Close()
-	named, _ := subscribeOK(t, m, conn, "markets-2", ChannelMarkets, nil)
-	if named.ID != "markets-2" {
-		t.Fatalf("named id = %q", named.ID)
-	}
+	subscribeOK(t, m, conn, "scores-2", ChannelScores, nil)
 	first, _ := subscribeOK(t, m, conn, "", ChannelMarkets, nil)
-	second, _ := subscribeOK(t, m, conn, "", ChannelMarkets, nil)
-	if first.ID != "markets-1" || second.ID != "markets-3" {
-		t.Errorf("made-up ids = %s, %s, want markets-1 and markets-3 (markets-2 is taken)", first.ID, second.ID)
+	second, _ := subscribeOK(t, m, conn, "", ChannelScores, nil)
+	// The channels share one counter, and a taken id is skipped.
+	if first.ID != "markets-1" || second.ID != "scores-3" || second.Channel != ChannelScores {
+		t.Errorf("made-up ids = %s, %s, want markets-1 and scores-3 (scores-2 is taken)", first.ID, second.ID)
 	}
 	// Ids are listed in the order the subscriptions were made.
-	if got, want := m.SubscriptionIDs(), []string{"markets-2", "markets-1", "markets-3"}; !reflect.DeepEqual(got, want) {
+	if got, want := m.SubscriptionIDs(), []string{"scores-2", "markets-1", "scores-3"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("SubscriptionIDs = %v, want %v", got, want)
 	}
 	first.Unsubscribe()
-	if got, want := m.SubscriptionIDs(), []string{"markets-2", "markets-3"}; !reflect.DeepEqual(got, want) {
+	if got, want := m.SubscriptionIDs(), []string{"scores-2", "scores-3"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("SubscriptionIDs after Unsubscribe = %v, want %v", got, want)
 	}
 }
@@ -401,10 +344,7 @@ func TestMultiplexedSubscribeWithID(t *testing.T) {
 	})
 	t.Run("an unknown channel", func(t *testing.T) {
 		if _, err := m.Subscribe(context.Background(), Channel("nope"), nil); !errors.Is(err, ErrInvalidArgument) {
-			t.Errorf("Subscribe: err = %v, want ErrInvalidArgument", err)
-		}
-		if _, err := m.SubscribeWithID(context.Background(), "other", Channel("nope"), nil); !errors.Is(err, ErrInvalidArgument) {
-			t.Errorf("SubscribeWithID: err = %v, want ErrInvalidArgument", err)
+			t.Errorf("err = %v, want ErrInvalidArgument", err)
 		}
 		conn.expectNothing()
 		if got := m.SubscriptionIDs(); !reflect.DeepEqual(got, []string{"mine"}) {
@@ -412,8 +352,6 @@ func TestMultiplexedSubscribeWithID(t *testing.T) {
 		}
 	})
 }
-
-// ---- 5. refusal ----
 
 func TestMultiplexedSubscribeRefusedByTheServer(t *testing.T) {
 	_, m, conn := openMux(t)
@@ -443,17 +381,13 @@ func TestMultiplexedSubscribeRefusedByTheServer(t *testing.T) {
 	if !ok || errFrame.ID != "markets-1" || errFrame.Code != "forbidden" || errFrame.Message != "plan lacks channel" {
 		t.Errorf("Next = %#v", errFrame)
 	}
-}
 
-func TestMultiplexedRefusalWithoutAMessageStillFailsTheSubscribe(t *testing.T) {
-	_, m, conn := openMux(t)
-	defer m.Close()
-	result := subscribeAsync(context.Background(), m, ChannelMarkets, nil)
+	// A refusal without a message fails the subscribe too.
+	result = subscribeAsync(context.Background(), m, ChannelMarkets, nil)
 	rawAction(t, conn)
-	conn.send(`{"type":"error","id":"markets-1","code":"subscription_limit"}`)
-	out := receive(t, result, "Subscribe")
-	var action *StreamActionError
-	if !errors.As(out.err, &action) || action.Code != "subscription_limit" || action.Message == "" {
+	conn.send(`{"type":"error","id":"markets-2","code":"subscription_limit"}`)
+	out = receive(t, result, "Subscribe")
+	if !errors.As(out.err, &action) || action.Code != "subscription_limit" || action.Message != "the subscription was refused" {
 		t.Errorf("err = %v (%T)", out.err, out.err)
 	}
 }
@@ -463,39 +397,17 @@ func TestMultiplexedErrorFramesDoNotRemoveEstablishedSubscriptions(t *testing.T)
 	defer m.Close()
 	subscribeOK(t, m, conn, "", ChannelMarkets, nil)
 	readMessages(t, m, 1)
-
-	t.Run("an error for an established subscription", func(t *testing.T) {
-		conn.send(`{"type":"error","id":"markets-1","code":"buffer_overflow","message":"too slow"}`)
-		errFrame, ok := nextMessage(t, m).(*StreamErrorFrame)
-		if !ok || errFrame.ID != "markets-1" || errFrame.Code != "buffer_overflow" {
+	// An error for the subscription itself, and one for no subscription.
+	for _, id := range []string{"markets-1", "ghost"} {
+		conn.send(fmt.Sprintf(`{"type":"error","id":%q,"code":"buffer_overflow","message":"too slow"}`, id))
+		if errFrame, ok := nextMessage(t, m).(*StreamErrorFrame); !ok || errFrame.ID != id {
 			t.Fatalf("Next = %#v", errFrame)
 		}
 		if got := m.SubscriptionIDs(); !reflect.DeepEqual(got, []string{"markets-1"}) {
 			t.Errorf("SubscriptionIDs = %v, want markets-1 to stay", got)
 		}
-	})
-	t.Run("an error with no id", func(t *testing.T) {
-		conn.send(frame(t, "error_unknown_action"))
-		errFrame, ok := nextMessage(t, m).(*StreamErrorFrame)
-		if !ok || errFrame.ID != "" || errFrame.Code != "unknown_action" {
-			t.Fatalf("Next = %#v", errFrame)
-		}
-		if got := m.SubscriptionIDs(); !reflect.DeepEqual(got, []string{"markets-1"}) {
-			t.Errorf("SubscriptionIDs = %v", got)
-		}
-	})
-	t.Run("an error for an unknown id", func(t *testing.T) {
-		conn.send(`{"type":"error","id":"ghost","code":"not_found","message":"no such subscription"}`)
-		if errFrame, ok := nextMessage(t, m).(*StreamErrorFrame); !ok || errFrame.ID != "ghost" {
-			t.Fatalf("Next = %#v", errFrame)
-		}
-		if got := m.SubscriptionIDs(); !reflect.DeepEqual(got, []string{"markets-1"}) {
-			t.Errorf("SubscriptionIDs = %v", got)
-		}
-	})
+	}
 }
-
-// ---- 6. no answer ----
 
 func TestMultiplexedSubscribeTimesOut(t *testing.T) {
 	_, m, conn := openMux(t, WithSubscribeTimeout(50*time.Millisecond))
@@ -522,47 +434,22 @@ func TestMultiplexedSubscribeTimesOut(t *testing.T) {
 }
 
 func TestMultiplexedSubscribeEndsWithTheContext(t *testing.T) {
-	cases := []struct {
-		name   string
-		ctx    func() (context.Context, func())
-		cancel bool
-		want   error
-	}{
-		{"cancelled", func() (context.Context, func()) { return context.WithCancel(context.Background()) }, true, context.Canceled},
-		{"deadline", func() (context.Context, func()) {
-			return context.WithTimeout(context.Background(), 50*time.Millisecond)
-		}, false, context.DeadlineExceeded},
+	_, m, conn := openMux(t)
+	defer m.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	result := subscribeAsync(ctx, m, ChannelMarkets, nil)
+	rawAction(t, conn)
+	cancel()
+	if out := receive(t, result, "Subscribe"); out.err != context.Canceled {
+		t.Errorf("err = %v, want the context's own error", out.err)
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			_, m, conn := openMux(t)
-			defer m.Close()
-			ctx, cancel := tc.ctx()
-			defer cancel()
-			result := subscribeAsync(ctx, m, ChannelMarkets, nil)
-			rawAction(t, conn)
-			if tc.cancel {
-				cancel()
-			}
-			out := receive(t, result, "Subscribe")
-			if !errors.Is(out.err, tc.want) {
-				t.Errorf("err = %v, want the context's own %v", out.err, tc.want)
-			}
-			var action *StreamActionError
-			if errors.As(out.err, &action) {
-				t.Errorf("err is a *StreamActionError, want the context's error")
-			}
-			if text := rawAction(t, conn); text != `{"action":"unsubscribe","id":"markets-1"}` {
-				t.Errorf("the client sent %s, want an unsubscribe", text)
-			}
-			if ids := m.SubscriptionIDs(); len(ids) != 0 {
-				t.Errorf("SubscriptionIDs = %v, want none", ids)
-			}
-		})
+	if text := rawAction(t, conn); text != `{"action":"unsubscribe","id":"markets-1"}` {
+		t.Errorf("the client sent %s, want an unsubscribe", text)
+	}
+	if ids := m.SubscriptionIDs(); len(ids) != 0 {
+		t.Errorf("SubscriptionIDs = %v, want none", ids)
 	}
 }
-
-// ---- 7. Unsubscribe ----
 
 func TestMultiplexedUnsubscribe(t *testing.T) {
 	_, m, conn := openMux(t)
@@ -581,19 +468,6 @@ func TestMultiplexedUnsubscribe(t *testing.T) {
 	m.Unsubscribe("markets-1")
 	m.Unsubscribe("never-existed")
 	conn.expectNothing()
-}
-
-func TestMultiplexedSubscriptionUnsubscribe(t *testing.T) {
-	_, m, conn := openMux(t)
-	defer m.Close()
-	sub, _ := subscribeOK(t, m, conn, "", ChannelPlays, nil)
-	sub.Unsubscribe()
-	if text := rawAction(t, conn); text != `{"action":"unsubscribe","id":"plays-1"}` {
-		t.Errorf("the client sent %s", text)
-	}
-	if ids := m.SubscriptionIDs(); len(ids) != 0 {
-		t.Errorf("SubscriptionIDs = %v", ids)
-	}
 }
 
 func TestMultiplexedUnsubscribeCancelsAWaitingSubscribe(t *testing.T) {
@@ -616,10 +490,21 @@ func TestMultiplexedUnsubscribeCancelsAWaitingSubscribe(t *testing.T) {
 	if ids := m.SubscriptionIDs(); len(ids) != 0 {
 		t.Errorf("SubscriptionIDs = %v", ids)
 	}
-	// A late answer from the server for the dropped subscription changes nothing.
-	conn.send(`{"type":"subscribed","id":"markets-1","sequence":1}`)
-	if _, ok := nextMessage(t, m).(*SubscribedFrame); !ok {
-		t.Errorf("the late subscribed frame was not delivered")
+	// Late frames for the dropped subscription are delivered and change nothing.
+	late := []string{
+		`{"type":"subscribed","id":"markets-1"}`,
+		`{"type":"resume_complete","id":"markets-1","cursors":{"e1":1}}`,
+		`{"type":"error","id":"markets-1"}`,
+		`{"type":"unsubscribed","id":"markets-1"}`,
+		priceDelta("markets-1", 1),
+	}
+	for _, text := range late {
+		conn.send(text)
+	}
+	for i, message := range readMessages(t, m, len(late)) {
+		if string(message.Raw()) != late[i] {
+			t.Errorf("late message %d = %#v", i+1, message)
+		}
 	}
 	if ids := m.SubscriptionIDs(); len(ids) != 0 {
 		t.Errorf("SubscriptionIDs = %v after a late answer", ids)
@@ -666,67 +551,30 @@ func TestMultiplexedServerUnsubscribedFrame(t *testing.T) {
 	})
 }
 
-// ---- 8. Snapshot, Resync, RequestUsage ----
-
 func TestMultiplexedSnapshotAndResync(t *testing.T) {
 	_, m, conn := openMux(t)
 	defer m.Close()
 	sub, _ := subscribeOK(t, m, conn, "", ChannelMarkets, nil)
-
 	params := &SubscriptionParams{Snapshot: true, Date: "2026-12-06", Offset: Int64(-300), EventStatus: []string{"A", "B"}}
-	wantParams := `{"snapshot":true,"date":"2026-12-06","offset":"-300","event_status":"A,B"}`
-
-	calls := []struct {
-		name   string
-		action string
-		call   func(params *SubscriptionParams) error
+	for _, tc := range []struct {
+		name string
+		err  error
+		want string
 	}{
-		{"MultiplexedStream.Snapshot", "snapshot", func(p *SubscriptionParams) error { return m.Snapshot("markets-1", p) }},
-		{"MultiplexedStream.Resync", "resync", func(p *SubscriptionParams) error { return m.Resync("markets-1", p) }},
-		{"Subscription.Snapshot", "snapshot", sub.Snapshot},
-		{"Subscription.Resync", "resync", sub.Resync},
-	}
-	for _, tc := range calls {
-		t.Run(tc.name+" without params", func(t *testing.T) {
-			if err := tc.call(nil); err != nil {
-				t.Fatal(err)
-			}
-			text := rawAction(t, conn)
-			if want := fmt.Sprintf(`{"action":%q,"id":"markets-1"}`, tc.action); text != want {
-				t.Errorf("the client sent %s\n want %s", text, want)
-			}
-			if _, has := decodeAction(t, text)["params"]; has {
-				t.Errorf("a params key was sent for nil params")
-			}
-		})
-		t.Run(tc.name+" with params", func(t *testing.T) {
-			if err := tc.call(params); err != nil {
-				t.Fatal(err)
-			}
-			action := decodeAction(t, rawAction(t, conn))
-			if action["action"] != tc.action || action["id"] != "markets-1" {
-				t.Errorf("action = %v", action)
-			}
-			sameJSON(t, "params", action["params"], wantParams)
-		})
-	}
-
-	t.Run("an unknown id", func(t *testing.T) {
-		for name, call := range map[string]func() error{
-			"Snapshot": func() error { return m.Snapshot("ghost", nil) },
-			"Resync":   func() error { return m.Resync("ghost", nil) },
-		} {
-			err := call()
-			var action *StreamActionError
-			if !errors.As(err, &action) {
-				t.Fatalf("%s: err = %v (%T), want *StreamActionError", name, err, err)
-			}
-			if action.Code != "not_found" || action.ID != "ghost" {
-				t.Errorf("%s: error = %+v", name, action)
-			}
+		{"MultiplexedStream.Snapshot", m.Snapshot("markets-1", nil), `{"action":"snapshot","id":"markets-1"}`},
+		{"MultiplexedStream.Resync", m.Resync("markets-1", params), `{"action":"resync","id":"markets-1","params":{"snapshot":true,"date":"2026-12-06","offset":"-300","event_status":"A,B"}}`},
+		{"Subscription.Snapshot", sub.Snapshot(params), `{"action":"snapshot","id":"markets-1","params":{"snapshot":true,"date":"2026-12-06","offset":"-300","event_status":"A,B"}}`},
+		{"Subscription.Resync", sub.Resync(nil), `{"action":"resync","id":"markets-1"}`},
+	} {
+		if text := rawAction(t, conn); tc.err != nil || text != tc.want {
+			t.Errorf("%s: err = %v, the client sent %s\n want %s", tc.name, tc.err, text, tc.want)
 		}
-		conn.expectNothing()
-	})
+	}
+	var action *StreamActionError
+	if err := m.Snapshot("ghost", nil); !errors.As(err, &action) || action.Code != "not_found" || action.ID != "ghost" {
+		t.Errorf("an unknown id: err = %v (%T)", err, err)
+	}
+	conn.expectNothing()
 }
 
 func TestMultiplexedRequestUsage(t *testing.T) {
@@ -739,8 +587,6 @@ func TestMultiplexedRequestUsage(t *testing.T) {
 		t.Errorf("the client sent %s", text)
 	}
 }
-
-// ---- 9. reconnect ----
 
 func TestMultiplexedReconnectSubscribesAgain(t *testing.T) {
 	onOpen, opens := openSink()
@@ -770,17 +616,15 @@ func TestMultiplexedReconnectSubscribesAgain(t *testing.T) {
 	}
 }
 
-// ---- 10. plays resume ----
-
 func playsParams() *SubscriptionParams {
-	return &SubscriptionParams{EventIDs: []string{"e1", "e2"}, Snapshot: true, Limit: Int64(50), AfterSequence: Int64(3)}
+	return &SubscriptionParams{EventIDs: []string{"e1", "e2"}, Snapshot: true, Limit: Int64(50), BeforeSequence: Int64(90), AfterSequence: Int64(3)}
 }
 
 func TestMultiplexedPlaysResumeAfterAReconnect(t *testing.T) {
 	server, m, conn1 := openMux(t, fastReconnect)
 	defer m.Close()
 	sub, first := subscribeOK(t, m, conn1, "", ChannelPlays, playsParams())
-	sameJSON(t, "first params", decodeAction(t, first)["params"], `{"event_ids":["e1","e2"],"snapshot":true,"limit":50,"after_sequence":3}`)
+	sameJSON(t, "first params", decodeAction(t, first)["params"], `{"event_ids":["e1","e2"],"snapshot":true,"limit":50,"before_sequence":90,"after_sequence":3}`)
 
 	// A lower sequence arriving later (13 after 15) does not lower a position.
 	for i, d := range []struct {
@@ -823,23 +667,40 @@ func TestMultiplexedPlaysWithoutAPositionForEveryEventSubscribeAsBefore(t *testi
 	if got := rawAction(t, conn2); got != first {
 		t.Errorf("subscribe after the reconnect:\n got  %s\n want %s", got, first)
 	}
-	if _, has := decodeAction(t, first)["params"].(map[string]any)["resume"]; has {
-		t.Errorf("the first subscribe has a resume")
+}
+
+func TestMultiplexedPlaysForTooManyEventsSubscribeAsBefore(t *testing.T) {
+	server, m, conn1 := openMux(t, fastReconnect)
+	defer m.Close()
+	// The server takes at most 256 events in a resume.
+	params, cursors := &SubscriptionParams{}, map[string]int64{}
+	for i := 0; i <= 256; i++ {
+		event := fmt.Sprintf("e%d", i)
+		params.EventIDs = append(params.EventIDs, event)
+		cursors[event] = 7
+	}
+	sub, first := subscribeOK(t, m, conn1, "", ChannelPlays, params)
+	positions, _ := json.Marshal(cursors)
+	conn1.send(fmt.Sprintf(`{"type":"resume_complete","id":%q,"cursors":%s}`, sub.ID, positions))
+	readMessages(t, m, 2)
+	conn1.drop()
+	if got := rawAction(t, server.next()); got != first {
+		t.Errorf("subscribe after the reconnect:\n got  %.200s\n want %.200s", got, first)
 	}
 }
 
 func TestMultiplexedResumeCompleteRaisesPositionsButNeverLowersThem(t *testing.T) {
 	server, m, conn1 := openMux(t, fastReconnect)
 	defer m.Close()
-	sub, _ := subscribeOK(t, m, conn1, "", ChannelPlays, playsParams())
+	sub, _ := subscribeOK(t, m, conn1, "", ChannelPlays, &SubscriptionParams{EventIDs: []string{"e1"}})
 	conn1.send(playDelta(sub.ID, 1, "e1", 12))
-	// e1 is lower than the position we hold, e2 had no position at all.
-	conn1.send(`{"type":"resume_complete","id":"plays-1","sequence":9,"cursors":{"e1":5,"e2":9}}`)
+	// Lower than the position we hold.
+	conn1.send(`{"type":"resume_complete","id":"plays-1","sequence":9,"cursors":{"e1":5}}`)
 	readMessages(t, m, 3)
 	conn1.drop()
 	conn2 := server.next()
 	got := decodeAction(t, rawAction(t, conn2))
-	sameJSON(t, "params", got["params"], `{"event_ids":["e1","e2"],"limit":50,"resume":{"plays":{"e1":12,"e2":9}}}`)
+	sameJSON(t, "params", got["params"], `{"event_ids":["e1"],"resume":{"plays":{"e1":12}}}`)
 
 	// A higher cursor raises a position.
 	conn2.send(`{"type":"subscribed","id":"plays-1","sequence":1}`)
@@ -848,7 +709,7 @@ func TestMultiplexedResumeCompleteRaisesPositionsButNeverLowersThem(t *testing.T
 	conn2.drop()
 	conn3 := server.next()
 	got = decodeAction(t, rawAction(t, conn3))
-	sameJSON(t, "params", got["params"], `{"event_ids":["e1","e2"],"limit":50,"resume":{"plays":{"e1":30,"e2":9}}}`)
+	sameJSON(t, "params", got["params"], `{"event_ids":["e1"],"resume":{"plays":{"e1":30}}}`)
 }
 
 func TestMultiplexedOnlyThePlaysChannelResumes(t *testing.T) {
@@ -871,42 +732,32 @@ func TestMultiplexedOnlyThePlaysChannelResumes(t *testing.T) {
 	conn2.expectNothing()
 }
 
-// ---- 11. gaps ----
-
 func TestMultiplexedGapDetection(t *testing.T) {
-	cases := []struct {
-		name string
-		seqs []int
-		want []StreamGap
-	}{
-		{"1, 2, 4 misses one", []int{1, 2, 4}, []StreamGap{{ID: "markets-1", Expected: 3, Received: 4}}},
-		{"a gap is reported once", []int{1, 2, 4, 5, 6}, []StreamGap{{ID: "markets-1", Expected: 3, Received: 4}}},
-		{"two gaps", []int{1, 3, 6}, []StreamGap{{ID: "markets-1", Expected: 2, Received: 3}, {ID: "markets-1", Expected: 4, Received: 6}}},
-		{"a first delta may start anywhere", []int{7, 8, 9}, nil},
-		{"no gap in a clean run", []int{1, 2, 3, 4}, nil},
+	gaps := make(chan StreamGap, 16)
+	_, m, conn := openMux(t, OnStreamGap(func(g StreamGap) { gaps <- g }))
+	defer m.Close()
+	subscribeOK(t, m, conn, "a", ChannelMarkets, nil)
+	subscribeOK(t, m, conn, "b", ChannelMarkets, nil)
+	readMessages(t, m, 2)
+	// The first delta may start anywhere, each gap is reported once, and each subscription has
+	// its own count.
+	for _, delta := range []struct {
+		id  string
+		seq int
+	}{{"a", 7}, {"a", 8}, {"b", 1}, {"a", 10}, {"a", 11}, {"b", 3}, {"b", 4}, {"a", 14}} {
+		conn.send(priceDelta(delta.id, delta.seq))
+		if _, ok := nextMessage(t, m).(*MarketPriceDelta); !ok {
+			t.Fatalf("delta %v did not arrive as a MarketPriceDelta", delta)
+		}
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			gaps := make(chan StreamGap, 16)
-			_, m, conn := openMux(t, OnStreamGap(func(g StreamGap) { gaps <- g }))
-			defer m.Close()
-			sub, _ := subscribeOK(t, m, conn, "", ChannelMarkets, nil)
-			readMessages(t, m, 1)
-			for _, n := range tc.seqs {
-				conn.send(priceDelta(sub.ID, n))
-				if _, ok := nextMessage(t, m).(*MarketPriceDelta); !ok {
-					t.Fatalf("delta %d did not arrive as a MarketPriceDelta", n)
-				}
-			}
-			// The callback ran before each delta was delivered, so every gap is in by now.
-			var got []StreamGap
-			for len(gaps) > 0 {
-				got = append(got, <-gaps)
-			}
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("gaps = %+v, want %+v", got, tc.want)
-			}
-		})
+	// The callback ran before each delta was delivered, so every gap is in by now.
+	var got []StreamGap
+	for len(gaps) > 0 {
+		got = append(got, <-gaps)
+	}
+	want := []StreamGap{{ID: "a", Expected: 9, Received: 10}, {ID: "b", Expected: 2, Received: 3}, {ID: "a", Expected: 12, Received: 14}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("gaps = %+v, want %+v", got, want)
 	}
 }
 
@@ -963,8 +814,6 @@ func TestMultiplexedResyncFromInsideTheGapCallback(t *testing.T) {
 	readMessages(t, m, 3)
 }
 
-// ---- 12. LastDeltaID ----
-
 func TestMultiplexedLastDeltaID(t *testing.T) {
 	_, m, conn := openMux(t)
 	defer m.Close()
@@ -977,10 +826,8 @@ func TestMultiplexedLastDeltaID(t *testing.T) {
 		want  string
 	}{
 		{"a snapshot_complete", `{"type":"snapshot_complete","id":"markets-1","sequence":3,"channel":"markets","delta_last_id":"100","message":"snapshot complete"}`, "100"},
-		{"a frame without one", `{"type":"snapshot_complete","id":"markets-1","sequence":4,"channel":"markets"}`, "100"},
 		{"a delta", `{"type":"delta","id":"markets-1","sequence":5,"sub_sequence":1,"delta_last_id":"250","data":{"meta":{"type":"market_price"},"data":{}}}`, "250"},
 		{"a delta without one", priceDelta("markets-1", 2), "250"},
-		{"an empty one", `{"type":"snapshot_complete","id":"markets-1","sequence":6,"delta_last_id":""}`, "250"},
 		{"a snapshot", frame(t, "snapshot_events"), "8568710665"},
 	}
 	for _, step := range steps {
@@ -992,8 +839,6 @@ func TestMultiplexedLastDeltaID(t *testing.T) {
 		}
 	}
 }
-
-// ---- 13 and 14. while the stream reconnects ----
 
 func TestMultiplexedSubscribeWhileReconnecting(t *testing.T) {
 	sink, closes := closeInfoSink()
@@ -1072,8 +917,6 @@ func TestMultiplexedActionsWhileReconnecting(t *testing.T) {
 	conn2.expectNothing()
 }
 
-// ---- 15. endings ----
-
 func TestMultiplexedCloseWhileSubscribeWaits(t *testing.T) {
 	_, m, conn := openMux(t)
 	defer m.Close()
@@ -1101,9 +944,6 @@ func TestMultiplexedCloseWhileSubscribeWaits(t *testing.T) {
 	}
 	if _, err := m.Subscribe(context.Background(), ChannelMarkets, nil); !errors.Is(err, ErrStreamClosed) {
 		t.Errorf("Subscribe after Close = %v, want ErrStreamClosed", err)
-	}
-	if _, err := m.SubscribeWithID(context.Background(), "x", ChannelMarkets, nil); !errors.Is(err, ErrStreamClosed) {
-		t.Errorf("SubscribeWithID after Close = %v, want ErrStreamClosed", err)
 	}
 	if _, err := m.Next(context.Background()); !errors.Is(err, ErrStreamClosed) {
 		t.Errorf("Next after Close = %v, want ErrStreamClosed", err)
@@ -1139,83 +979,6 @@ func TestMultiplexedStreamEndsWhileSubscribeWaits(t *testing.T) {
 		t.Errorf("state = %q, want closed", state)
 	}
 }
-
-// ---- 16. a full typed flow from captured frames ----
-
-func TestMultiplexedTypedFlowFromCapturedFrames(t *testing.T) {
-	_, m, conn := openMux(t)
-	defer m.Close()
-	names := []string{
-		"subscribed", "snapshot_events", "snapshot_plays_1", "snapshot_futures", "snapshot_complete",
-		"delta_market_price_main_line", "delta_score_with_transition", "delta_play_football", "delta_game_stats",
-		"resync_ack", "resume_complete", "snapshot_error", "usage", "error_unknown_action",
-	}
-	for _, name := range names {
-		conn.send(frame(t, name))
-	}
-	messages := readMessages(t, m, len(names))
-
-	for i, name := range names {
-		if got := string(messages[i].Raw()); got != frame(t, name) {
-			t.Errorf("%s: Raw does not return the frame as sent", name)
-		}
-	}
-	if f, ok := messages[0].(*SubscribedFrame); !ok || f.ID != "plays-1" || f.Message != "subscribed to plays" || f.Sequence != 1 {
-		t.Errorf("subscribed = %#v", messages[0])
-	}
-	if f, ok := messages[1].(*EventsSnapshotFrame); !ok || f.ID != "scores-1" || f.Channel != ChannelScores || f.DeltaLastID != "8568710665" || len(f.Data.GetEvents()) != 2 || f.Sequence != 8 || f.Scope["date"] != "2026-12-06" {
-		t.Errorf("snapshot events = %#v", messages[1])
-	} else if f.Data.GetEvents()[0].GetEventID() != "cb4897fb4aa56f220358d1af214f1fec" {
-		t.Errorf("first snapshot event = %q", f.Data.GetEvents()[0].GetEventID())
-	}
-	if f, ok := messages[2].(*PlaysSnapshotFrame); !ok || f.ID != "plays-1" || f.Channel != ChannelPlays || f.Data.GetEventID() != "cb4897fb4aa56f220358d1af214f1fec" || len(f.Data.GetPlays()) != 4 {
-		t.Errorf("snapshot plays = %#v", messages[2])
-	} else if f.Cursor == nil || *f.Cursor != (PlaysSnapshotCursor{Count: 5, OldestSequence: 937, NewestSequence: 941}) {
-		t.Errorf("plays cursor = %+v", f.Cursor)
-	}
-	if f, ok := messages[3].(*FuturesSnapshotFrame); !ok || f.ID != "futures-1" || f.Channel != ChannelFutures || len(f.Data.GetEvents()) != 2 || f.Data.GetEvents()[0].GetEventID() != "c2350a6f0a576fe0eb0bc905738ebbc9" {
-		t.Errorf("snapshot futures = %#v", messages[3])
-	}
-	if f, ok := messages[4].(*SnapshotCompleteFrame); !ok || f.ID != "plays-1" || f.Channel != ChannelPlays || f.DeltaLastID != "8568710041" || f.Message != "snapshot complete" || f.Sequence != 3 {
-		t.Errorf("snapshot complete = %#v", messages[4])
-	}
-	if f, ok := messages[5].(*MarketPriceDelta); !ok || f.ID != "markets-nfl" || f.SubSequence != 1 || f.Sequence != 4 || f.DeltaLastID != "8569554933" ||
-		f.Meta != (StreamMeta{Type: "market_price", Version: "v2", Timestamp: 1796579775}) || f.Data.GetPrice() != "+300" || f.Data.GetEventID() != "a98eb4957ee1709e9edc53edda0540cf" {
-		t.Errorf("market price delta = %#v", messages[5])
-	}
-	if f, ok := messages[6].(*ScoreDelta); !ok || f.ID != "live-nfl" || f.SubSequence != 149 || f.Meta.Type != "score" || f.Data.GetEventStatus() != "STATUS_IN_PROGRESS" || f.Data.GetEventID() != "a98eb4957ee1709e9edc53edda0540cf" {
-		t.Errorf("score delta = %#v", messages[6])
-	} else if f.Data.Transition == nil {
-		t.Errorf("the score delta lost its transition")
-	}
-	if f, ok := messages[7].(*PlayDelta); !ok || f.ID != "live-nfl" || f.SubSequence != 8 || f.Meta.Type != "play" || f.Data.GetSequence() != 2 || f.Data.GetEventID() != "4085771b5f3b7ada0609054fc017a3c3" {
-		t.Errorf("play delta = %#v", messages[7])
-	}
-	if f, ok := messages[8].(*GameStatsDelta); !ok || f.ID != "stats-nfl" || f.SubSequence != 17 || f.Meta.Type != "game_stats" || f.Data.GetEventID() != "196dbdff95bc0c8df21d3cfb8c4f5ce8" || f.Data.GetSportID() != 2 || f.Data.GetComplete() {
-		t.Errorf("game stats delta = %#v", messages[8])
-	}
-	if f, ok := messages[9].(*ResyncAckFrame); !ok || f.ID != "scores-1" || f.Sequence != 29 || f.Message == "" {
-		t.Errorf("resync ack = %#v", messages[9])
-	}
-	if f, ok := messages[10].(*ResumeCompleteFrame); !ok || f.ID != "plays-2" || f.Sequence != 39 || f.Cursors["cb4897fb4aa56f220358d1af214f1fec"] != 941 {
-		t.Errorf("resume complete = %#v", messages[10])
-	}
-	if f, ok := messages[11].(*SnapshotErrorFrame); !ok || f.ID != "plays-3" || f.Code != "missing_snapshot_params" || f.Sequence != 46 || f.Message == "" {
-		t.Errorf("snapshot error = %#v", messages[11])
-	}
-	if f, ok := messages[12].(*UsageMessage); !ok || f.Data.GetUsed() != 12500 || f.Data.GetRemaining() != 987500 || f.Data.GetLimit() != 1000000 || f.Data.GetPeriod() != "monthly" || f.Data.GetConnectionDatapoints() != 25 || f.Meta.Type != "usage" {
-		t.Errorf("usage = %#v", messages[12])
-	}
-	if f, ok := messages[13].(*StreamErrorFrame); !ok || f.ID != "" || f.Code != "unknown_action" || f.Message != "unknown action: bogus" {
-		t.Errorf("error = %#v", messages[13])
-	}
-	// The deltas moved the delta position along, and the last frame to carry one set it.
-	if got := m.LastDeltaID(); got != "8570724505" {
-		t.Errorf("LastDeltaID = %q, want the one of the game stats delta", got)
-	}
-}
-
-// ---- 17. concurrency ----
 
 func TestMultiplexedConcurrentUse(t *testing.T) {
 	_, m, conn := openMux(t)

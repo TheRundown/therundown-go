@@ -453,7 +453,7 @@ type frameHead struct {
 // payload reads a payload into a new value. A missing payload gives an empty value.
 func payload[T any](data json.RawMessage) (*T, error) {
 	out := new(T)
-	if len(data) == 0 || bytes.Equal(data, []byte("null")) {
+	if len(data) == 0 {
 		return out, nil
 	}
 	if err := json.Unmarshal(data, out); err != nil {
