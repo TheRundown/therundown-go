@@ -10,7 +10,6 @@ import (
 	"math"
 	"math/rand/v2"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -368,14 +367,7 @@ func (s *StreamService) Markets(ctx context.Context, params *MarketsStreamParams
 	q.boolean("include_live", params.IncludeLive)
 	q.flagTrue("exclude_liquidity_only", params.ExcludeLiquidityOnly)
 	q.ints("exclude_alternates_affiliate_ids", params.ExcludeAlternatesAffiliateIDs)
-	stream, err := newStream(s.client, "/api/v2/ws/markets", q, false, opts)
-	if err != nil {
-		return nil, err
-	}
-	if err := stream.start(ctx); err != nil {
-		return nil, err
-	}
-	return stream, nil
+	return s.open(ctx, "/api/v2/ws/markets", q, false, opts)
 }
 
 // V1 opens the legacy V1 stream (/api/v1/ws): V1 line and score changes, plus V2 price changes
@@ -399,7 +391,11 @@ func (s *StreamService) V1(ctx context.Context, params *V1StreamParams, opts ...
 	if params.V2Prices != nil && !*params.V2Prices {
 		q.add("v2_prices", "0")
 	}
-	stream, err := newStream(s.client, "/api/v1/ws", q, true, opts)
+	return s.open(ctx, "/api/v1/ws", q, true, opts)
+}
+
+func (s *StreamService) open(ctx context.Context, path string, q query, v1 bool, opts []StreamOption) (*Stream, error) {
+	stream, err := newStream(s.client, path, q, v1, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -793,34 +789,13 @@ func (s *Stream) session() closeEvent {
 	return event
 }
 
-// target returns the URL and the headers of the connection request.
-func (s *Stream) target() (string, http.Header) {
-	target := s.cfg.baseURL + s.path
-	all := query{pairs: append(append([][2]string(nil), s.query.pairs...), s.cfg.extraQuery...)}
-	if s.cfg.queryAuth {
-		all.add("key", s.cfg.apiKey)
-	}
-	if encoded := all.encode(); encoded != "" {
-		target += "?" + encoded
-	}
-	header := http.Header{}
-	header.Set("User-Agent", userAgent)
-	for name, values := range s.cfg.header {
-		header[http.CanonicalHeaderKey(name)] = append([]string(nil), values...)
-	}
-	if !s.cfg.queryAuth {
-		header.Del("X-TheRundown-Key")
-		header["X-TheRundown-Key"] = []string{s.cfg.apiKey}
-	}
-	return target, header
-}
-
 // dial makes one connection attempt.
 func (s *Stream) dial() (*websocket.Conn, closeEvent) {
 	ctx, cancel := context.WithTimeout(s.ctx, s.opt.connectTimeout)
 	defer cancel()
-	target, header := s.target()
-	conn, res, err := websocket.Dial(ctx, target, &websocket.DialOptions{
+	header := http.Header{}
+	s.cfg.setHeaders(header)
+	conn, res, err := websocket.Dial(ctx, s.cfg.url(s.path, s.query), &websocket.DialOptions{
 		HTTPClient: s.cfg.httpClient,
 		HTTPHeader: header,
 	})
@@ -836,15 +811,9 @@ func (s *Stream) dial() (*websocket.Conn, closeEvent) {
 		if res.Body != nil {
 			body, _ = io.ReadAll(res.Body)
 		}
-		response := &Response{
-			StatusCode: res.StatusCode,
-			Header:     safeHeader(res.Header, &s.cfg),
-			Body:       []byte(redact(string(body), s.cfg.apiKey)),
-		}
-		refusal := errorFromResponse(response, http.MethodGet, s.path)
-		refusal.Message = redact(refusal.Message, s.cfg.apiKey)
-		event.refusal = refusal
-		event.cause = refusal
+		response := &Response{StatusCode: res.StatusCode, Header: safeHeader(res.Header, &s.cfg), Body: body}
+		event.refusal = s.cfg.apiError(response, http.MethodGet, s.path)
+		event.cause = event.refusal
 		return nil, event
 	}
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
@@ -853,13 +822,7 @@ func (s *Stream) dial() (*websocket.Conn, closeEvent) {
 		event.cause = fmt.Errorf("the stream did not connect within %s", s.opt.connectTimeout)
 		return nil, event
 	}
-	// A *url.Error prints the request URL, which can hold the key. Its inner error does not.
-	cause := err
-	var urlErr *url.Error
-	if errors.As(err, &urlErr) && urlErr.Err != nil {
-		cause = urlErr.Err
-	}
-	event.cause = errors.New(redact(cause.Error(), s.cfg.apiKey))
+	event.cause = errors.New(redact(withoutURL(err).Error(), s.cfg.apiKey))
 	return nil, event
 }
 

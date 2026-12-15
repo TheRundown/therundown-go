@@ -67,14 +67,7 @@ func (c *Client) call(ctx context.Context, op *operation, out any, opts []Option
 	if !op.keyless && cfg.apiKey == "" {
 		return nil, ErrMissingAPIKey
 	}
-	target := cfg.baseURL + op.path
-	all := query{pairs: append(append([][2]string(nil), op.query.pairs...), cfg.extraQuery...)}
-	if cfg.apiKey != "" && cfg.queryAuth {
-		all.add("key", cfg.apiKey)
-	}
-	if encoded := all.encode(); encoded != "" {
-		target += "?" + encoded
-	}
+	target := cfg.url(op.path, op.query)
 	var body []byte
 	if op.body != nil {
 		if body, err = json.Marshal(op.body); err != nil {
@@ -115,7 +108,13 @@ func (t *transport) attempt(ctx context.Context, cfg *config, op *operation, tar
 	if err != nil {
 		return nil, fmt.Errorf("%w: the request cannot be built: %s", ErrInvalidArgument, redact(err.Error(), cfg.apiKey))
 	}
-	setHeaders(req.Header, cfg, body != nil)
+	// The client's own headers come last, so an option can never replace the key or the content
+	// type.
+	req.Header.Set("Accept", "application/json")
+	cfg.setHeaders(req.Header)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 
 	res, err := cfg.httpClient.Do(req)
 	var data []byte
@@ -133,31 +132,53 @@ func (t *transport) attempt(ctx context.Context, cfg *config, op *operation, tar
 
 	resp := &Response{StatusCode: res.StatusCode, Header: safeHeader(res.Header, cfg), Body: data, Retries: retries}
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		// An error page from a proxy can echo the request URL, so the key is removed first.
-		resp.Body = []byte(redact(string(data), cfg.apiKey))
-		apiErr := errorFromResponse(resp, op.method, op.path)
-		apiErr.Message = redact(apiErr.Message, cfg.apiKey)
-		return resp, apiErr
+		return resp, cfg.apiError(resp, op.method, op.path)
 	}
 	return resp, nil
 }
 
-// setHeaders fills the request headers. The client's own headers come last, so an option can
-// never replace the key or the content type.
-func setHeaders(h http.Header, cfg *config, hasBody bool) {
-	h.Set("Accept", "application/json")
+// url returns the URL of a request or a stream, with the key in it when it is sent there.
+func (c *config) url(path string, q query) string {
+	all := query{pairs: append(append([][2]string(nil), q.pairs...), c.extraQuery...)}
+	if c.apiKey != "" && c.queryAuth {
+		all.add("key", c.apiKey)
+	}
+	if encoded := all.encode(); encoded != "" {
+		path += "?" + encoded
+	}
+	return c.baseURL + path
+}
+
+// setHeaders sets the headers a request and a stream have in common.
+func (c *config) setHeaders(h http.Header) {
 	h.Set("User-Agent", userAgent)
-	for name, values := range cfg.header {
+	for name, values := range c.header {
 		h[http.CanonicalHeaderKey(name)] = append([]string(nil), values...)
 	}
-	if cfg.apiKey != "" && !cfg.queryAuth {
+	if c.apiKey != "" && !c.queryAuth {
 		h.Del("X-TheRundown-Key")
 		// The map is set directly to send the name as the API documents it.
-		h["X-TheRundown-Key"] = []string{cfg.apiKey}
+		h["X-TheRundown-Key"] = []string{c.apiKey}
 	}
-	if hasBody {
-		h.Set("Content-Type", "application/json")
+}
+
+// apiError builds the error for an answer that is not a success. An error page from a proxy can
+// echo the request URL, so the key is removed.
+func (c *config) apiError(resp *Response, method, path string) *APIError {
+	resp.Body = []byte(redact(string(resp.Body), c.apiKey))
+	err := errorFromResponse(resp, method, path)
+	err.Message = redact(err.Message, c.apiKey)
+	return err
+}
+
+// withoutURL returns the error inside a *url.Error, which prints the request URL and with it
+// the key. Any other error is returned as it is.
+func withoutURL(err error) error {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) && urlErr.Err != nil {
+		return urlErr.Err
 	}
+	return err
 }
 
 // decode reads a 2xx body into out.
@@ -182,12 +203,7 @@ func decode(resp *Response, out any) error {
 
 // connectionError builds the error for an attempt that got no response.
 func connectionError(cfg *config, err error, attemptErr error) *ConnectionError {
-	cause := err
-	// A *url.Error prints the request URL, which can hold the key. Its inner error does not.
-	var urlErr *url.Error
-	if errors.As(err, &urlErr) && urlErr.Err != nil {
-		cause = urlErr.Err
-	}
+	cause := withoutURL(err)
 	var netErr net.Error
 	timedOut := errors.Is(attemptErr, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout())
 	message := "therundown: could not reach the API: " + cause.Error()
