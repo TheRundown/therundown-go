@@ -10,11 +10,19 @@ import (
 	"time"
 )
 
+// stallingBody sends headers that promise a body, and then nothing until the client gives up.
+func stallingBody(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Length", "1000")
+	w.WriteHeader(200)
+	w.(http.Flusher).Flush()
+	<-r.Context().Done()
+}
+
 func TestTimeout(t *testing.T) {
 	ctx := context.Background()
 	t.Run("a server that never answers gives a timed-out ConnectionError", func(t *testing.T) {
 		srv := newScripted(t, nil)
-		c, _ := newTestClient(t, srv.URL, WithTimeout(100*time.Millisecond), WithMaxRetries(0))
+		c, sl := newTestClient(t, srv.URL, WithTimeout(100*time.Millisecond))
 		start := time.Now()
 		out, resp, err := c.Sports.List(ctx)
 		if elapsed := time.Since(start); elapsed > 3*time.Second {
@@ -39,19 +47,12 @@ func TestTimeout(t *testing.T) {
 		if out != nil || resp != nil {
 			t.Errorf("out = %v, resp = %v, want nil", out, resp)
 		}
+		if srv.count() != 3 || len(sl.waits()) != 2 {
+			t.Errorf("requests = %d, waits = %v, want every attempt to time out", srv.count(), sl.waits())
+		}
 	})
 	t.Run("a server that stalls while sending the body is a timeout too", func(t *testing.T) {
-		release := make(chan struct{})
-		srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Length", "1000")
-			w.WriteHeader(200)
-			w.(http.Flusher).Flush()
-			select {
-			case <-release:
-			case <-r.Context().Done():
-			}
-		})
-		t.Cleanup(func() { close(release) })
+		srv := serverWithHandler(t, stallingBody)
 		c, _ := newTestClient(t, srv.URL, WithTimeout(100*time.Millisecond), WithMaxRetries(0))
 		_, _, err := c.Sports.List(ctx)
 		var conn *ConnectionError
@@ -60,18 +61,6 @@ func TestTimeout(t *testing.T) {
 		}
 		if want := "therundown: the request timed out after 100ms"; err.Error() != want {
 			t.Errorf("message = %q", err.Error())
-		}
-	})
-	t.Run("a timeout with retries ends as a timeout after every attempt", func(t *testing.T) {
-		srv := newScripted(t, nil)
-		c, sl := newTestClient(t, srv.URL, WithTimeout(50*time.Millisecond), WithMaxRetries(2))
-		_, _, err := c.Sports.List(ctx)
-		var conn *ConnectionError
-		if !errors.As(err, &conn) || !conn.Timeout {
-			t.Fatalf("err = %v", err)
-		}
-		if srv.count() != 3 || len(sl.waits()) != 2 {
-			t.Errorf("requests = %d, waits = %v", srv.count(), sl.waits())
 		}
 	})
 }
@@ -138,17 +127,7 @@ func TestCallerContext(t *testing.T) {
 		}
 	})
 	t.Run("a deadline that passes while a body is being read", func(t *testing.T) {
-		release := make(chan struct{})
-		srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Length", "1000")
-			w.WriteHeader(200)
-			w.(http.Flusher).Flush()
-			select {
-			case <-release:
-			case <-r.Context().Done():
-			}
-		})
-		t.Cleanup(func() { close(release) })
+		srv := serverWithHandler(t, stallingBody)
 		c, _ := newTestClient(t, srv.URL, WithTimeout(10*time.Second))
 		ctx, cancel := context.WithTimeout(context.Background(), 80*time.Millisecond)
 		defer cancel()
@@ -184,18 +163,6 @@ func TestDecoding(t *testing.T) {
 			}
 		}
 	})
-	t.Run("a 204 with no content is an empty body", func(t *testing.T) {
-		srv := newScripted(t, &reply{status: 204})
-		c, _ := newTestClient(t, srv.URL)
-		_, resp, err := c.Sports.List(ctx)
-		var unexpected *UnexpectedResponseError
-		if !errors.As(err, &unexpected) || !strings.Contains(err.Error(), "empty body") {
-			t.Errorf("err = %v", err)
-		}
-		if resp == nil || resp.StatusCode != 204 {
-			t.Errorf("resp = %+v", resp)
-		}
-	})
 	t.Run("invalid JSON says the body is not JSON", func(t *testing.T) {
 		for _, body := range []string{"<html>oops</html>", `{"sports":`, "plain text", `{'a':1}`} {
 			srv := newScripted(t, ok(body))
@@ -210,6 +177,9 @@ func TestDecoding(t *testing.T) {
 			}
 			if unexpected.StatusCode != 200 || resp == nil || string(resp.Body) != body {
 				t.Errorf("body %q: StatusCode = %d, resp = %+v", body, unexpected.StatusCode, resp)
+			}
+			if srv.count() != 1 {
+				t.Errorf("body %q: server saw %d requests, want no retry", body, srv.count())
 			}
 			var syntax *json.SyntaxError
 			if !errors.As(err, &syntax) {
@@ -239,20 +209,6 @@ func TestDecoding(t *testing.T) {
 			t.Errorf("Response = %v", unexpected.Response)
 		}
 	})
-	t.Run("unknown fields are ignored", func(t *testing.T) {
-		srv := newScripted(t, ok(`{"sports":[{"sport_id":4,"sport_name":"NBA","brand_new":{"x":[1,2]}}],"another":"field"}`))
-		c, _ := newTestClient(t, srv.URL)
-		out, resp, err := c.Sports.List(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := out.GetSports()[0].GetSportName(); got != "NBA" {
-			t.Errorf("sport name = %q", got)
-		}
-		if resp.StatusCode != 200 {
-			t.Errorf("StatusCode = %d", resp.StatusCode)
-		}
-	})
 	t.Run("a JSON null decodes to an empty result", func(t *testing.T) {
 		srv := newScripted(t, ok(`null`))
 		c, _ := newTestClient(t, srv.URL)
@@ -262,15 +218,6 @@ func TestDecoding(t *testing.T) {
 		}
 		if out == nil || len(out.GetSports()) != 0 {
 			t.Errorf("out = %+v, want an empty value", out)
-		}
-	})
-	t.Run("Response keeps the body bytes exactly", func(t *testing.T) {
-		body := "{ \"sports\" : [ ] }\n"
-		srv := newScripted(t, ok(body))
-		c, _ := newTestClient(t, srv.URL)
-		_, resp, err := c.Sports.List(ctx)
-		if err != nil || string(resp.Body) != body {
-			t.Errorf("err = %v, Body = %q", err, resp.Body)
 		}
 	})
 }

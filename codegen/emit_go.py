@@ -482,10 +482,8 @@ def query_statement(p: Param, expr: str, required: bool) -> str:
     name = json.dumps(p.name)
     if k == "csv_int":
         return f"q.ints({name}, {expr})"
-    if k == "csv_str":
-        return f"q.strs({name}, {expr})"
-    if k == "csv_enum":
-        return f"addCSV(&q, {name}, {expr})" if p.enum else f"q.strs({name}, {expr})"
+    if k in ("csv_str", "csv_enum"):
+        return f"addCSV(&q, {name}, {expr})"
     if k == "repeat":
         return f"addRepeated(&q, {name}, {expr})"
     if k == "boolean":

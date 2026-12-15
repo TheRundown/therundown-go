@@ -360,7 +360,7 @@ func (s *StreamService) Markets(ctx context.Context, params *MarketsStreamParams
 	}
 	var q query
 	q.ints("sport_ids", params.SportIDs)
-	q.strs("event_ids", params.EventIDs)
+	addCSV(&q, "event_ids", params.EventIDs)
 	q.ints("market_ids", params.MarketIDs)
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	q.flagTrue("main_line", params.MainLine)
@@ -386,7 +386,7 @@ func (s *StreamService) V1(ctx context.Context, params *V1StreamParams, opts ...
 	var q query
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	q.ints("sport_ids", params.SportIDs)
-	q.strs("event_ids", params.EventIDs)
+	addCSV(&q, "event_ids", params.EventIDs)
 	q.str("date", params.Date)
 	if params.V2Prices != nil && !*params.V2Prices {
 		q.add("v2_prices", "0")

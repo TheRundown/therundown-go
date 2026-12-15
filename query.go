@@ -76,13 +76,6 @@ func (q *query) ints(name string, values []int64) {
 	q.add(name, strings.Join(parts, ","))
 }
 
-// strs adds a list sent as one comma-separated value. An empty list adds nothing.
-func (q *query) strs(name string, values []string) {
-	if len(values) > 0 {
-		q.add(name, strings.Join(values, ","))
-	}
-}
-
 // time adds a point in time as an RFC 3339 string in UTC. A zero time adds nothing.
 func (q *query) time(name string, value time.Time) {
 	if !value.IsZero() {
@@ -90,7 +83,7 @@ func (q *query) time(name string, value time.Time) {
 	}
 }
 
-// addCSV adds a list of named values as one comma-separated value.
+// addCSV adds a list sent as one comma-separated value. An empty list adds nothing.
 func addCSV[T ~string](q *query, name string, values []T) {
 	if len(values) == 0 {
 		return

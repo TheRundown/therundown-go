@@ -180,9 +180,6 @@ func WithHeader(name, value string) Option {
 		// A call works on a copy of the client's settings, so the header map is copied before
 		// it changes.
 		c.header = c.header.Clone()
-		if c.header == nil {
-			c.header = http.Header{}
-		}
 		c.header.Set(name, value)
 	}
 }

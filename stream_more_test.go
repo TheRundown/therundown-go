@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -421,8 +422,8 @@ func TestOnStreamCloseWhenTheStreamEndsForGood(t *testing.T) {
 		if info.WillReconnect || info.RetryIn != 0 || info.Code != 1006 {
 			t.Errorf("close info = %+v", info)
 		}
-		if err, _ := nextError(t, stream); err == nil {
-			t.Errorf("the stream did not end with an error")
+		if err, _ := nextError(t, stream); !strings.Contains(err.Error(), "code 1006 and could not be restored in 1 attempt") {
+			t.Errorf("err = %v", err)
 		}
 	})
 }

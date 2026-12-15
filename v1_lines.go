@@ -30,7 +30,7 @@ func (s *V1LinesService) Best(ctx context.Context, eventIDs []string, params *V1
 		params = &V1LinesBestParams{}
 	}
 	var q query
-	q.strs("event_ids", eventIDs)
+	addCSV(&q, "event_ids", eventIDs)
 	q.str("odds_format", string(params.OddsFormat))
 	q.str("period", string(params.Period))
 	q.ints("affiliate_ids", params.AffiliateIDs)

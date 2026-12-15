@@ -173,16 +173,12 @@ func bodyString(body map[string]any, name string) string {
 }
 
 func bodyInt(body map[string]any, name string) int64 {
-	switch v := body[name].(type) {
-	case json.Number:
-		if n, err := v.Int64(); err == nil {
-			return n
-		}
-		if f, err := v.Float64(); err == nil {
-			return int64(f)
-		}
-	case float64:
-		return int64(v)
+	number, _ := body[name].(json.Number)
+	if n, err := number.Int64(); err == nil {
+		return n
+	}
+	if f, err := number.Float64(); err == nil {
+		return int64(f)
 	}
 	return 0
 }

@@ -41,8 +41,8 @@ func (s *EventsService) List(ctx context.Context, sportID int64, date string, pa
 	q.boolean("main_line", params.MainLine)
 	q.boolean("hide_closed", params.HideClosed)
 	q.boolean("hide_no_markets", params.HideNoMarkets)
-	q.strs("event_status", params.EventStatus)
-	q.strs("exclude_status", params.ExcludeStatus)
+	addCSV(&q, "event_status", params.EventStatus)
+	addCSV(&q, "exclude_status", params.ExcludeStatus)
 	q.str("line_scope", string(params.LineScope))
 	q.boolean("include_live", params.IncludeLive)
 	addRepeated(&q, "include", params.Include)
@@ -92,8 +92,8 @@ func (s *EventsService) ListByDate(ctx context.Context, date string, params *Eve
 	q.boolean("main_line", params.MainLine)
 	q.boolean("hide_closed", params.HideClosed)
 	q.boolean("hide_no_markets", params.HideNoMarkets)
-	q.strs("event_status", params.EventStatus)
-	q.strs("exclude_status", params.ExcludeStatus)
+	addCSV(&q, "event_status", params.EventStatus)
+	addCSV(&q, "exclude_status", params.ExcludeStatus)
 	q.str("line_scope", string(params.LineScope))
 	q.boolean("include_live", params.IncludeLive)
 	addRepeated(&q, "include", params.Include)
@@ -183,8 +183,8 @@ func (s *EventsService) Openers(ctx context.Context, sportID int64, date string,
 	q.ints("market_ids", params.MarketIDs)
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	q.boolean("main_line", params.MainLine)
-	q.strs("event_status", params.EventStatus)
-	q.strs("exclude_status", params.ExcludeStatus)
+	addCSV(&q, "event_status", params.EventStatus)
+	addCSV(&q, "exclude_status", params.ExcludeStatus)
 	q.boolean("hide_closed", params.HideClosed)
 	op := &operation{
 		method: "GET",
@@ -229,8 +229,8 @@ func (s *EventsService) Closing(ctx context.Context, sportID int64, date string,
 	q.ints("market_ids", params.MarketIDs)
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	q.boolean("main_line", params.MainLine)
-	q.strs("event_status", params.EventStatus)
-	q.strs("exclude_status", params.ExcludeStatus)
+	addCSV(&q, "event_status", params.EventStatus)
+	addCSV(&q, "exclude_status", params.ExcludeStatus)
 	q.boolean("hide_closed", params.HideClosed)
 	op := &operation{
 		method: "GET",

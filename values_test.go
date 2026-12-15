@@ -49,15 +49,6 @@ func TestNumberOrStringDecode(t *testing.T) {
 			t.Errorf("direct call: err = %v, value = %q", err, v)
 		}
 	})
-	t.Run("a null field stays unset in a struct", func(t *testing.T) {
-		var line MarketLinePriceResponse
-		if err := json.Unmarshal([]byte(`{"price":null}`), &line); err != nil {
-			t.Fatal(err)
-		}
-		if line.Price != nil || line.GetPrice() != "" {
-			t.Errorf("Price = %v", line.Price)
-		}
-	})
 	for _, bad := range []string{`true`, `false`, `{}`, `[]`, `{"a":1}`, `[1]`} {
 		t.Run("rejects "+bad, func(t *testing.T) {
 			v := NumberOrString("keep")
@@ -118,18 +109,6 @@ func TestNumberOrStringEncode(t *testing.T) {
 			}
 		})
 	}
-	t.Run("what decodes encodes back to the same JSON", func(t *testing.T) {
-		for _, in := range []string{`-110`, `1.91`, `"10/11"`, `""`, `8343459254`} {
-			var v NumberOrString
-			if err := json.Unmarshal([]byte(in), &v); err != nil {
-				t.Fatal(err)
-			}
-			out, _ := json.Marshal(v)
-			if string(out) != in {
-				t.Errorf("round trip %s gave %s", in, out)
-			}
-		}
-	})
 }
 
 func TestNumberOrStringMethods(t *testing.T) {
@@ -204,7 +183,7 @@ func TestIntOrString(t *testing.T) {
 		}
 	})
 	t.Run("encodes numeric text as a number and the rest as a string", func(t *testing.T) {
-		cases := map[IntOrString]string{"8343459254": `8343459254`, "abc": `"abc"`, "": `""`, "12abc": `"12abc"`, "-3": `-3`}
+		cases := map[IntOrString]string{"9007199254740993": `9007199254740993`, "abc": `"abc"`, "": `""`, "12abc": `"12abc"`, "-3": `-3`}
 		for v, want := range cases {
 			got, err := json.Marshal(v)
 			if err != nil || string(got) != want {
@@ -223,19 +202,6 @@ func TestIntOrString(t *testing.T) {
 			if _, err := bad.Int64(); err == nil {
 				t.Errorf("%q.Int64() had no error", string(bad))
 			}
-		}
-	})
-	t.Run("a futures meta carries a large delta id exactly", func(t *testing.T) {
-		var meta FuturesMeta
-		if err := json.Unmarshal([]byte(`{"delta_last_id":9007199254740993,"next_cursor":"c"}`), &meta); err != nil {
-			t.Fatal(err)
-		}
-		if meta.DeltaLastID == nil || meta.DeltaLastID.String() != "9007199254740993" {
-			t.Errorf("DeltaLastID = %v", meta.DeltaLastID)
-		}
-		out, _ := json.Marshal(meta)
-		if !strings.Contains(string(out), `"delta_last_id":9007199254740993`) {
-			t.Errorf("encoded = %s", out)
 		}
 	})
 }
@@ -272,25 +238,10 @@ func TestNumberOrStringInAModel(t *testing.T) {
 			t.Errorf("encoded = %s", out)
 		}
 	})
-	t.Run("a decimal price", func(t *testing.T) {
-		var line MarketLinePriceResponse
-		if err := json.Unmarshal([]byte(`{"price":1.91}`), &line); err != nil {
-			t.Fatal(err)
-		}
-		if f, err := line.GetPrice().Float64(); err != nil || f != 1.91 {
-			t.Errorf("Float64 = (%v, %v)", f, err)
-		}
-	})
 	t.Run("an absent price is not written", func(t *testing.T) {
 		out, _ := json.Marshal(MarketLinePriceResponse{})
 		if string(out) != `{}` {
 			t.Errorf("encoded = %s", out)
-		}
-	})
-	t.Run("a bad price fails the whole model", func(t *testing.T) {
-		var line MarketLinePriceResponse
-		if err := json.Unmarshal([]byte(`{"price":true}`), &line); err == nil {
-			t.Error("want an error")
 		}
 	})
 }

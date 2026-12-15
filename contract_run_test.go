@@ -66,8 +66,8 @@ func TestContract(t *testing.T) {
 				if ct := got.Header.Get("Content-Type"); ct != "application/json" {
 					t.Errorf("Content-Type = %q", ct)
 				}
-			} else if len(got.Body) != 0 {
-				t.Errorf("unexpected request body %q", got.Body)
+			} else if len(got.Body) != 0 || got.Header.Get("Content-Type") != "" {
+				t.Errorf("unexpected request body %q with Content-Type %q", got.Body, got.Header.Get("Content-Type"))
 			}
 			if resp == nil || resp.StatusCode != 200 || resp.Tier() != "ultra" {
 				t.Errorf("response metadata = %+v", resp)

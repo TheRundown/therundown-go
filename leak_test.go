@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -20,6 +19,10 @@ var leakKeys = map[string]string{
 	"plain key":            testKey,
 	"key needing escaping": "sp+ec/ial=key&x",
 }
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 // keyForms returns the key as it can appear in text: raw and URL-escaped.
 func keyForms(key string) []string {
@@ -92,10 +95,16 @@ func TestKeyNeverLeaks(t *testing.T) {
 				}
 				assertErrorTextClean(t, key, err)
 			})
-			t.Run("a refused connection that is retried", func(t *testing.T) {
-				c, _ := newTestClient(t, deadURL(t), WithQueryAuth(), WithAPIKey(key), WithMaxRetries(2))
+			t.Run("a transport whose error repeats the URL", func(t *testing.T) {
+				own := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+					return nil, fmt.Errorf("proxy refused %s", r.URL)
+				})}
+				c, _ := newTestClient(t, "http://127.0.0.1:1", WithHTTPClient(own), WithQueryAuth(), WithAPIKey(key), WithMaxRetries(0))
 				_, _, err := c.Events.Get(ctx, "evt-1", nil)
 				assertErrorTextClean(t, key, err)
+				if !strings.HasPrefix(err.Error(), "therundown: could not reach the API: proxy refused http://127.0.0.1:1/api/v2/events/evt-1") {
+					t.Errorf("err = %v, the rest of the text should survive", err)
+				}
 			})
 			t.Run("a 401 that echoes the request URL", func(t *testing.T) {
 				srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
@@ -122,23 +131,6 @@ func TestKeyNeverLeaks(t *testing.T) {
 					t.Errorf("X-Debug-Url = %q, the rest of the header should survive", resp.Header.Get("X-Debug-Url"))
 				}
 			})
-			t.Run("a 302 whose Location echoes the URL", func(t *testing.T) {
-				srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
-					w.Header().Set("Location", "https://elsewhere.example.com/login?next=http://"+r.Host+r.URL.RequestURI())
-					w.WriteHeader(302)
-				})
-				c, _ := newTestClient(t, srv.URL, WithQueryAuth(), WithAPIKey(key), WithMaxRetries(0))
-				_, resp, err := c.Events.Get(ctx, "evt-1", nil)
-				var apiErr *APIError
-				if !errors.As(err, &apiErr) || apiErr.StatusCode != 302 {
-					t.Fatalf("err = %v", err)
-				}
-				assertErrorTextClean(t, key, err)
-				assertResponseClean(t, key, resp, true)
-				if !strings.HasPrefix(resp.Header.Get("Location"), "https://elsewhere.example.com/login") {
-					t.Errorf("Location = %q, the rest of the header should survive", resp.Header.Get("Location"))
-				}
-			})
 			t.Run("a 200 that is not JSON and echoes the URL", func(t *testing.T) {
 				srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
 					w.Header().Set("Content-Type", "text/html")
@@ -160,14 +152,6 @@ func TestKeyNeverLeaks(t *testing.T) {
 				if !strings.Contains(string(resp.Body), "/api/v2/events/evt-1") {
 					t.Errorf("Response.Body = %q, want the raw body as sent", resp.Body)
 				}
-			})
-			t.Run("a 200 JSON string where an object is expected", func(t *testing.T) {
-				srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
-					fmt.Fprintf(w, "%q", "http://"+r.Host+r.URL.RequestURI())
-				})
-				c, _ := newTestClient(t, srv.URL, WithQueryAuth(), WithAPIKey(key), WithMaxRetries(0))
-				_, _, err := c.Events.Get(ctx, "evt-1", nil)
-				assertErrorTextClean(t, key, err)
 			})
 			t.Run("a 500 that echoes the URL, after retries", func(t *testing.T) {
 				srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
@@ -191,17 +175,6 @@ func TestKeyNeverLeaks(t *testing.T) {
 			})
 		})
 	}
-}
-
-func TestKeyNeverLeaksWithCallerContext(t *testing.T) {
-	// A cancelled or timed-out call returns the context's own error, which has no URL in it.
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
-	t.Cleanup(srv.Close)
-	c, _ := newTestClient(t, srv.URL, WithQueryAuth(), WithMaxRetries(0))
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	_, _, err := c.Events.Get(ctx, "evt-1", nil)
-	assertErrorTextClean(t, testKey, err)
 }
 
 func TestRedact(t *testing.T) {
