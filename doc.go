@@ -9,8 +9,10 @@
 //	client := therundown.NewClient()
 //
 //	// Today's NBA games with the main moneyline, spread and total.
-//	today := time.Now().Format(time.DateOnly)
+//	const offset = 300 // minutes behind UTC: US Eastern standard time
+//	today := time.Now().UTC().Add(-offset * time.Minute).Format(time.DateOnly)
 //	result, resp, err := client.Events.List(ctx, 4, today, &therundown.EventsListParams{
+//		Offset: therundown.Int64(offset),
 //		MarketIDs: []int64{1, 2, 3},
 //		MainLine:  therundown.Bool(true),
 //	})

@@ -17,8 +17,10 @@ func main() {
 	ctx := context.Background()
 
 	// Today's NBA games with moneyline, spread and total main lines from two sportsbooks.
-	today := time.Now().Format(time.DateOnly)
+	const offset = 300 // minutes behind UTC: US Eastern standard time
+	today := time.Now().UTC().Add(-offset * time.Minute).Format(time.DateOnly)
 	result, resp, err := client.Events.List(ctx, 4, today, &therundown.EventsListParams{
+		Offset:       therundown.Int64(offset),
 		MarketIDs:    []int64{1, 2, 3},
 		AffiliateIDs: []int64{19, 23},
 		MainLine:     therundown.Bool(true),

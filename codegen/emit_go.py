@@ -558,10 +558,7 @@ def method_doc(op: Operation, paged: bool = False) -> str:
         paragraphs.append(sentence(detail))
     args_doc: List[str] = []
     for p in op.path_params:
-        text = sentence(summarize(p.doc, 200) or p.name)
-        if (p.kind == "date" or p.name == "date") and "time.DateOnly" not in text:
-            text += " For today: time.Now().Format(time.DateOnly)."
-        args_doc.append(f"- {go_arg(p.name)}: {lower_first(text)}")
+        args_doc.append(f"- {go_arg(p.name)}: {lower_first(sentence(summarize(p.doc, 200) or p.name))}")
     for p in required_params(op):
         args_doc.append(f"- {go_arg(p.name)}: {lower_first(param_text(p) or p.name)}")
     if op.body is not None:

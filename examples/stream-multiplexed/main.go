@@ -26,9 +26,12 @@ func run(ctx context.Context) error {
 	}
 	defer stream.Close()
 
+	const offset = 300 // minutes behind UTC: US Eastern standard time
+	today := time.Now().UTC().Add(-offset * time.Minute).Format(time.DateOnly)
 	_, err = stream.Subscribe(ctx, therundown.ChannelScores, &therundown.SubscriptionParams{
 		SportIDs: []int64{4},
-		Date:     time.Now().Format(time.DateOnly),
+		Date:     today,
+		Offset:   therundown.Int64(offset),
 		Snapshot: true,
 	})
 	if err != nil {
