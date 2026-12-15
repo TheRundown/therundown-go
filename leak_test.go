@@ -102,7 +102,7 @@ func TestKeyNeverLeaks(t *testing.T) {
 				c, _ := newTestClient(t, "http://127.0.0.1:1", WithHTTPClient(own), WithQueryAuth(), WithAPIKey(key), WithMaxRetries(0))
 				_, _, err := c.Events.Get(ctx, "evt-1", nil)
 				assertErrorTextClean(t, key, err)
-				if !strings.Contains(err.Error(), "proxy refused http://127.0.0.1:1/api/v2/events/evt-1") {
+				if !strings.HasPrefix(err.Error(), "therundown: could not reach the API: proxy refused http://127.0.0.1:1/api/v2/events/evt-1") {
 					t.Errorf("err = %v, the rest of the text should survive", err)
 				}
 			})
