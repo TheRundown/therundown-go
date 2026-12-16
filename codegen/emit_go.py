@@ -76,8 +76,8 @@ def model_name(name: str) -> str:
 
 
 def plain(text: str) -> str:
-    """Go comments have no markup for code."""
-    return text.replace("`", "")
+    """Go comments have no markup for code, and a link is its address."""
+    return re.sub(r"\[([^\]]*)\]\(([^)]*)\)", r"\1 (\2)", text).replace("`", "")
 
 
 def comment(*paragraphs: str | list[str], indent: str = "") -> str:

@@ -287,8 +287,8 @@ type MarketLinePriceResponse struct {
 	DeepLink *string `json:"deep_link,omitempty"`
 	// USD size or max stake, depending on the affiliate. A missing field means no reading is stored.
 	// Polymarket and Polymarket US can return a stored zero. Read closed_at for the price's closed
-	// status. See [liquidity and max stake by
-	// book](https://docs.therundown.io/reference/data-model#liquidity-and-max-stake-by-book).
+	// status. See liquidity and max stake by book
+	// (https://docs.therundown.io/reference/data-model#liquidity-and-max-stake-by-book).
 	LiquidityUSD *float64 `json:"liquidity_usd,omitempty"`
 	// Timestamp of the most recent update to this record, in UTC.
 	UpdatedAt *string `json:"updated_at,omitempty"`
@@ -975,8 +975,8 @@ type MarketHistoryMeta struct {
 // MarketLinePriceHistory is one stored update to a sportsbook line price.
 type MarketLinePriceHistory struct {
 	// USD size or max stake stored with this history row. The field is omitted when no reading was
-	// recorded. A recorded zero remains a number. See [liquidity and max stake by
-	// book](https://docs.therundown.io/reference/data-model#liquidity-and-max-stake-by-book).
+	// recorded. A recorded zero remains a number. See liquidity and max stake by book
+	// (https://docs.therundown.io/reference/data-model#liquidity-and-max-stake-by-book).
 	LiquidityUSD *float64 `json:"liquidity_usd,omitempty"`
 	// Identifier of this market line price history record.
 	ID *int64 `json:"id,omitempty"`
@@ -1833,9 +1833,9 @@ type FuturesProgressPhase struct {
 // FuturesProgress is the competition's live non-odds state (a leaderboard or a standings table),
 // refreshed on its own cycle, independent of the odds board. entries[].participant_id is the same
 // participant ID space markets[].participants[].id uses, so a progress row joins directly to a
-// price. See [Competition Stats
-// (Progress)](https://docs.therundown.io/guides/futures#competition-stats-progress) for the full
-// field list per kind.
+// price. See Competition Stats (Progress)
+// (https://docs.therundown.io/guides/futures#competition-stats-progress) for the full field list
+// per kind.
 type FuturesProgress struct {
 	// Which document shape context/entries follow. Live today: stroke_play_leaderboard (golf) and
 	// league_standings (team-sport championships).

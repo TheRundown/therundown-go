@@ -65,8 +65,8 @@ func (s *StatsService) Sample(ctx context.Context, opts ...Option) (*StatsSample
 // a fully processed game box; empty matching data remains an empty list. Authenticate server-side
 // using X-TheRundown-Key, or the legacy key query parameter. Availability, bookmaker/period
 // filters, history depth and data delay follow the API key's plan. Production statistics use the
-// key's game, season, history and live-stat capabilities; see [Stats
-// Access](https://docs.therundown.io/guides/stats-access).
+// key's game, season, history and live-stat capabilities; see Stats Access
+// (https://docs.therundown.io/guides/stats-access).
 //
 // Arguments:
 //
@@ -103,8 +103,8 @@ func (s *StatsService) ForEvent(ctx context.Context, eventID string, params *Sta
 // identity once and event-specific completion metadata; use this for an event box score.
 // Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
 // Availability, bookmaker/period filters, history depth and data delay follow the API key's plan.
-// Production statistics use the key's game, season, history and live-stat capabilities; see
-// [Stats Access](https://docs.therundown.io/guides/stats-access).
+// Production statistics use the key's game, season, history and live-stat capabilities; see Stats
+// Access (https://docs.therundown.io/guides/stats-access).
 //
 // Arguments:
 //
