@@ -732,37 +732,32 @@ def go_literal(p: Param, value: Any, required: bool) -> str:
 
 
 def emit_contract_test(api: Api) -> str:
-    out = [HEADER, "package therundown\n\n", 'import (\n\t"context"\n\t"time"\n)\n\n']
-    out.append("// One sample call for every operation, with the exact request it must produce. The table is\n// run by TestContract in contract_run_test.go.\nvar contractCases = []contractCase{\n")
+    cases = []
     for op in api.operations:
-        row = testdata.sample_call(op)
-        args: List[str] = ["ctx"]
-        for arg, p in zip(row["pathArgs"], op.path_params):
-            value = arg["value"]
+        sample = testdata.sample_call(op)
+        args: List[str] = ["background"]
+        for value, p in zip(sample.path_args, op.path_params):
             args.append(str(int(value)) if path_arg_type(p) == "int64" else json.dumps(value))
-        by_name = {a["name"]: a for a in row["queryArgs"]}
         for p in required_params(op):
-            args.append(go_literal(p, by_name[p.name]["value"], True))
-        pre = ""
+            args.append(go_literal(p, sample.query_args[p.name], True))
+        body = ""
         if op.body is not None:
-            pre = f"\t\t\tbody := new({op.body.ref})\n\t\t\tmustDecode({json.dumps(json.dumps(row['body']))}, body)\n"
+            body = f"\t\tbody := new({op.body.ref})\n\t\tmustDecode(`{sample.body}`, body)\n"
             args.append("body")
         optional = optional_params(op)
         if optional:
-            fields = ", ".join(f"{go_field(p.name)}: {go_literal(p, by_name[p.name]['value'], False)}" for p in optional)
+            fields = ", ".join(f"{go_field(p.name)}: {go_literal(p, sample.query_args[p.name], False)}" for p in optional)
             args.append(f"&{params_type(op)}{{{fields}}}")
         call = f"c.{'.'.join(go_name(r) for r in op.resource)}.{method_name(op)}({', '.join(args)})"
-        query = ", ".join("{" + json.dumps(n) + ", " + json.dumps(v) + "}" for n, v in row["expectedQuery"])
-        out.append("\t{\n")
-        out.append(f"\t\tid: {json.dumps(op.id)}, name: {json.dumps(accessor(op))}, method: {json.dumps(op.http_method)}, path: {json.dumps(row['expectedPath'])},\n")
-        out.append(f"\t\tquery: [][2]string{{{query}}},\n")
-        if op.body is not None:
-            out.append(f"\t\tbody: {json.dumps(json.dumps(row['body'], sort_keys=True))},\n")
-        out.append("\t\tcall: func(ctx context.Context, c *Client) (any, *Response, error) {\n")
-        out.append(pre)
-        out.append(f"\t\t\treturn {call}\n\t\t}},\n\t}},\n")
-    out.append("}\n\n// contractTime keeps the time import in use when no sample call needs it.\nvar _ = time.UTC\n")
-    return "".join(out)
+        cases.append(f"\t{{{json.dumps(op.id)}, `{sample.request}`, func(c *Client) (any, *Response, error) {{\n{body}\t\treturn {call}\n\t}}}},\n")
+    return f"""{HEADER}package therundown
+
+import "time"
+
+// A call of each operation, and the request it must send. TestContract runs them.
+var contractCases = []contractCase{{
+{"".join(cases)}}}
+"""
 
 
 # --------------------------------------------------------------------------

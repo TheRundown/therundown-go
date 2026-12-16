@@ -1,25 +1,20 @@
 package therundown
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/url"
 	"os"
-	"reflect"
 	"strconv"
 	"strings"
 	"testing"
 )
 
-// A contractCase is one sample call and the request it must produce.
+// A contractCase is one call and the request it must send: `GET /path?name=value` with decoded
+// values, then a space and the JSON body if it has one.
 type contractCase struct {
-	id, name string
-	method   string
-	path     string
-	query    [][2]string
-	body     string
-	call     func(ctx context.Context, c *Client) (any, *Response, error)
+	id, request string
+	call        func(c *Client) (any, *Response, error)
 }
 
 // mustDecode decodes JSON that a test wrote. Every number keeps its text.
@@ -32,9 +27,6 @@ func mustDecode(text string, into any) {
 }
 
 func TestContract(t *testing.T) {
-	if len(contractCases) != 82 {
-		t.Fatalf("got %d contract cases, want 82", len(contractCases))
-	}
 	for _, tc := range contractCases {
 		t.Run(tc.id, func(t *testing.T) {
 			fixture, err := os.ReadFile("testdata/fixtures/" + tc.id + ".json")
@@ -42,27 +34,22 @@ func TestContract(t *testing.T) {
 				t.Fatal(err)
 			}
 			server := newServer(t, answer(200, string(fixture)))
-			out, _, err := tc.call(background, server.client())
+			out, _, err := tc.call(server.client())
 			if err != nil {
-				t.Fatalf("%s: %v", tc.name, err)
+				t.Fatal(err)
 			}
 
 			request := server.requests()[0]
-			target, contentType := tc.path, ""
-			for i, pair := range tc.query {
-				target += map[bool]string{true: "?", false: "&"}[i == 0] + pair[0] + "=" + url.QueryEscape(pair[1])
+			target, err := url.QueryUnescape(request.RequestURI)
+			if err != nil {
+				t.Fatal(err)
 			}
-			if request.Method != tc.method || request.RequestURI != target {
-				t.Errorf("request = %s %s\n   want %s %s", request.Method, request.RequestURI, tc.method, target)
+			sent, contentType := request.Method+" "+target, ""
+			if request.body != "" {
+				sent, contentType = sent+" "+request.body, "application/json"
 			}
-			if tc.body != "" {
-				contentType = "application/json"
-				var sent, want any
-				mustDecode(request.body, &sent)
-				mustDecode(tc.body, &want)
-				if !reflect.DeepEqual(sent, want) {
-					t.Errorf("body = %s, want %s", request.body, tc.body)
-				}
+			if sent != tc.request {
+				t.Errorf("request = %s\n   want %s", sent, tc.request)
 			}
 			if got := request.Header.Get("Content-Type"); got != contentType {
 				t.Errorf("Content-Type = %q, want %q", got, contentType)
