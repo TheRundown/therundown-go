@@ -374,6 +374,7 @@ func TestStreamReconnectsAfterAClose(t *testing.T) {
 		t.Errorf("the first open reported reconnected")
 	}
 	first.send(frame(t, "markets_price_main_line"))
+	closing := time.Now()
 	first.close(websocket.StatusGoingAway, "max_lifetime:reconnect_normally")
 
 	info := receive(t, closes, "the close callback")
@@ -381,6 +382,9 @@ func TestStreamReconnectsAfterAClose(t *testing.T) {
 		t.Errorf("close info = %+v", info)
 	}
 	second := server.next()
+	if waited := time.Since(closing); waited < info.RetryIn {
+		t.Errorf("reconnected after %s, want at least %s", waited, info.RetryIn)
+	}
 	if reconnected := receive(t, opens, "the second open"); !reconnected {
 		t.Errorf("the second open did not report reconnected")
 	}
