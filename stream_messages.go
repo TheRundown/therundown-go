@@ -2,6 +2,7 @@ package therundown
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 )
@@ -431,11 +432,11 @@ func (*GameStatsDelta) MessageType() string { return "delta" }
 // data is read afterwards, once its type is known.
 type frameHead struct {
 	Type         string               `json:"type"`
-	Meta         *StreamMeta          `json:"meta"`
+	Meta         StreamMeta           `json:"meta"`
 	Data         json.RawMessage      `json:"data"`
 	ID           string               `json:"id"`
 	Sequence     int64                `json:"sequence"`
-	SubSequence  *int64               `json:"sub_sequence"`
+	SubSequence  int64                `json:"sub_sequence"`
 	DeltaLastID  IntOrString          `json:"delta_last_id"`
 	Channel      string               `json:"channel"`
 	SnapshotType string               `json:"snapshot_type"`
@@ -456,50 +457,32 @@ func payload[T any](data json.RawMessage) (*T, error) {
 	if len(data) == 0 {
 		return out, nil
 	}
-	if err := json.Unmarshal(data, out); err != nil {
-		return nil, err
-	}
-	return out, nil
+	return out, json.Unmarshal(data, out)
 }
 
 // decodeFrame turns a frame into a message. It returns nil for a frame that is not a JSON
 // object, which is ignored. On the V1 stream a message of an unknown type is a line change.
 func decodeFrame(raw []byte, v1 bool) (*frameHead, StreamMessage) {
-	trimmed := bytes.TrimLeft(raw, " \t\r\n")
-	if len(trimmed) == 0 || trimmed[0] != '{' {
+	if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) {
 		return nil, nil
 	}
-	head := &frameHead{}
-	base := frameBase{raw: raw}
-	if err := json.Unmarshal(raw, head); err != nil {
-		var typeErr *json.UnmarshalTypeError
-		if !errors.As(err, &typeErr) {
-			return nil, nil
-		}
-		// A field has a type this version does not expect. What could be read is kept.
-		head.setKind()
-		return head, &UnknownFrame{frameBase: base, Type: head.kind, Err: err}
+	head, base := &frameHead{}, frameBase{raw: raw}
+	err := json.Unmarshal(raw, head)
+	var typeErr *json.UnmarshalTypeError
+	if err != nil && !errors.As(err, &typeErr) {
+		return nil, nil
 	}
-	head.setKind()
-	message, err := head.message(base, v1)
+	head.kind = cmp.Or(head.Type, head.Meta.Type)
+	head.Meta.Type = cmp.Or(head.Meta.Type, head.kind)
+	var message StreamMessage
+	if err == nil {
+		message, err = head.message(base, v1)
+	}
 	if err != nil {
+		// A field has a type this version does not expect. What could be read is kept.
 		return head, &UnknownFrame{frameBase: base, Type: head.kind, Err: err}
 	}
 	return head, message
-}
-
-func (h *frameHead) setKind() {
-	h.kind = h.Type
-	if h.kind == "" && h.Meta != nil {
-		h.kind = h.Meta.Type
-	}
-}
-
-func (h *frameHead) meta() StreamMeta {
-	if h.Meta != nil {
-		return *h.Meta
-	}
-	return StreamMeta{Type: h.kind}
 }
 
 // message builds the typed message for a frame.
@@ -508,22 +491,22 @@ func (h *frameHead) message(base frameBase, v1 bool) (StreamMessage, error) {
 	switch h.kind {
 	case "market_price":
 		data, err := payload[MarketPriceUpdate](h.Data)
-		return &MarketPriceMessage{frameBase: base, Meta: h.meta(), Data: data}, err
+		return &MarketPriceMessage{frameBase: base, Meta: h.Meta, Data: data}, err
 	case "score":
 		data, err := payload[ScoreUpdate](h.Data)
-		return &ScoreMessage{frameBase: base, Meta: h.meta(), Data: data}, err
+		return &ScoreMessage{frameBase: base, Meta: h.Meta, Data: data}, err
 	case "play":
 		data, err := payload[PlayUpdate](h.Data)
-		return &PlayMessage{frameBase: base, Meta: h.meta(), Data: data}, err
+		return &PlayMessage{frameBase: base, Meta: h.Meta, Data: data}, err
 	case "game_stats":
 		data, err := payload[GameStatsUpdate](h.Data)
-		return &GameStatsMessage{frameBase: base, Meta: h.meta(), Data: data}, err
+		return &GameStatsMessage{frameBase: base, Meta: h.Meta, Data: data}, err
 	case "heartbeat":
 		data, err := payload[StreamHeartbeat](h.Data)
-		return &HeartbeatMessage{frameBase: base, Meta: h.meta(), Data: data}, err
+		return &HeartbeatMessage{frameBase: base, Meta: h.Meta, Data: data}, err
 	case "usage":
 		data, err := payload[StreamUsage](h.Data)
-		return &UsageMessage{frameBase: base, Meta: h.meta(), Data: data}, err
+		return &UsageMessage{frameBase: base, Meta: h.Meta, Data: data}, err
 	case "error":
 		return &StreamErrorFrame{frameBase: base, ID: h.ID, Code: h.Code, Message: h.Message, Sequence: h.Sequence}, nil
 	case "subscribed":
@@ -553,9 +536,9 @@ func (h *frameHead) message(base frameBase, v1 bool) (StreamMessage, error) {
 	case "delta":
 		return h.delta(base)
 	default:
-		if v1 && h.Type == "" && h.Meta != nil && h.kind != "" {
+		if v1 && h.Type == "" && h.kind != "" {
 			data, err := payload[V1LineUpdate](h.Data)
-			return &V1LineMessage{frameBase: base, Meta: *h.Meta, Data: data}, err
+			return &V1LineMessage{frameBase: base, Meta: h.Meta, Data: data}, err
 		}
 	}
 	return &UnknownFrame{frameBase: base, Type: h.kind}, nil
@@ -572,24 +555,20 @@ func (h *frameHead) delta(base frameBase) (StreamMessage, error) {
 			return nil, err
 		}
 	}
-	var sub int64
-	if h.SubSequence != nil {
-		sub = *h.SubSequence
-	}
 	deltaLastID := string(h.DeltaLastID)
 	switch inner.Meta.Type {
 	case "market_price":
 		data, err := payload[MarketPriceUpdate](inner.Data)
-		return &MarketPriceDelta{frameBase: base, ID: h.ID, Sequence: h.Sequence, SubSequence: sub, DeltaLastID: deltaLastID, Meta: inner.Meta, Data: data}, err
+		return &MarketPriceDelta{frameBase: base, ID: h.ID, Sequence: h.Sequence, SubSequence: h.SubSequence, DeltaLastID: deltaLastID, Meta: inner.Meta, Data: data}, err
 	case "score":
 		data, err := payload[ScoreUpdate](inner.Data)
-		return &ScoreDelta{frameBase: base, ID: h.ID, Sequence: h.Sequence, SubSequence: sub, DeltaLastID: deltaLastID, Meta: inner.Meta, Data: data}, err
+		return &ScoreDelta{frameBase: base, ID: h.ID, Sequence: h.Sequence, SubSequence: h.SubSequence, DeltaLastID: deltaLastID, Meta: inner.Meta, Data: data}, err
 	case "play":
 		data, err := payload[PlayUpdate](inner.Data)
-		return &PlayDelta{frameBase: base, ID: h.ID, Sequence: h.Sequence, SubSequence: sub, DeltaLastID: deltaLastID, Meta: inner.Meta, Data: data}, err
+		return &PlayDelta{frameBase: base, ID: h.ID, Sequence: h.Sequence, SubSequence: h.SubSequence, DeltaLastID: deltaLastID, Meta: inner.Meta, Data: data}, err
 	case "game_stats":
 		data, err := payload[GameStatsUpdate](inner.Data)
-		return &GameStatsDelta{frameBase: base, ID: h.ID, Sequence: h.Sequence, SubSequence: sub, DeltaLastID: deltaLastID, Meta: inner.Meta, Data: data}, err
+		return &GameStatsDelta{frameBase: base, ID: h.ID, Sequence: h.Sequence, SubSequence: h.SubSequence, DeltaLastID: deltaLastID, Meta: inner.Meta, Data: data}, err
 	}
 	return &UnknownFrame{frameBase: base, Type: h.kind}, nil
 }

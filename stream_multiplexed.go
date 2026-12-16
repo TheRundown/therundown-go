@@ -3,8 +3,11 @@ package therundown
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"iter"
+	"maps"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -79,70 +82,47 @@ type SubscriptionParams struct {
 	ResumePlays map[string]int64
 }
 
-// subscriptionWire is SubscriptionParams as the API reads it.
-type subscriptionWire struct {
-	SportIDs        []int64     `json:"sport_ids,omitempty"`
-	EventIDs        []string    `json:"event_ids,omitempty"`
-	MarketIDs       []int64     `json:"market_ids,omitempty"`
-	AffiliateIDs    []int64     `json:"affiliate_ids,omitempty"`
-	MainLine        bool        `json:"main_line,omitempty"`
-	IncludeLive     *bool       `json:"include_live,omitempty"`
-	LiquidityOnly   bool        `json:"exclude_liquidity_only,omitempty"`
-	ExcludeAlts     []int64     `json:"exclude_alternates_affiliate_ids,omitempty"`
-	Snapshot        bool        `json:"snapshot,omitempty"`
-	Date            string      `json:"date,omitempty"`
-	Offset          string      `json:"offset,omitempty"`
-	ParticipantIDs  []int64     `json:"participant_ids,omitempty"`
-	ParticipantType string      `json:"participant_type,omitempty"`
-	HideNoMarkets   bool        `json:"hide_no_markets,omitempty"`
-	EventStatus     string      `json:"event_status,omitempty"`
-	ExcludeStatus   string      `json:"exclude_status,omitempty"`
-	Limit           *int64      `json:"limit,omitempty"`
-	BeforeSequence  *int64      `json:"before_sequence,omitempty"`
-	AfterSequence   *int64      `json:"after_sequence,omitempty"`
-	Resume          *resumeWire `json:"resume,omitempty"`
-}
-
-type resumeWire struct {
-	Plays map[string]int64 `json:"plays"`
-}
-
-func (p *SubscriptionParams) wire() *subscriptionWire {
-	out := &subscriptionWire{
-		SportIDs:        p.SportIDs,
-		EventIDs:        p.EventIDs,
-		MarketIDs:       p.MarketIDs,
-		AffiliateIDs:    p.AffiliateIDs,
-		MainLine:        p.MainLine,
-		IncludeLive:     p.IncludeLive,
-		LiquidityOnly:   p.ExcludeLiquidityOnly,
-		ExcludeAlts:     p.ExcludeAlternatesAffiliateIDs,
-		Snapshot:        p.Snapshot,
-		Date:            p.Date,
-		ParticipantIDs:  p.ParticipantIDs,
-		ParticipantType: string(p.ParticipantType),
-		HideNoMarkets:   p.HideNoMarkets,
-		EventStatus:     strings.Join(p.EventStatus, ","),
-		ExcludeStatus:   strings.Join(p.ExcludeStatus, ","),
-		Limit:           p.Limit,
-		BeforeSequence:  p.BeforeSequence,
-		AfterSequence:   p.AfterSequence,
+// wire returns the parameters as the API reads them. One that is not set is left out.
+func (p *SubscriptionParams) wire() map[string]any {
+	wire := map[string]any{
+		"sport_ids":                        p.SportIDs,
+		"event_ids":                        p.EventIDs,
+		"market_ids":                       p.MarketIDs,
+		"affiliate_ids":                    p.AffiliateIDs,
+		"main_line":                        p.MainLine,
+		"include_live":                     p.IncludeLive,
+		"exclude_liquidity_only":           p.ExcludeLiquidityOnly,
+		"exclude_alternates_affiliate_ids": p.ExcludeAlternatesAffiliateIDs,
+		"snapshot":                         p.Snapshot,
+		"date":                             p.Date,
+		"participant_ids":                  p.ParticipantIDs,
+		"participant_type":                 p.ParticipantType,
+		"hide_no_markets":                  p.HideNoMarkets,
+		"event_status":                     strings.Join(p.EventStatus, ","),
+		"exclude_status":                   strings.Join(p.ExcludeStatus, ","),
+		"limit":                            p.Limit,
+		"before_sequence":                  p.BeforeSequence,
+		"after_sequence":                   p.AfterSequence,
 	}
 	if p.Offset != nil {
-		out.Offset = strconv.FormatInt(*p.Offset, 10)
+		wire["offset"] = strconv.FormatInt(*p.Offset, 10)
 	}
 	if p.ResumePlays != nil {
-		out.Resume = &resumeWire{Plays: p.ResumePlays}
+		wire["resume"] = map[string]any{"plays": p.ResumePlays}
 	}
-	return out
+	maps.DeleteFunc(wire, func(_ string, value any) bool {
+		v := reflect.ValueOf(value)
+		return v.IsZero() || v.Kind() == reflect.Slice && v.Len() == 0
+	})
+	return wire
 }
 
 // streamAction is a request the client sends on the multiplexed stream.
 type streamAction struct {
-	Action  string            `json:"action"`
-	ID      string            `json:"id,omitempty"`
-	Channel Channel           `json:"channel,omitempty"`
-	Params  *subscriptionWire `json:"params,omitempty"`
+	Action  string  `json:"action"`
+	ID      string  `json:"id,omitempty"`
+	Channel Channel `json:"channel,omitempty"`
+	Params  any     `json:"params,omitempty"`
 }
 
 // A Subscription is one subscription on the multiplexed stream.
@@ -174,19 +154,28 @@ type registration struct {
 	id      string
 	channel Channel
 	params  SubscriptionParams
-	// answer receives the result of the first subscribe. It is nil once that result is in.
-	answer chan subscribeResult
-	// sentOn is the number of the connection the subscribe was last sent on.
-	sentOn uint64
+	// answer receives the result of the first subscribe, once: answered says it is in.
+	answer   chan error
+	answered bool
 	// lastSubSequence is the last sub_sequence seen, for gap detection.
 	lastSubSequence int64
 	// playCursors holds the last play sequence seen per event, for replay after a reconnect.
 	playCursors map[string]int64
 }
 
-type subscribeResult struct {
-	subscription *Subscription
-	err          error
+// played moves the play cursor of an event forward, never back.
+func (r *registration) played(event string, sequence int64) {
+	if event != "" && sequence > r.playCursors[event] {
+		r.playCursors[event] = sequence
+	}
+}
+
+// settle gives a waiting Subscribe its result.
+func (r *registration) settle(err error) {
+	if !r.answered {
+		r.answered = true
+		r.answer <- err
+	}
 }
 
 // A MultiplexedStream is the multiplexed stream (/api/v2/ws): several subscriptions over one
@@ -199,14 +188,15 @@ type subscribeResult struct {
 type MultiplexedStream struct {
 	stream *Stream
 
-	mu            sync.Mutex
+	mu sync.Mutex
+	// conn is the newest connection, which may have ended. Writing on it then fails.
+	conn *websocket.Conn
+	// subscriptions is nil once the stream has ended.
 	subscriptions map[string]*registration
 	// order keeps the ids in the order they were subscribed, so a reconnect repeats it.
 	order       []string
 	nextID      int
 	lastDeltaID string
-	ended       bool
-	endErr      error
 }
 
 // Multiplexed opens the multiplexed stream (/api/v2/ws), which carries markets, scores, plays,
@@ -241,13 +231,8 @@ type MultiplexedStream struct {
 //		}
 //	}
 func (s *StreamService) Multiplexed(ctx context.Context, opts ...StreamOption) (*MultiplexedStream, error) {
-	stream, err := newStream(s.client, "/api/v2/ws", query{}, false, opts)
-	if err != nil {
-		return nil, err
-	}
-	m := &MultiplexedStream{stream: stream, subscriptions: map[string]*registration{}, nextID: 1}
-	stream.hooks = streamHooks{connected: m.onConnected, frame: m.onFrame, ended: m.onEnded}
-	if err := stream.start(ctx); err != nil {
+	m := &MultiplexedStream{subscriptions: map[string]*registration{}, nextID: 1}
+	if _, err := s.open(ctx, "/api/v2/ws", query{}, false, m, opts); err != nil {
 		return nil, err
 	}
 	return m, nil
@@ -294,7 +279,7 @@ func (m *MultiplexedStream) SubscriptionIDs() []string {
 // the channel, or when no answer arrives in time (see WithSubscribeTimeout). params may be
 // nil. Set Snapshot in params to receive the current state first.
 func (m *MultiplexedStream) Subscribe(ctx context.Context, channel Channel, params *SubscriptionParams) (*Subscription, error) {
-	return m.subscribe(ctx, "", false, channel, params)
+	return m.subscribe(ctx, "", channel, params)
 }
 
 // SubscribeWithID is Subscribe with an id you choose. Every frame for the subscription carries
@@ -303,89 +288,72 @@ func (m *MultiplexedStream) SubscribeWithID(ctx context.Context, id string, chan
 	if id == "" {
 		return nil, fmt.Errorf("%w: id must not be empty", ErrInvalidArgument)
 	}
-	return m.subscribe(ctx, id, true, channel, params)
+	return m.subscribe(ctx, id, channel, params)
 }
 
 var channels = []Channel{ChannelMarkets, ChannelScores, ChannelPlays, ChannelStats, ChannelLive, ChannelFutures}
 
-func (m *MultiplexedStream) subscribe(ctx context.Context, id string, named bool, channel Channel, params *SubscriptionParams) (*Subscription, error) {
+func (m *MultiplexedStream) subscribe(ctx context.Context, id string, channel Channel, params *SubscriptionParams) (*Subscription, error) {
 	if !slices.Contains(channels, channel) {
 		return nil, fmt.Errorf("%w: channel must be one of markets, scores, plays, stats, live, futures", ErrInvalidArgument)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	registered := &registration{channel: channel, answer: make(chan subscribeResult, 1), playCursors: map[string]int64{}}
-	if params != nil {
-		registered.params = *params
-	}
-	answer := registered.answer
-
-	m.mu.Lock()
-	if m.ended {
-		err := m.endErr
-		m.mu.Unlock()
-		if err == nil {
-			err = ErrStreamClosed
-		}
+	registered, err := m.register(id, channel, params)
+	if err != nil {
 		return nil, err
 	}
-	if named {
-		if _, taken := m.subscriptions[id]; taken {
-			m.mu.Unlock()
-			return nil, &StreamActionError{ID: id, Code: "duplicate_id", Message: fmt.Sprintf("a subscription with id %q already exists", id)}
-		}
-	} else {
-		for {
-			id = fmt.Sprintf("%s-%d", channel, m.nextID)
-			m.nextID++
-			if _, taken := m.subscriptions[id]; !taken {
-				break
-			}
-		}
-	}
-	registered.id = id
-	m.subscriptions[id] = registered
-	m.order = append(m.order, id)
-	if conn, generation := m.stream.current(); conn != nil {
-		m.sendSubscribeLocked(conn, generation, registered, false)
-	}
-	m.mu.Unlock()
-
 	timeout := m.stream.opt.subscribeTimeout
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
-	var failure error
 	select {
-	case result := <-answer:
-		return result.subscription, result.err
+	case err = <-registered.answer:
 	case <-ctx.Done():
-		failure = ctx.Err()
+		err = m.abandon(registered, ctx.Err())
 	case <-timer.C:
-		failure = &StreamActionError{ID: id, Message: fmt.Sprintf("the server did not answer the subscribe within %s", timeout)}
+		err = m.abandon(registered, &StreamActionError{ID: registered.id, Message: fmt.Sprintf("the server did not answer the subscribe within %s", timeout)})
 	}
-	if result, answered := m.abandon(registered, answer); answered {
-		return result.subscription, result.err
+	if err != nil {
+		return nil, err
 	}
-	return nil, failure
+	return &Subscription{ID: registered.id, Channel: channel, stream: m}, nil
+}
+
+// register records a subscription, under a made-up id when id is empty, and sends it.
+func (m *MultiplexedStream) register(id string, channel Channel, params *SubscriptionParams) (*registration, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.subscriptions == nil {
+		return nil, m.stream.err
+	}
+	if m.subscriptions[id] != nil {
+		return nil, &StreamActionError{ID: id, Code: "duplicate_id", Message: fmt.Sprintf("a subscription with id %q already exists", id)}
+	}
+	for id == "" || m.subscriptions[id] != nil {
+		id = fmt.Sprintf("%s-%d", channel, m.nextID)
+		m.nextID++
+	}
+	registered := &registration{id: id, channel: channel, answer: make(chan error, 1), playCursors: map[string]int64{}}
+	if params != nil {
+		registered.params = *params
+	}
+	m.subscriptions[id] = registered
+	m.order = append(m.order, id)
+	m.sendSubscribeLocked(registered, false)
+	return registered, nil
 }
 
 // abandon drops a subscription whose answer did not come in time. If the answer came after
-// all, it is returned instead.
-func (m *MultiplexedStream) abandon(registered *registration, answer chan subscribeResult) (subscribeResult, bool) {
+// all, it is returned instead of reason.
+func (m *MultiplexedStream) abandon(registered *registration, reason error) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if registered.answer == nil {
-		return <-answer, true
-	}
-	registered.answer = nil
-	if m.subscriptions[registered.id] == registered {
-		m.removeLocked(registered.id)
+	if !registered.answered {
 		// The server may have taken the subscribe without answering, so take it back.
-		conn, _ := m.stream.current()
-		writeJSON(conn, streamAction{Action: "unsubscribe", ID: registered.id})
+		m.cancelLocked(registered, reason)
 	}
-	return subscribeResult{}, false
+	return <-registered.answer
 }
 
 // Unsubscribe ends a subscription. It does nothing when the id is not subscribed.
@@ -396,14 +364,9 @@ func (m *MultiplexedStream) abandon(registered *registration, answer chan subscr
 func (m *MultiplexedStream) Unsubscribe(id string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	registered, ok := m.subscriptions[id]
-	if !ok {
-		return
+	if registered := m.subscriptions[id]; registered != nil {
+		m.cancelLocked(registered, &StreamActionError{ID: id, Message: "the subscription was cancelled"})
 	}
-	m.removeLocked(id)
-	m.answerLocked(registered, nil, &StreamActionError{ID: id, Message: "the subscription was cancelled"})
-	conn, _ := m.stream.current()
-	writeJSON(conn, streamAction{Action: "unsubscribe", ID: id})
 }
 
 // Snapshot asks for a fresh snapshot of a subscription. The answer arrives in the stream as
@@ -429,89 +392,73 @@ func (m *MultiplexedStream) Resync(id string, params *SubscriptionParams) error 
 // RequestUsage asks for a usage message now. The server allows one request every 5 seconds.
 // It returns a *StreamActionError when the stream is not connected.
 func (m *MultiplexedStream) RequestUsage() error {
-	conn, _ := m.stream.current()
-	if !writeJSON(conn, streamAction{Action: "usage"}) {
-		return &StreamActionError{Message: "the stream is not connected"}
-	}
-	return nil
+	return m.action("usage", "", nil)
 }
 
+// action sends a request about one subscription, or about the connection for "usage".
 func (m *MultiplexedStream) action(action, id string, params *SubscriptionParams) error {
 	m.mu.Lock()
-	_, ok := m.subscriptions[id]
+	conn, known := m.conn, m.subscriptions[id] != nil
 	m.mu.Unlock()
-	if !ok {
+	if !known && action != "usage" {
 		return &StreamActionError{ID: id, Code: "not_found", Message: fmt.Sprintf("there is no subscription with id %q", id)}
 	}
 	request := streamAction{Action: action, ID: id}
 	if params != nil {
 		request.Params = params.wire()
 	}
-	conn, _ := m.stream.current()
-	if !writeJSON(conn, request) {
+	if send(conn, request) != nil {
 		return &StreamActionError{ID: id, Message: "the stream is not connected"}
 	}
 	return nil
 }
 
-func (m *MultiplexedStream) removeLocked(id string) {
-	delete(m.subscriptions, id)
-	if i := slices.Index(m.order, id); i >= 0 {
-		m.order = slices.Delete(m.order, i, i+1)
-	}
+// send writes an action on a connection.
+func send(conn *websocket.Conn, action streamAction) error {
+	data, _ := json.Marshal(action) // Text, numbers and lists of them: this cannot fail.
+	ctx, cancel := context.WithTimeout(context.Background(), streamWriteTimeout)
+	defer cancel()
+	return conn.Write(ctx, websocket.MessageText, data)
 }
 
-// answerLocked gives a waiting Subscribe its result, once.
-func (m *MultiplexedStream) answerLocked(registered *registration, subscription *Subscription, err error) {
-	if registered.answer == nil {
-		return
-	}
-	registered.answer <- subscribeResult{subscription: subscription, err: err}
-	registered.answer = nil
+// cancelLocked ends a subscription here and on the server.
+func (m *MultiplexedStream) cancelLocked(registered *registration, reason error) {
+	m.removeLocked(registered, reason)
+	send(m.conn, streamAction{Action: "unsubscribe", ID: registered.id})
 }
 
-// sendSubscribeLocked sends the subscribe for a subscription on a connection.
-func (m *MultiplexedStream) sendSubscribeLocked(conn *websocket.Conn, generation uint64, registered *registration, afterReconnect bool) {
+// removeLocked forgets a subscription. A Subscribe that still waits for its answer gets reason.
+func (m *MultiplexedStream) removeLocked(registered *registration, reason error) {
+	delete(m.subscriptions, registered.id)
+	m.order = slices.DeleteFunc(m.order, func(id string) bool { return id == registered.id })
+	registered.settle(reason)
+}
+
+// sendSubscribeLocked sends the subscribe for a subscription. When that fails, the connection
+// has ended and the next one repeats it.
+func (m *MultiplexedStream) sendSubscribeLocked(registered *registration, afterReconnect bool) {
 	params := registered.params
-	if afterReconnect && registered.channel == ChannelPlays {
-		// Replay without loss needs a position for every subscribed event.
-		plays := make(map[string]int64, len(params.EventIDs))
-		for _, event := range params.EventIDs {
-			sequence, known := registered.playCursors[event]
-			if !known {
-				plays = nil
-				break
-			}
-			plays[event] = sequence
-		}
-		if len(plays) > 0 && len(params.EventIDs) <= maxResumeEvents {
-			params.Snapshot = false
-			params.BeforeSequence = nil
-			params.AfterSequence = nil
-			params.ResumePlays = plays
+	events := params.EventIDs
+	// Replay without loss needs a position for every subscribed event.
+	unknown := func(event string) bool { return registered.playCursors[event] == 0 }
+	if afterReconnect && registered.channel == ChannelPlays && len(events) > 0 && len(events) <= maxResumeEvents && !slices.ContainsFunc(events, unknown) {
+		params.Snapshot, params.BeforeSequence, params.AfterSequence = false, nil, nil
+		params.ResumePlays = map[string]int64{}
+		for _, event := range events {
+			params.ResumePlays[event] = registered.playCursors[event]
 		}
 	}
 	registered.lastSubSequence = 0
-	wire := params.wire()
-	if writeJSON(conn, struct {
-		Action  string            `json:"action"`
-		ID      string            `json:"id"`
-		Channel Channel           `json:"channel"`
-		Params  *subscriptionWire `json:"params"`
-	}{"subscribe", registered.id, registered.channel, wire}) {
-		registered.sentOn = generation
-	}
+	send(m.conn, streamAction{Action: "subscribe", ID: registered.id, Channel: registered.channel, Params: params.wire()})
 }
 
 // onConnected subscribes again on a new connection.
-func (m *MultiplexedStream) onConnected(conn *websocket.Conn, generation uint64, reconnected bool) {
+func (m *MultiplexedStream) onConnected(conn *websocket.Conn, reconnected bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.conn = conn
 	for _, id := range m.order {
-		// A subscribe made while this connection was opening may have been sent on it already.
-		if registered := m.subscriptions[id]; registered.sentOn != generation {
-			m.sendSubscribeLocked(conn, generation, registered, reconnected)
-		}
+		m.sendSubscribeLocked(m.subscriptions[id], reconnected)
 	}
 }
 
@@ -519,75 +466,60 @@ func (m *MultiplexedStream) onConnected(conn *websocket.Conn, generation uint64,
 func (m *MultiplexedStream) onEnded(err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.ended = true
-	m.endErr = err
-	for _, registered := range m.subscriptions {
-		failure := err
-		if failure == nil {
-			failure = &StreamActionError{ID: registered.id, Message: "the stream was closed"}
+	for id, registered := range m.subscriptions {
+		if err == ErrStreamClosed {
+			registered.settle(&StreamActionError{ID: id, Message: "the stream was closed"})
+		} else {
+			registered.settle(err)
 		}
-		m.answerLocked(registered, nil, failure)
 	}
-	m.subscriptions = map[string]*registration{}
-	m.order = nil
+	m.subscriptions, m.order = nil, nil
 }
 
 // onFrame follows the subscriptions through the frames the server sends.
 func (m *MultiplexedStream) onFrame(head *frameHead, message StreamMessage) {
-	var gap *StreamGap
+	if gap := m.follow(head, message); gap != nil && m.stream.opt.onGap != nil {
+		m.stream.opt.onGap(*gap)
+	}
+}
+
+// follow keeps the books for one frame. It returns the gap when updates were missed.
+func (m *MultiplexedStream) follow(head *frameHead, message StreamMessage) *StreamGap {
 	m.mu.Lock()
+	defer m.mu.Unlock()
 	if id := string(head.DeltaLastID); id != "" {
 		m.lastDeltaID = id
 	}
 	registered := m.subscriptions[head.ID]
+	if registered == nil {
+		return nil
+	}
 	switch head.kind {
 	case "delta":
-		if registered == nil {
-			break
-		}
-		if head.SubSequence != nil {
-			expected := registered.lastSubSequence + 1
-			if registered.lastSubSequence > 0 && *head.SubSequence != expected {
-				gap = &StreamGap{ID: registered.id, Expected: expected, Received: *head.SubSequence}
-			}
-			registered.lastSubSequence = *head.SubSequence
-		}
 		if play, ok := message.(*PlayDelta); ok {
-			event, sequence := play.Data.GetEventID(), play.Data.GetSequence()
-			if event != "" && sequence > registered.playCursors[event] {
-				registered.playCursors[event] = sequence
+			registered.played(play.Data.GetEventID(), play.Data.GetSequence())
+		}
+		if head.SubSequence > 0 {
+			last := registered.lastSubSequence
+			registered.lastSubSequence = head.SubSequence
+			if last > 0 && head.SubSequence != last+1 {
+				return &StreamGap{ID: registered.id, Expected: last + 1, Received: head.SubSequence}
 			}
 		}
 	case "subscribed":
-		if registered != nil {
-			registered.lastSubSequence = 0
-			m.answerLocked(registered, &Subscription{ID: registered.id, Channel: registered.channel, stream: m}, nil)
-		}
+		registered.settle(nil)
 	case "error":
-		// The server refused a subscription that was waiting for its answer.
-		if registered != nil && registered.answer != nil {
-			m.removeLocked(registered.id)
-			text := cmp.Or(head.Message, "the subscription was refused")
-			m.answerLocked(registered, nil, &StreamActionError{ID: registered.id, Code: head.Code, Message: text})
+		// An error about a subscription the server has accepted does not end it.
+		if !registered.answered {
+			m.removeLocked(registered, &StreamActionError{ID: registered.id, Code: head.Code, Message: cmp.Or(head.Message, "the subscription was refused")})
 		}
 	case "unsubscribed":
 		// The server removed it, for example after a failed first snapshot.
-		if registered != nil {
-			m.removeLocked(registered.id)
-			text := cmp.Or(head.Message, "the server removed the subscription")
-			m.answerLocked(registered, nil, &StreamActionError{ID: registered.id, Message: text})
-		}
+		m.removeLocked(registered, &StreamActionError{ID: registered.id, Message: cmp.Or(head.Message, "the server removed the subscription")})
 	case "resume_complete":
-		if registered != nil {
-			for event, sequence := range head.Cursors {
-				if sequence > registered.playCursors[event] {
-					registered.playCursors[event] = sequence
-				}
-			}
+		for event, sequence := range head.Cursors {
+			registered.played(event, sequence)
 		}
 	}
-	m.mu.Unlock()
-	if onGap := m.stream.opt.onGap; gap != nil && onGap != nil {
-		onGap(*gap)
-	}
+	return nil
 }
