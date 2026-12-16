@@ -2,7 +2,10 @@
 
 package therundown
 
-import "context"
+import (
+	"context"
+	"iter"
+)
 
 // MarketsService calls the markets endpoints: market definitions, the markets available for a
 // date or an event, price history and market deltas. Reach it as client.Markets.
@@ -174,9 +177,9 @@ func (s *MarketsService) ForEvent(ctx context.Context, eventID string, params *M
 //
 // Returns recorded price changes for the requested markets and sportsbooks, subject to your
 // plan's historical-data access. Data can be available before, during, or after an event as
-// prices are recorded. Each response is bounded by the requested limit. Each market is read on
-// its own. affiliate_ids is optional and takes any number of sportsbook ids; omitted means every
-// sportsbook your plan includes.
+// prices are recorded. Each page is bounded by the requested limit. While meta.has_more is true,
+// older rows are left to read: send the same request again with cursor set to meta.next_cursor.
+// Each market is read on its own.
 //
 // Arguments:
 //
@@ -197,6 +200,7 @@ func (s *MarketsService) History(ctx context.Context, eventID string, params *Ma
 	q.time("from", params.From)
 	q.time("to", params.To)
 	q.int("limit", params.Limit)
+	q.str("cursor", params.Cursor)
 	q.boolean("main_line", params.MainLine)
 	op := &operation{
 		method: "GET",
@@ -209,6 +213,27 @@ func (s *MarketsService) History(ctx context.Context, eventID string, params *Ma
 		return nil, resp, err
 	}
 	return out, resp, nil
+}
+
+// HistoryAll iterates over every item that History returns, following the cursor from page to
+// page.
+//
+// It takes the same arguments as History. Each page is one request, made when the loop reaches
+// it. The loop ends after the first error, which is the second value of that iteration.
+func (s *MarketsService) HistoryAll(ctx context.Context, eventID string, params *MarketsHistoryParams, opts ...Option) iter.Seq2[*MarketLinePriceHistory, error] {
+	var next MarketsHistoryParams
+	if params != nil {
+		next = *params
+	}
+	return paginate(next.Cursor,
+		func(cursor string) (*MarketHistoryResponse, error) {
+			next.Cursor = cursor
+			page, _, err := s.History(ctx, eventID, &next, opts...)
+			return page, err
+		},
+		func(page *MarketHistoryResponse) []*MarketLinePriceHistory { return page.GetHistory() },
+		func(page *MarketHistoryResponse) string { return page.GetMeta().GetNextCursor() },
+	)
 }
 
 // Opening gets opening prices for an event's markets.

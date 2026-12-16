@@ -2669,20 +2669,28 @@ func (m *MarketHistoryMeta) GetEventID() string {
 	return *m.EventID
 }
 
-// GetMarketID returns MarketID, or the zero value when it is not set.
-func (m *MarketHistoryMeta) GetMarketID() int64 {
-	if m == nil || m.MarketID == nil {
-		return 0
-	}
-	return *m.MarketID
-}
-
 // GetCount returns Count, or the zero value when it is not set.
 func (m *MarketHistoryMeta) GetCount() int64 {
 	if m == nil || m.Count == nil {
 		return 0
 	}
 	return *m.Count
+}
+
+// GetHasMore returns HasMore, or the zero value when it is not set.
+func (m *MarketHistoryMeta) GetHasMore() bool {
+	if m == nil || m.HasMore == nil {
+		return false
+	}
+	return *m.HasMore
+}
+
+// GetNextCursor returns NextCursor, or the zero value when it is not set.
+func (m *MarketHistoryMeta) GetNextCursor() string {
+	if m == nil || m.NextCursor == nil {
+		return ""
+	}
+	return *m.NextCursor
 }
 
 // GetLiquidityUSD returns LiquidityUSD, or the zero value when it is not set.

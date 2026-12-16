@@ -2,6 +2,19 @@
 
 All notable changes to this package are recorded in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- `client.Markets.HistoryAll` reads an event's whole price history page by page, and `MarketsHistoryParams` has a `Cursor`.
+- `client.Odds.Dislocations`, `client.Odds.DislocationsForEvent` and `client.Odds.DislocationsByDate` for price differences between sportsbooks and exchanges, and `client.Odds.Sample` for the free sample.
+
+### Changed
+
+- The descriptions of `Offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
+- Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
+- `MarketHistoryMeta` has no `MarketID`. The API never sent it.
+
 ## 1.0.0 - 2026-12-06
 
 First release.

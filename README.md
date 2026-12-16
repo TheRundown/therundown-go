@@ -196,7 +196,7 @@ Endpoints that page have an `...All` method that returns an iterator and fetches
 	}
 ```
 
-The plain method (`client.Futures.List`) returns one page and its cursor if you would sooner page by hand.
+Price history (`client.Markets.HistoryAll`), promotions and the V1 schedule work the same way. The plain method (`client.Futures.List`) returns one page and its cursor if you would sooner page by hand.
 
 ## Polling for changes
 

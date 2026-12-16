@@ -11,10 +11,11 @@ import "time"
 
 // SportsDatesParams holds the optional parameters of Sports.Dates.
 type SportsDatesParams struct {
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Date format: iso8601 returns date strings, epoch returns Unix timestamps. Default: iso8601.
 	Format DateFormat
@@ -26,10 +27,11 @@ type SportsDatesParams struct {
 
 // SportsDatesForSportsParams holds the optional parameters of Sports.DatesForSports.
 type SportsDatesForSportsParams struct {
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Date format: iso8601 returns date strings, epoch returns Unix timestamps. Default: iso8601.
 	Format DateFormat
@@ -46,10 +48,11 @@ type EventsListParams struct {
 	// probability (a 0..1 fraction). Fractional odds are reduced ratio strings. Decimal and
 	// probability values preserve the source number or numeric-string type. Default: american.
 	OddsFormat OddsFormat
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Market IDs. Defaults to 1,2,3 (Moneyline, Spread, Total); for soccer leagues and NHL the
 	// default is 1,2,3,563. The soccer 3-way moneyline (home/draw/away) is served on market 1 as
@@ -103,10 +106,11 @@ type EventsListByDateParams struct {
 	// empty CSV entries or out-of-range IDs return HTTP 400. Competition/futures events remain
 	// excluded; use the futures endpoints for those.
 	SportIDs []int64
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Market IDs, at most 12. If omitted, use the union of the requested sports' full-game defaults:
 	// 1,2,3, plus 563 when the selection includes soccer/NHL or sport_ids is omitted. Explicit
@@ -193,10 +197,11 @@ type EventsOpenersParams struct {
 	// probability (a 0..1 fraction). Fractional odds are reduced ratio strings. Decimal and
 	// probability values preserve the source number or numeric-string type. Default: american.
 	OddsFormat OddsFormat
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Market IDs. Defaults to 1,2,3 (Moneyline, Spread, Total); for soccer leagues and NHL the
 	// default is 1,2,3,563. The soccer 3-way moneyline (home/draw/away) is served on market 1 as
@@ -228,10 +233,11 @@ type EventsClosingParams struct {
 	// probability (a 0..1 fraction). Fractional odds are reduced ratio strings. Decimal and
 	// probability values preserve the source number or numeric-string type. Default: american.
 	OddsFormat OddsFormat
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Market IDs. Defaults to 1,2,3 (Moneyline, Spread, Total); for soccer leagues and NHL the
 	// default is 1,2,3,563. The soccer 3-way moneyline (home/draw/away) is served on market 1 as
@@ -347,9 +353,10 @@ type EventsDeltaParams struct {
 	// BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
 	// Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
 	AffiliateIDs []int64
-	// Echo meta.affiliate_visibility_token from the snapshot and every subsequent delta response. A
-	// changed enabled-book set returns reset_required; replace retained data from a fresh snapshot
-	// rather than continuing the old cursor.
+	// The meta.affiliate_visibility_token from the response that gave you your starting cursor. Send
+	// it on every poll. It identifies the set of sportsbooks that were available at that time.
+	// Without it, the request still returns changes, but every response sets meta.reset_required to
+	// true. If the set has changed since, the API returns HTTP 409 with no changes.
 	AffiliateVisibilityToken string
 }
 
@@ -402,10 +409,11 @@ type MarketsAvailableParams struct {
 	// Set to 1 to add event_count and open_event_count to each market definition. Omitted and all
 	// other values keep the legacy response shape.
 	IncludeCounts *bool
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 }
 
@@ -429,10 +437,11 @@ type MarketsAvailableByDateParams struct {
 	// Set to 1 to add event_count and open_event_count to each market definition. Omitted and all
 	// other values keep the legacy response shape.
 	IncludeCounts *bool
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 }
 
@@ -499,10 +508,16 @@ type MarketsHistoryParams struct {
 	// Inclusive upper timestamp bound in RFC3339. Invalid timestamps are ignored by the current
 	// handler; plan history/data-delay limits still apply.
 	To time.Time
-	// Maximum rows: 1 to 5000, default 1000; invalid or out-of-range input reverts to 1000. Without
-	// main_line this is applied per requested market; main-line reads enforce their own bounded
-	// result selection.
+	// Maximum rows on each page, default 1000. A value above 5000 returns up to 5000 rows; zero, a
+	// negative number, or a non-numeric value uses 1000. Without main_line, the limit applies to
+	// each requested market, and one response carries at most 15,000 rows. With main_line=true, it
+	// applies to the whole response.
 	Limit *int64
+	// Page token. Leave it out for the first page. While meta.has_more is true, send the same
+	// request again with cursor set to meta.next_cursor to read older rows. The token is opaque, so
+	// pass it back unchanged. An invalid token, or one used with a different main_line setting,
+	// returns HTTP 400.
+	Cursor string
 	// When true, return only history rows (or chart points) that were the sportsbook's main line
 	// when written: is_main_line = true on history rows, m = true on chart points. Sorted by time,
 	// each change of the line value for a participant is a main-line move at that timestamp.
@@ -549,8 +564,8 @@ type MarketsLineHistoryParams struct {
 	// Inclusive upper timestamp bound in RFC3339. Invalid timestamps are ignored by the current
 	// handler; plan history/data-delay limits still apply.
 	To time.Time
-	// Maximum history rows (per market for the event-wide history route); valid range 1 to 5000,
-	// default 1000. Nonnumeric/out-of-range values revert to1000.
+	// Maximum points across all returned sportsbooks, default 1000. A value above 5000 returns up to
+	// 5000 points; zero, a negative number, or a non-numeric value uses 1000.
 	Limit *int64
 	// When true, return only history rows (or chart points) that were the sportsbook's main line
 	// when written: is_main_line = true on history rows, m = true on chart points. Sorted by time,
@@ -572,8 +587,10 @@ type MarketsPriceHistoryParams struct {
 	// Inclusive upper timestamp bound in RFC3339. Invalid timestamps are ignored by the current
 	// handler; plan history/data-delay limits still apply.
 	To time.Time
-	// Maximum history rows (per market for the event-wide history route); valid range 1 to 5000,
-	// default 1000. Nonnumeric/out-of-range values revert to1000.
+	// Maximum rows across all requested IDs, newest first, default 1000. A value above 5000 returns
+	// up to 5000 rows; zero, a negative number, or a non-numeric value uses 1000. This route has no
+	// paging and its meta.has_more is always false: when meta.count equals your limit, use from and
+	// to to read the older rows.
 	Limit *int64
 	// Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
 	// BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
@@ -622,9 +639,10 @@ type MarketsDeltaParams struct {
 	// Maximum returned delta rows. Default1000; invalid or nonpositive values use 1000 and values
 	// above 5000 are capped.
 	Limit *int64
-	// Echo meta.affiliate_visibility_token from the snapshot and every subsequent delta response. A
-	// changed enabled-book set returns reset_required; replace retained data from a fresh snapshot
-	// rather than continuing the old cursor.
+	// The meta.affiliate_visibility_token from the response that gave you your starting cursor. Send
+	// it on every poll. It identifies the set of sportsbooks that were available at that time.
+	// Without it, the request still returns changes, but every response sets meta.reset_required to
+	// true. If the set has changed since, the API returns HTTP 409 with no changes.
 	AffiliateVisibilityToken string
 }
 
@@ -736,7 +754,11 @@ type OddsBestLinesParams struct {
 	SampleLimit *int64
 	// Maximum best-line rows to return. Default: 250.
 	Limit *int64
-	// Minutes from UTC used to interpret the requested date; defaults to 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 }
 
@@ -836,7 +858,11 @@ type OddsConsensusByDateParams struct {
 	// 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
 	// value below 100 are not converted. Default: american.
 	OddsFormat OddsFormat
-	// Minutes from UTC used to interpret the requested date; defaults to 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Prematch two-way market ID. Defaults to 1 (moneyline); a live market is rejected.
 	MarketID *int64
@@ -883,10 +909,11 @@ type OddsDislocationsParams struct {
 	// Odds representation for REST prices (american, decimal, fractional, probability). Default:
 	// american.
 	OddsFormat OddsFormat
-	// Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected with 400.
+	// Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total,
+	// halves/quarters, team totals, player props, and 3-way); live markets are rejected with 400.
 	MarketID *int64
-	// Period ID; omitted or malformed uses 0 (full game). Live periods are rejected with 400.
-	// Default: 0.
+	// Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
+	// are rejected with 400.
 	PeriodID *int64
 	// Exact stored line string to match, after whitespace trimming.
 	Line string
@@ -919,9 +946,11 @@ type OddsDislocationsForEventParams struct {
 	// Odds representation for REST prices (american, decimal, fractional, probability). Default:
 	// american.
 	OddsFormat OddsFormat
-	// Prematch two-way market ID. Defaults to 1 (moneyline); live markets return 400.
+	// Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total,
+	// halves/quarters, team totals, player props, and 3-way); live markets return 400.
 	MarketID *int64
-	// Period ID; omitted or malformed uses 0 (full game). Live periods return 400. Default: 0.
+	// Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
+	// return 400.
 	PeriodID *int64
 	// Exact stored line string to match, after whitespace trimming.
 	Line string
@@ -947,14 +976,20 @@ type OddsDislocationsForEventParams struct {
 
 // OddsDislocationsByDateParams holds the optional parameters of Odds.DislocationsByDate.
 type OddsDislocationsByDateParams struct {
-	// Timezone offset in minutes from UTC (-840..840). Defaults to 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Odds representation for REST prices (american, decimal, fractional, probability). Default:
 	// american.
 	OddsFormat OddsFormat
-	// Prematch two-way market ID. Defaults to 1 (moneyline); live markets return 400.
+	// Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total,
+	// halves/quarters, team totals, player props, and 3-way); live markets return 400.
 	MarketID *int64
-	// Period ID; omitted or malformed uses 0 (full game). Live periods return 400. Default: 0.
+	// Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
+	// return 400.
 	PeriodID *int64
 	// Exact stored line string to match, after whitespace trimming.
 	Line string
@@ -990,7 +1025,11 @@ type OddsSteamersParams struct {
 	OddsFormat OddsFormat
 	// Event date as YYYY-MM-DD or Unix epoch timestamp. Omit for today, interpreted with offset.
 	Date string
-	// Minutes from UTC used to interpret the requested date; defaults to 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Lookback in minutes. Omitted, malformed or below 1 uses 5; values above 120 are capped at 120.
 	// Default: 5.
@@ -1011,7 +1050,11 @@ type OddsSteamersByDateParams struct {
 	// 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
 	// value below 100 are not converted. Default: american.
 	OddsFormat OddsFormat
-	// Minutes from UTC used to interpret the requested date; defaults to 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Lookback in minutes. Omitted, malformed or below 1 uses 5; values above 120 are capped at 120.
 	// Default: 5.
@@ -1034,7 +1077,11 @@ type OddsOutliersParams struct {
 	OddsFormat OddsFormat
 	// Event date as YYYY-MM-DD or Unix epoch timestamp. Omit for today, interpreted with offset.
 	Date string
-	// Minutes from UTC used to interpret the requested date; defaults to 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Optional positive market ID. When supplied, period/participant/line/side/include_alternates
 	// filters below apply.
@@ -1080,7 +1127,11 @@ type OddsOutliersByDateParams struct {
 	// 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
 	// value below 100 are not converted. Default: american.
 	OddsFormat OddsFormat
-	// Minutes from UTC used to interpret the requested date; defaults to 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Optional positive market ID. When supplied, period/participant/line/side/include_alternates
 	// filters below apply.
@@ -1147,10 +1198,11 @@ type FuturesListParams struct {
 	// RFC3339 timestamp or YYYY-MM-DD, inclusive; date-only values use the offset timezone.
 	// Unbounded when omitted.
 	To string
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Maximum events returned per page (values above 200 are clamped to 200). Default: 50.
 	Limit *int64
@@ -1364,10 +1416,11 @@ type PublicTournamentParams struct {
 
 // V1SportsDatesParams holds the optional parameters of V1.Sports.Dates.
 type V1SportsDatesParams struct {
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Date format: iso8601 returns date strings, epoch returns Unix timestamps. Default: iso8601.
 	Format DateFormat
@@ -1417,10 +1470,11 @@ type V1EventsListParams struct {
 	// probability (a 0..1 fraction). Fractional odds are reduced ratio strings. Decimal and
 	// probability values preserve the source number or numeric-string type. Default: american.
 	OddsFormat OddsFormat
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Filter events where either normalized team belongs to this conference ID. Omit for all
 	// conferences.
@@ -1496,10 +1550,11 @@ type V1EventsOpenersParams struct {
 	// probability (a 0..1 fraction). Fractional odds are reduced ratio strings. Decimal and
 	// probability values preserve the source number or numeric-string type. Default: american.
 	OddsFormat OddsFormat
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Filter events where either normalized team belongs to this conference ID. Omit for all
 	// conferences.
@@ -1535,10 +1590,11 @@ type V1EventsClosingParams struct {
 	// probability (a 0..1 fraction). Fractional odds are reduced ratio strings. Decimal and
 	// probability values preserve the source number or numeric-string type. Default: american.
 	OddsFormat OddsFormat
-	// UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-	// (daylight / standard), so use the value in effect on the date you request. Eastern 240 / 300,
-	// Central 300 / 360, Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary
-	// is midnight UTC. Default: 0.
+	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+	// use the value in effect on the date you request. Eastern 240 / 300, Central 300 / 360,
+	// Mountain 360 / 420, Pacific 420 / 480. Without this, the API day boundary is midnight UTC.
+	// Default: 0.
 	Offset *int64
 	// Filter events where either normalized team belongs to this conference ID. Omit for all
 	// conferences.
@@ -1585,10 +1641,10 @@ type V1EventsDeltaParams struct {
 	// handler. all_periods is honored only with live-odds access on event snapshots; teams expands
 	// team metadata; scores/score requests score details.
 	Include []V1EventInclude
-	// Echo the meta.affiliate_visibility_token from the snapshot or prior delta. If enabled
-	// sportsbook membership changes, the response asks the client to replace retained state with a
-	// fresh snapshot. Omission is accepted for legacy clients but marks the retained view
-	// unverified.
+	// The meta.affiliate_visibility_token from the response that gave you your starting cursor. Send
+	// it on every poll. It identifies the set of sportsbooks that were available at that time.
+	// Without it, the request still returns changes, but every response sets meta.reset_required to
+	// true. If the set has changed since, the API returns HTTP 409 with no changes.
 	AffiliateVisibilityToken string
 }
 
@@ -1605,10 +1661,10 @@ type V1EventsDeltaV2Params struct {
 	// BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
 	// Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
 	AffiliateIDs []int64
-	// Echo the meta.affiliate_visibility_token from the snapshot or prior delta. If enabled
-	// sportsbook membership changes, the response asks the client to replace retained state with a
-	// fresh snapshot. Omission is accepted for legacy clients but marks the retained view
-	// unverified.
+	// The meta.affiliate_visibility_token from the response that gave you your starting cursor. Send
+	// it on every poll. It identifies the set of sportsbooks that were available at that time.
+	// Without it, the request still returns changes, but every response sets meta.reset_required to
+	// true. If the set has changed since, the API returns HTTP 409 with no changes.
 	AffiliateVisibilityToken string
 }
 

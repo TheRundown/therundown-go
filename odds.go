@@ -313,12 +313,12 @@ func (s *OddsService) ConsensusByDate(ctx context.Context, sportID int64, date s
 
 // Dislocations gets cross-venue dislocations.
 //
-// Scan a single event for ranked positive-edge dislocations where prediction exchanges or retail
-// sportsbooks quote a price richer than the de-vigged fair-value sportsbook consensus for
-// prematch two-way markets. Authenticate with X-TheRundown-Key (recommended) or key=. Requires
-// Ultra+ API access (Ultra, Super, Mega, Max or Enterprise); web access separately admits Pro+
-// and active HedgeMaker pass or add-on sessions. Exchanges never vote in the sportsbook consensus
-// core.
+// Scan a single event for ranked positive-edge dislocations where prediction exchanges (Kalshi,
+// Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook) or retail sportsbooks quote a
+// price richer than the de-vigged fair-value sportsbook consensus across all prematch markets
+// (moneyline, spread, total, halves/quarters, team totals, player props, and 3-way markets).
+// Served from an event-driven in-memory engine (meta.source=memory). Authenticate with
+// X-TheRundown-Key (recommended) or key=.
 //
 // Arguments:
 //
@@ -363,10 +363,11 @@ func (s *OddsService) Dislocations(ctx context.Context, eventID string, params *
 // DislocationsForEvent gets event cross-venue dislocations.
 //
 // Path-parameter equivalent of GET /api/v2/odds/dislocations. Scans a single event for ranked
-// positive-edge dislocations across prediction exchanges and/or retail sportsbooks versus
-// de-vigged fair-value sportsbook consensus. Authenticate with X-TheRundown-Key (recommended) or
-// key=. Requires Ultra+ API access; web access separately admits Pro+ and active HedgeMaker pass
-// or add-on sessions.
+// positive-edge dislocations across prediction exchanges (Kalshi, Polymarket, Polymarket US,
+// Novig, ProphetX, Gemini, Matchbook) and/or retail sportsbooks versus de-vigged fair-value
+// sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters,
+// team totals, player props, and 3-way). Served from an event-driven in-memory engine
+// (meta.source=memory).
 //
 // Arguments:
 //
@@ -410,10 +411,11 @@ func (s *OddsService) DislocationsForEvent(ctx context.Context, eventID string, 
 // DislocationsByDate gets cross-venue dislocations by sport and date.
 //
 // Scan an entire prematch sport/date slate for ranked positive-edge dislocations across
-// prediction exchanges and/or retail sportsbooks versus de-vigged fair-value sportsbook
-// consensus. Authenticate with X-TheRundown-Key (recommended) or key=. Requires Ultra+ API
-// access; web access separately admits Pro+ and active HedgeMaker pass or add-on sessions. Each
-// returned dislocation row costs one data point (minimum 1 for an empty response).
+// prediction exchanges (Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook)
+// and/or retail sportsbooks versus de-vigged fair-value sportsbook consensus across all prematch
+// markets (moneyline, spread, total, halves/quarters, team totals, player props, and 3-way).
+// Served from an event-driven in-memory engine (meta.source=memory). Authenticate with
+// X-TheRundown-Key (recommended) or key=.
 //
 // Arguments:
 //

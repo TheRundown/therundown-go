@@ -415,6 +415,25 @@ func TestPromotionsListAll(t *testing.T) {
 	})
 }
 
+func TestMarketsHistoryAll(t *testing.T) {
+	srv := newPagedServer(t, "cursor", map[string]*reply{
+		"":   ok(`{"meta":{"next_cursor":"c2"},"history":[{"id":3},{"id":2}]}`),
+		"c2": ok(`{"meta":{"has_more":false},"history":[{"id":1}]}`),
+	})
+	c, _ := newTestClient(t, srv.URL)
+	got := collect(c.Markets.HistoryAll(context.Background(), "e1", &MarketsHistoryParams{Limit: Int64(2)}))
+	var ids []int64
+	for _, row := range got.items {
+		ids = append(ids, row.GetID())
+	}
+	if len(got.errs) != 0 || !reflect.DeepEqual(ids, []int64{3, 2, 1}) {
+		t.Errorf("ids = %v, errs = %v", ids, got.errs)
+	}
+	if want := []string{"<none>", "c2"}; !reflect.DeepEqual(srv.cursors(), want) {
+		t.Errorf("cursors = %v, want %v", srv.cursors(), want)
+	}
+}
+
 func scheduleUUIDs(items []*ScheduledEvent) []string {
 	var ids []string
 	for _, e := range items {
