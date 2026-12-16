@@ -3,380 +3,154 @@ package therundown
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
+	"syscall"
 	"testing"
 	"time"
 )
 
-func durations(ms ...int) []time.Duration {
-	out := make([]time.Duration, len(ms))
-	for i, m := range ms {
-		out[i] = time.Duration(m) * time.Millisecond
+func TestWhatIsTriedAgain(t *testing.T) {
+	var again []int
+	for status := 300; status < 600; status++ {
+		if _, retry := retryDelay(&APIError{StatusCode: status}, 1, defaultRetry, 0); retry {
+			again = append(again, status)
+		}
 	}
-	return out
-}
+	if want := []int{408, 429, 500, 502, 503, 504}; !slices.Equal(again, want) {
+		t.Errorf("statuses tried again: %v, want %v", again, want)
+	}
 
-func TestDefaultRetries(t *testing.T) {
-	ctx := context.Background()
-	t.Run("two retries by default: three requests in all", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{"message":"down"}`))
-		clearKeyEnv(t)
-		c := NewClient(WithAPIKey(testKey), WithBaseURL(srv.URL))
-		sl := useFakeTime(c)
-		_, resp, err := c.Sports.List(ctx)
-		if srv.count() != 3 {
-			t.Errorf("server saw %d requests, want 3", srv.count())
-		}
-		var apiErr *APIError
-		if !errors.As(err, &apiErr) || apiErr.StatusCode != 503 {
-			t.Fatalf("err = %v", err)
-		}
-		if resp == nil || resp.Retries != 2 {
-			t.Errorf("Retries = %v, want 2", resp)
-		}
-		if !slices.Equal(sl.waits(), durations(500, 1000)) {
-			t.Errorf("waits = %v, want [500ms 1s]", sl.waits())
-		}
-	})
-}
-
-func TestRetriedAndNotRetriedStatuses(t *testing.T) {
-	ctx := context.Background()
-	retried := []int{408, 500, 502, 503, 504}
-	notRetried := []int{400, 401, 402, 403, 404, 409, 418, 422, 501, 505}
-	for _, status := range retried {
-		t.Run(fmt.Sprintf("%d is retried", status), func(t *testing.T) {
-			srv := newScripted(t, failure(status, `{}`))
-			c, sl := newTestClient(t, srv.URL, WithMaxRetries(3))
-			_, resp, err := c.Sports.List(ctx)
-			if err == nil {
-				t.Fatal("want an error")
-			}
-			if srv.count() != 4 {
-				t.Errorf("server saw %d requests, want 4", srv.count())
-			}
-			if resp == nil || resp.Retries != 3 || resp.StatusCode != status {
-				t.Errorf("resp = %+v", resp)
-			}
-			if len(sl.waits()) != 3 {
-				t.Errorf("waits = %v", sl.waits())
-			}
-		})
+	asked := func(status int, limit RateLimitType, retryAfter string) error {
+		return &APIError{StatusCode: status, LimitType: limit, Response: &Response{Header: http.Header{"Retry-After": {retryAfter}}}}
 	}
-	for _, status := range notRetried {
-		t.Run(fmt.Sprintf("%d is not retried", status), func(t *testing.T) {
-			srv := newScripted(t, failure(status, `{}`))
-			c, sl := newTestClient(t, srv.URL, WithMaxRetries(3))
-			_, resp, err := c.Sports.List(ctx)
-			var apiErr *APIError
-			if !errors.As(err, &apiErr) || apiErr.StatusCode != status {
-				t.Fatalf("err = %v", err)
-			}
-			if srv.count() != 1 || len(sl.waits()) != 0 {
-				t.Errorf("requests = %d, waits = %v, want 1 and none", srv.count(), sl.waits())
-			}
-			if resp.Retries != 0 {
-				t.Errorf("Retries = %d", resp.Retries)
-			}
-		})
-	}
-}
-
-func TestRateLimitRetries(t *testing.T) {
-	ctx := context.Background()
-	// The only test that varies the random source: it shows the loop feeds it into the wait.
-	t.Run("the jitter spans 0 to 250 ms on top of Retry-After", func(t *testing.T) {
-		for _, tc := range []struct {
-			random float64
-			want   time.Duration
-		}{{0, 2 * time.Second}, {0.5, 2125 * time.Millisecond}, {0.999999, 2*time.Second + 249999750*time.Nanosecond}} {
-			srv := newScripted(t, failure(429, `{}`, "Retry-After", "2"), ok(sportsBody))
-			c, sl := newTestClient(t, srv.URL)
-			c.t.random = func() float64 { return tc.random }
-			if _, _, err := c.Sports.List(ctx); err != nil {
-				t.Fatal(err)
-			}
-			if got := sl.waits(); len(got) != 1 || got[0] != tc.want {
-				t.Errorf("random %v: waits = %v, want %v", tc.random, got, tc.want)
-			}
-		}
-	})
-	noRetry := map[string]*reply{
-		"a daily data point limit":        failure(429, `{"error":"Daily data point limit reached"}`, "Retry-After", "1"),
-		"a monthly data point limit":      failure(429, `{"error":"Monthly limit reached"}`, "Retry-After", "1"),
-		"a Retry-After above the maximum": failure(429, `{"error":"Rate limit exceeded"}`, "Retry-After", "61"),
-	}
-	for name, rep := range noRetry {
-		t.Run(name+" is not retried", func(t *testing.T) {
-			srv := newScripted(t, rep, ok(sportsBody))
-			c, sl := newTestClient(t, srv.URL)
-			_, resp, err := c.Sports.List(ctx)
-			if !errors.Is(err, ErrRateLimit) {
-				t.Fatalf("err = %v", err)
-			}
-			if srv.count() != 1 || len(sl.waits()) != 0 {
-				t.Errorf("requests = %d, waits = %v", srv.count(), sl.waits())
-			}
-			if resp == nil || resp.Retries != 0 {
-				t.Errorf("resp = %+v", resp)
-			}
-		})
-	}
-	t.Run("a Retry-After equal to the maximum is retried, a longer one is not", func(t *testing.T) {
-		for _, tc := range []struct {
-			header  string
-			retried bool
-		}{{"2", true}, {"2.5", false}, {"3", false}} {
-			srv := newScripted(t, failure(429, `{}`, "Retry-After", tc.header), ok(sportsBody))
-			c, _ := newTestClient(t, srv.URL, WithRetry(RetryConfig{MaxRetryAfter: 2 * time.Second}))
-			_, _, err := c.Sports.List(ctx)
-			if tc.retried && err != nil {
-				t.Errorf("Retry-After %s: err = %v, want a retry that succeeds", tc.header, err)
-			}
-			if !tc.retried && !errors.Is(err, ErrRateLimit) {
-				t.Errorf("Retry-After %s: err = %v, want the 429", tc.header, err)
-			}
-		}
-	})
-}
-
-func TestBackoffSequence(t *testing.T) {
-	ctx := context.Background()
-	t.Run("WithRetry in two steps keeps both changes", func(t *testing.T) {
-		srv := newScripted(t, failure(503, `{}`))
-		c, sl := newTestClient(t, srv.URL, WithMaxRetries(3), WithRetry(RetryConfig{InitialDelay: 50 * time.Millisecond}), WithRetry(RetryConfig{MaxDelay: 120 * time.Millisecond}))
-		c.Sports.List(ctx)
-		if got := sl.waits(); !slices.Equal(got, durations(50, 100, 120)) {
-			t.Errorf("waits = %v, want [50ms 100ms 120ms]", got)
-		}
-	})
-}
-
-func TestRetryLimits(t *testing.T) {
-	ctx := context.Background()
-	t.Run("after the last retry the last error comes back with its response", func(t *testing.T) {
-		srv := newScripted(t,
-			failure(503, `{"message":"first"}`, "X-Request-Id", "r1"),
-			failure(502, `{"message":"second"}`, "X-Request-Id", "r2"),
-			failure(500, `{"message":"third"}`, "X-Request-Id", "r3"),
-		)
-		c, _ := newTestClient(t, srv.URL)
-		out, resp, err := c.Sports.List(ctx)
-		if out != nil {
-			t.Errorf("out = %+v, want nil", out)
-		}
-		var apiErr *APIError
-		if !errors.As(err, &apiErr) {
-			t.Fatalf("err = %v", err)
-		}
-		if apiErr.StatusCode != 500 || apiErr.Message != "third" || apiErr.RequestID != "r3" {
-			t.Errorf("err = %+v, want the last reply", apiErr)
-		}
-		if resp == nil || resp.StatusCode != 500 || resp.Retries != 2 || apiErr.Response != resp {
-			t.Errorf("resp = %+v", resp)
-		}
-		if resp.RequestID() != "r3" {
-			t.Errorf("resp request id = %q", resp.RequestID())
-		}
-	})
-	t.Run("a different failure on each attempt, then success", func(t *testing.T) {
-		srv := newScripted(t, failure(500, `{}`), failure(429, `{}`, "Retry-After", "1"), ok(sportsBody))
-		c, sl := newTestClient(t, srv.URL)
-		_, resp, err := c.Sports.List(ctx)
-		if err != nil || resp.Retries != 2 {
-			t.Fatalf("err = %v", err)
-		}
-		if got := sl.waits(); !slices.Equal(got, []time.Duration{500 * time.Millisecond, 1125 * time.Millisecond}) {
-			t.Errorf("waits = %v", got)
-		}
-	})
-}
-
-func TestConnectionErrorsAreRetried(t *testing.T) {
-	ctx := context.Background()
-	t.Run("a refused connection is retried and ends as a ConnectionError", func(t *testing.T) {
-		c, sl := newTestClient(t, deadURL(t))
-		out, resp, err := c.Sports.List(ctx)
-		var conn *ConnectionError
-		if !errors.As(err, &conn) {
-			t.Fatalf("err = %v (%T), want a *ConnectionError", err, err)
-		}
-		if conn.Timeout {
-			t.Error("Timeout = true for a refused connection")
-		}
-		if out != nil || resp != nil {
-			t.Errorf("out = %v, resp = %v, want nil", out, resp)
-		}
-		if got := sl.waits(); !slices.Equal(got, durations(500, 1000)) {
-			t.Errorf("waits = %v, want two retries", got)
-		}
-		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
-			t.Error("a refused connection must not look like a context error")
-		}
-	})
-	t.Run("a dropped connection is a ConnectionError and is retried", func(t *testing.T) {
-		// The first attempt reaches a server that closes the connection without an answer.
-		srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
-			if conn, _, err := w.(http.Hijacker).Hijack(); err == nil {
-				conn.Close()
-			}
-		})
-		c, sl := newTestClient(t, srv.URL, WithMaxRetries(1))
-		_, _, err := c.Sports.List(ctx)
-		var conn *ConnectionError
-		if !errors.As(err, &conn) {
-			t.Fatalf("err = %v, want a *ConnectionError", err)
-		}
-		if len(sl.waits()) != 1 {
-			t.Errorf("waits = %v", sl.waits())
-		}
-	})
-}
-
-func TestPostIsRetried(t *testing.T) {
-	srv := newScripted(t, failure(503, `{}`), ok(`{}`))
-	c, sl := newTestClient(t, srv.URL)
-	body := &ParlayBookRequest{Legs: []*ParlayLegRequest{{EventID: "e1", MarketID: 1}, {EventID: "e2", MarketID: 2}}}
-	_, resp, err := c.Odds.ParlayBook(context.Background(), body, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if resp.Retries != 1 || len(sl.waits()) != 1 {
-		t.Errorf("Retries = %d, waits = %v", resp.Retries, sl.waits())
-	}
-	reqs := srv.requests()
-	if len(reqs) != 2 {
-		t.Fatalf("server saw %d requests", len(reqs))
-	}
-	for i, r := range reqs {
-		if r.Method != "POST" || r.Header.Get("Content-Type") != "application/json" {
-			t.Errorf("request %d: %s, Content-Type %q", i+1, r.Method, r.Header.Get("Content-Type"))
-		}
-	}
-	if len(reqs[0].Body) == 0 || string(reqs[0].Body) != string(reqs[1].Body) {
-		t.Errorf("the retried request body differs: %q vs %q", reqs[0].Body, reqs[1].Body)
-	}
-}
-
-func TestContextCancelledDuringRetryWait(t *testing.T) {
-	srv := newScripted(t, failure(503, `{}`), ok(sportsBody))
-	c, sl := newTestClient(t, srv.URL)
-	ctx, cancel := context.WithCancel(context.Background())
-	sl.onSleep = func(ctx context.Context) error {
-		cancel()
-		return ctx.Err()
-	}
-	out, resp, err := c.Sports.List(ctx)
-	if err != context.Canceled {
-		t.Errorf("err = %v (%T), want exactly context.Canceled", err, err)
-	}
-	var conn *ConnectionError
-	var apiErr *APIError
-	if errors.As(err, &conn) || errors.As(err, &apiErr) {
-		t.Error("the error must be the context's own error")
-	}
-	if out != nil || resp != nil {
-		t.Errorf("out = %v, resp = %v, want nil", out, resp)
-	}
-	if srv.count() != 1 {
-		t.Errorf("server saw %d requests, want 1", srv.count())
-	}
-}
-
-func TestRealSleepStopsWhenContextIsDone(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	start := time.Now()
-	if err := sleep(ctx, time.Hour); err != context.Canceled {
-		t.Errorf("sleep = %v, want context.Canceled", err)
-	}
-	if time.Since(start) > time.Second {
-		t.Error("sleep did not return at once")
-	}
-	if err := sleep(context.Background(), time.Millisecond); err != nil {
-		t.Errorf("sleep = %v, want nil", err)
-	}
-	dctx, dcancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
-	defer dcancel()
-	if err := sleep(dctx, time.Hour); err != context.DeadlineExceeded {
-		t.Errorf("sleep = %v, want context.DeadlineExceeded", err)
-	}
-}
-
-func TestRetryDelay(t *testing.T) {
-	policy := defaultRetry
-	responseWithRetryAfter := func(value string) *Response {
-		return &Response{Header: http.Header{"Retry-After": {value}}}
-	}
-	cases := []struct {
-		name      string
-		err       error
-		attempt   int
-		wantDelay time.Duration
-		wantRetry bool
-	}{
-		{"a connection error", &ConnectionError{message: "x"}, 1, 500 * time.Millisecond, true},
-		{"a wrapped connection error", fmt.Errorf("wrapped: %w", &ConnectionError{}), 2, time.Second, true},
-		{"a plain error", errors.New("plain"), 1, 0, false},
-		{"a context error", context.Canceled, 1, 0, false},
-		{"an unexpected response", &UnexpectedResponseError{StatusCode: 200}, 1, 0, false},
-		{"a 500", &APIError{StatusCode: 500}, 3, 2 * time.Second, true},
-		{"a wrapped 503", fmt.Errorf("w: %w", &APIError{StatusCode: 503}), 1, 500 * time.Millisecond, true},
-		{"a 404", &APIError{StatusCode: 404}, 1, 0, false},
-		{"a 429 with no hint", &APIError{StatusCode: 429}, 1, 500 * time.Millisecond, true},
-		{"a 429 daily", &APIError{StatusCode: 429, LimitType: RateLimitDaily}, 1, 0, false},
-		{"a 429 monthly", &APIError{StatusCode: 429, LimitType: RateLimitMonthly}, 1, 0, false},
-		{"a 429 rate with Retry-After 2", &APIError{StatusCode: 429, LimitType: RateLimitRate, Response: responseWithRetryAfter("2")}, 1, 2125 * time.Millisecond, true},
-		{"a 429 with Retry-After beyond the maximum", &APIError{StatusCode: 429, Response: responseWithRetryAfter("61")}, 1, 0, false},
-		{"a 429 with an unreadable Retry-After falls back to the backoff", &APIError{StatusCode: 429, Response: responseWithRetryAfter("later")}, 1, 500 * time.Millisecond, true},
-		{"a 503 with a nil Response", &APIError{StatusCode: 503}, 2, time.Second, true},
-		{"a 503 with Retry-After 3", &APIError{StatusCode: 503, Response: responseWithRetryAfter("3")}, 1, 3125 * time.Millisecond, true},
-		{"a 503 with Retry-After beyond the maximum", &APIError{StatusCode: 503, Response: responseWithRetryAfter("120")}, 1, 0, false},
-		{"a 429 rate without Retry-After uses the backoff", &APIError{StatusCode: 429, LimitType: RateLimitRate}, 1, 500 * time.Millisecond, true},
-		{"a 429 with Retry-After at the default maximum", &APIError{StatusCode: 429, Response: responseWithRetryAfter("60")}, 1, 60*time.Second + 125*time.Millisecond, true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			delay, retry := retryDelay(tc.err, tc.attempt, policy, 0.5)
-			if retry != tc.wantRetry || delay != tc.wantDelay {
-				t.Errorf("retryDelay = (%v, %v), want (%v, %v)", delay, retry, tc.wantDelay, tc.wantRetry)
-			}
-		})
-	}
-}
-
-func TestBackoffFunction(t *testing.T) {
-	policy := defaultRetry // 500 ms, doubling up to 8 s
-	cases := []struct {
+	const no = -1
+	for _, tc := range []struct {
+		name    string
+		err     error
 		attempt int
 		random  float64
 		want    time.Duration
 	}{
-		{1, 0.5, 500 * time.Millisecond},
-		{2, 0.5, time.Second},
-		{5, 0.5, 8 * time.Second},
-		{6, 0.5, 8 * time.Second},
-		{31, 0.5, 8 * time.Second},
-		{32, 0.5, 8 * time.Second},
-		{33, 0.5, 8 * time.Second},
-		{1000, 0.5, 8 * time.Second},
-		{1, 0, 375 * time.Millisecond},
-		{6, 0, 6 * time.Second},
-		{6, 1, 10 * time.Second},
-	}
-	for _, tc := range cases {
-		t.Run(fmt.Sprintf("attempt %d random %v", tc.attempt, tc.random), func(t *testing.T) {
-			if got := backoff(tc.attempt, policy, tc.random); got != tc.want {
-				t.Errorf("backoff = %v, want %v", got, tc.want)
-			}
-		})
-	}
-	t.Run("an initial delay above the cap is capped", func(t *testing.T) {
-		got := backoff(1, RetryConfig{InitialDelay: time.Minute, MaxDelay: time.Second}, 0.5)
-		if got != time.Second {
-			t.Errorf("backoff = %v, want 1s", got)
+		{"another kind of error", &UnexpectedResponseError{StatusCode: 503}, 1, 0.5, no},
+		{"the first wait", &ConnectionError{}, 1, 0.5, 500 * time.Millisecond},
+		{"it doubles", &ConnectionError{}, 2, 0.5, time.Second},
+		{"up to the longest", &ConnectionError{}, 5, 0.5, 8 * time.Second},
+		{"and stays there", &ConnectionError{}, 6, 0.5, 8 * time.Second},
+		{"however long it goes on", &ConnectionError{}, 1000, 0.5, 8 * time.Second},
+		{"the shortest jitter", &ConnectionError{}, 1, 0, 375 * time.Millisecond},
+		{"the longest jitter", &ConnectionError{}, 6, 1, 10 * time.Second},
+		{"a wait the API asks for", asked(429, RateLimitRate, "2"), 3, 0, 2 * time.Second},
+		{"with the longest jitter", asked(503, "", "2"), 3, 1, 2250 * time.Millisecond},
+		{"the longest it may ask for", asked(503, "", "60"), 1, 0, time.Minute},
+		{"a longer one", asked(503, "", "60.5"), 1, 0, no},
+		{"one that cannot be read", asked(429, RateLimitUnknown, "later"), 2, 0.5, time.Second},
+		{"a spent daily limit", asked(429, RateLimitDaily, "1"), 1, 0, no},
+		{"a spent monthly limit", asked(429, RateLimitMonthly, "1"), 1, 0, no},
+		{"a status that does not pass", asked(404, "", "1"), 1, 0, no},
+	} {
+		wait, retry := retryDelay(tc.err, tc.attempt, defaultRetry, tc.random)
+		if !retry {
+			wait = no
 		}
-	})
+		if wait != tc.want {
+			t.Errorf("%s: wait = %v, want %v", tc.name, wait, tc.want)
+		}
+	}
+}
+
+func TestACallIsRetried(t *testing.T) {
+	server := newServer(t, answer(503, ""), answer(429, "", "Retry-After", "2"), answer(500, `{"message":"third"}`))
+	out, resp, err := server.client().Sports.List(background)
+	var last *APIError
+	if !errors.As(err, &last) || last.Message != "third" || last.Response != resp || resp.Retries != 2 || out != nil {
+		t.Errorf("List = %+v, %+v, %v, want the last of three errors", out, resp, err)
+	}
+	if want := []time.Duration{500 * time.Millisecond, 2125 * time.Millisecond}; !slices.Equal(server.waits, want) {
+		t.Errorf("waits = %v, want %v", server.waits, want)
+	}
+
+	// A body is sent again as it was.
+	server = newServer(t, hangUp, answer(200, "{}"))
+	body := &ParlayBookRequest{Legs: []*ParlayLegRequest{{EventID: "e1", MarketID: 1}}}
+	if _, resp, err = server.client().Odds.ParlayBook(background, body, nil); err != nil || resp.Retries != 1 {
+		t.Errorf("ParlayBook = %+v, %v, want an answer after one retry", resp, err)
+	}
+	for _, r := range server.requests() {
+		if r.Method != "POST" || r.Header.Get("Content-Type") != "application/json" || r.body != `{"legs":[{"event_id":"e1","market_id":1}]}` {
+			t.Errorf("request = %s %s %s", r.Method, r.Header.Get("Content-Type"), r.body)
+		}
+	}
+}
+
+func TestWithRetryKeepsWhatItDoesNotName(t *testing.T) {
+	server := newServer(t, answer(503, ""), answer(503, ""), answer(503, ""), answer(503, "", "Retry-After", "2"))
+	client := server.client(WithMaxRetries(10), WithRetry(RetryConfig{InitialDelay: 50 * time.Millisecond}), WithRetry(RetryConfig{MaxDelay: 120 * time.Millisecond}), WithRetry(RetryConfig{MaxRetryAfter: 1999 * time.Millisecond}))
+	client.Sports.List(background)
+	if want := []time.Duration{50 * time.Millisecond, 100 * time.Millisecond, 120 * time.Millisecond}; !slices.Equal(server.waits, want) {
+		t.Errorf("waits = %v, want %v", server.waits, want)
+	}
+}
+
+func TestNoConnection(t *testing.T) {
+	_, resp, err := NewClient(WithAPIKey(testKey), WithBaseURL(deadURL), WithMaxRetries(0)).Sports.List(background)
+	var failure *ConnectionError
+	if !errors.As(err, &failure) || failure.Timeout || !errors.Is(err, syscall.ECONNREFUSED) || resp != nil {
+		t.Errorf("List = %v, %v, want a *ConnectionError with its cause", resp, err)
+	}
+}
+
+func TestTimeout(t *testing.T) {
+	for _, slow := range []http.HandlerFunc{silence, halfAnswer} {
+		server := newServer(t, slow)
+		_, resp, err := server.client(WithTimeout(50*time.Millisecond), WithMaxRetries(1)).Sports.List(background)
+		var failure *ConnectionError
+		if !errors.As(err, &failure) || !failure.Timeout || !errors.Is(err, context.DeadlineExceeded) || resp != nil {
+			t.Errorf("List = %v, %v, want a *ConnectionError", resp, err)
+		}
+		if want := "therundown: the request timed out after 50ms"; err.Error() != want {
+			t.Errorf("err = %v, want %s", err, want)
+		}
+		if len(server.waits) != 1 {
+			t.Errorf("waits = %v, want one retry", server.waits)
+		}
+	}
+}
+
+// The end of the caller's context ends the call at once, with the context's own error.
+func TestTheContextEndsTheCall(t *testing.T) {
+	var cancel context.CancelFunc
+	then := func(next http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			cancel()
+			next(w, r)
+		}
+	}
+	for _, tc := range []struct {
+		name    string
+		answer  http.HandlerFunc
+		limit   time.Duration
+		retries int
+		want    error
+	}{
+		{"before the call", silence, 0, 0, context.DeadlineExceeded},
+		{"cancelled during the wait for an answer", then(silence), time.Hour, 0, context.Canceled},
+		{"cancelled during the answer", then(halfAnswer), time.Hour, 0, context.Canceled},
+		{"cancelled before a retry", then(answer(503, "")), time.Hour, 1, context.Canceled},
+		{"a deadline during the wait for an answer", silence, 50 * time.Millisecond, 0, context.DeadlineExceeded},
+		{"a deadline during the answer", halfAnswer, 50 * time.Millisecond, 0, context.DeadlineExceeded},
+	} {
+		server := newServer(t, tc.answer)
+		client := NewClient(WithAPIKey(testKey), WithBaseURL(server.url), WithMaxRetries(tc.retries), WithRetry(RetryConfig{InitialDelay: time.Hour, MaxDelay: time.Hour}))
+		var ctx context.Context
+		ctx, cancel = context.WithTimeout(background, tc.limit)
+		out, resp, err := client.Sports.List(ctx)
+		cancel()
+		if err != tc.want || out != nil || resp != nil {
+			t.Errorf("%s: List = %v, %v, %v, want only %v", tc.name, out, resp, err, tc.want)
+		}
+		if n := len(server.requests()); tc.limit == 0 && n != 0 {
+			t.Errorf("%s: %d requests were sent", tc.name, n)
+		}
+	}
 }

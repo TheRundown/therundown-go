@@ -1,7 +1,6 @@
 package therundown
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -10,197 +9,90 @@ import (
 	"testing"
 )
 
-// The key must never reach an error message, the error chain, a Response header or a Response
-// body (for an error status). The tests use query auth, the mode that puts the key in the URL,
-// and servers that echo the URL back in every place a proxy might.
-
-// leakKeys are run through every scenario: a plain key, and one whose URL-escaped form differs.
-var leakKeys = map[string]string{
-	"plain key":            testKey,
-	"key needing escaping": "sp+ec/ial=key&x",
-}
-
-type roundTripFunc func(*http.Request) (*http.Response, error)
-
-func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
-
-// keyForms returns the key as it can appear in text: raw and URL-escaped.
-func keyForms(key string) []string {
-	forms := []string{key}
-	if escaped := url.QueryEscape(key); escaped != key {
-		forms = append(forms, escaped)
-	}
-	return forms
-}
-
-// assertErrorTextClean checks every way an error can print, and every error in its chain.
-func assertErrorTextClean(t *testing.T, key string, err error) {
-	t.Helper()
-	if err == nil {
-		t.Fatal("want an error")
-	}
-	var texts []string
-	texts = append(texts, err.Error(), fmt.Sprintf("%v", err), fmt.Sprintf("%+v", err), fmt.Sprintf("%#v", err), fmt.Sprintf("%s", err))
-	for e := err; e != nil; e = errors.Unwrap(e) {
-		texts = append(texts, e.Error(), fmt.Sprintf("%v", e), fmt.Sprintf("%+v", e))
-	}
-	var apiErr *APIError
-	if errors.As(err, &apiErr) {
-		texts = append(texts, apiErr.Message, apiErr.Path, apiErr.Code, apiErr.RequestID, apiErr.UpgradeURL)
-	}
-	for _, form := range keyForms(key) {
-		if text, found := containsAny(form, texts...); found {
-			t.Errorf("the key %q appears in error text %q", form, text)
+// The key must not reach an error, a header of an answer or the body of an error answer. These
+// answers repeat the key and the URL in the places a proxy might.
+func TestTheKeyNeverLeaks(t *testing.T) {
+	repeat := func(status int, format string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Debug-Url", r.RequestURI)
+			w.WriteHeader(status)
+			fmt.Fprintf(w, format, r.URL.Query().Get("key")+r.Header.Get("X-TheRundown-Key"), r.RequestURI)
 		}
 	}
-}
-
-// assertResponseClean checks the Response of an error reply: every header value and the body.
-func assertResponseClean(t *testing.T, key string, resp *Response, checkBody bool) {
-	t.Helper()
-	if resp == nil {
-		t.Fatal("want a Response")
-	}
-	for name, values := range resp.Header {
-		for _, v := range values {
-			for _, form := range keyForms(key) {
-				if strings.Contains(v, form) {
-					t.Errorf("header %s = %q holds the key", name, v)
+	proxy := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return nil, fmt.Errorf("proxy refused %s", r.URL)
+	})}
+	const target = "/api/v2/events/e1?key=[redacted]"
+	// A key that is escaped in a URL, and one that is not.
+	for _, key := range []string{testKey, "sp+ec/ial=key&x"} {
+		for _, tc := range []struct {
+			name   string
+			answer http.HandlerFunc
+			opts   []Option
+			want   string
+		}{
+			{"a refusal", repeat(401, `{"message":"%s is bad in %s today"}`), nil, "therundown: HTTP 401 from GET /api/v2/events/e1: [redacted] is bad in " + target + " today"},
+			{"an error page", repeat(502, "<html>%s %s</html>"), nil, "therundown: HTTP 502 from GET /api/v2/events/e1: Bad Gateway"},
+			{"an answer that is not JSON", repeat(200, "%s %s"), nil, "therundown: the API answered with a body that is not JSON"},
+			{"a proxy that fails", silence, []Option{WithHTTPClient(proxy)}, "therundown: could not reach the API: proxy refused http://localhost" + target},
+			{"no connection", silence, []Option{WithBaseURL(deadURL)}, "connection refused"},
+			{"an answer that can be read", repeat(200, `{"events":[{"event_id":"%s %s"}]}`), nil, ""},
+		} {
+			server := newServer(t, tc.answer)
+			opts := append([]Option{WithAPIKey(key), WithQueryAuth(), WithMaxRetries(0)}, tc.opts...)
+			_, resp, err := server.client(opts...).Events.Get(background, "e1", nil)
+			var texts []string
+			for e := err; e != nil; e = errors.Unwrap(e) {
+				texts = append(texts, fmt.Sprintf("%v %+v %#v", e, e, e))
+			}
+			if resp != nil {
+				// The rest of a header stays. The body of a 2xx answer is the caller's data.
+				if got := resp.Header.Get("X-Debug-Url"); got != target {
+					t.Errorf("%s: X-Debug-Url = %s, want %s", tc.name, got, target)
+				}
+				if resp.StatusCode != 200 {
+					texts = append(texts, string(resp.Body))
+				} else if !strings.Contains(string(resp.Body), key) {
+					t.Errorf("%s: body = %s, want it as sent", tc.name, resp.Body)
 				}
 			}
-		}
-	}
-	if checkBody {
-		for _, form := range keyForms(key) {
-			if strings.Contains(string(resp.Body), form) {
-				t.Errorf("Response.Body = %q holds the key", resp.Body)
+			for _, text := range texts {
+				if strings.Contains(text, key) || strings.Contains(text, url.QueryEscape(key)) {
+					t.Errorf("%s: the key is in %s", tc.name, text)
+				}
+			}
+			if tc.want == "" {
+				if err != nil {
+					t.Errorf("%s: %v", tc.name, err)
+				}
+			} else if err == nil || !strings.Contains(strings.Replace(err.Error(), server.url, "http://localhost", 1), tc.want) {
+				t.Errorf("%s: err = %v\n  want %s", tc.name, err, tc.want)
 			}
 		}
-	}
-}
 
-func TestKeyNeverLeaks(t *testing.T) {
-	ctx := context.Background()
-	for keyName, key := range leakKeys {
-		t.Run(keyName, func(t *testing.T) {
-			t.Run("a refused connection", func(t *testing.T) {
-				c, _ := newTestClient(t, deadURL(t), WithQueryAuth(), WithAPIKey(key), WithMaxRetries(0))
-				_, resp, err := c.Events.Get(ctx, "evt-1", nil)
-				var conn *ConnectionError
-				if !errors.As(err, &conn) {
-					t.Fatalf("err = %v, want a *ConnectionError", err)
-				}
-				if resp != nil {
-					t.Errorf("resp = %+v, want nil", resp)
-				}
-				assertErrorTextClean(t, key, err)
-			})
-			t.Run("a transport whose error repeats the URL", func(t *testing.T) {
-				own := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
-					return nil, fmt.Errorf("proxy refused %s", r.URL)
-				})}
-				c, _ := newTestClient(t, "http://127.0.0.1:1", WithHTTPClient(own), WithQueryAuth(), WithAPIKey(key), WithMaxRetries(0))
-				_, _, err := c.Events.Get(ctx, "evt-1", nil)
-				assertErrorTextClean(t, key, err)
-				if !strings.HasPrefix(err.Error(), "therundown: could not reach the API: proxy refused http://127.0.0.1:1/api/v2/events/evt-1") {
-					t.Errorf("err = %v, the rest of the text should survive", err)
-				}
-			})
-			t.Run("a 401 that echoes the request URL", func(t *testing.T) {
-				srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
-					full := "http://" + r.Host + r.URL.RequestURI()
-					w.Header().Set("Content-Type", "application/json")
-					w.Header().Set("X-Debug-Url", full)
-					w.Header().Set("X-Debug-Key", "the key was "+r.URL.Query().Get("key"))
-					w.WriteHeader(401)
-					fmt.Fprintf(w, `{"message":"invalid key for %s","error":"the key %s is unknown"}`, full, r.URL.Query().Get("key"))
-				})
-				c, _ := newTestClient(t, srv.URL, WithQueryAuth(), WithAPIKey(key), WithMaxRetries(0))
-				_, resp, err := c.Events.Get(ctx, "evt-1", nil)
-				if !errors.Is(err, ErrAuthentication) {
-					t.Fatalf("err = %v", err)
-				}
-				assertErrorTextClean(t, key, err)
-				assertResponseClean(t, key, resp, true)
-				var apiErr *APIError
-				errors.As(err, &apiErr)
-				if !strings.Contains(apiErr.Message, "invalid key for") || !strings.Contains(apiErr.Message, "[redacted]") {
-					t.Errorf("Message = %q, want the text kept with the key replaced by [redacted]", apiErr.Message)
-				}
-				if !strings.Contains(resp.Header.Get("X-Debug-Url"), "/api/v2/events/evt-1") {
-					t.Errorf("X-Debug-Url = %q, the rest of the header should survive", resp.Header.Get("X-Debug-Url"))
-				}
-			})
-			t.Run("a 200 that is not JSON and echoes the URL", func(t *testing.T) {
-				srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
-					w.Header().Set("Content-Type", "text/html")
-					w.Header().Set("X-Debug-Url", "http://"+r.Host+r.URL.RequestURI())
-					fmt.Fprintf(w, "<html>you asked for http://%s%s</html>", r.Host, r.URL.RequestURI())
-				})
-				c, _ := newTestClient(t, srv.URL, WithQueryAuth(), WithAPIKey(key), WithMaxRetries(0))
-				_, resp, err := c.Events.Get(ctx, "evt-1", nil)
-				var unexpected *UnexpectedResponseError
-				if !errors.As(err, &unexpected) {
-					t.Fatalf("err = %v, want an *UnexpectedResponseError", err)
-				}
-				// Only the error text must be clean here. A 2xx body is the caller's data and is
-				// returned as the server sent it, so Response.Body is not checked.
-				assertErrorTextClean(t, key, err)
-				assertResponseClean(t, key, resp, false)
-				assertResponseClean(t, key, unexpected.Response, false)
-				// The echo really reached the client: the raw 2xx body still holds the URL.
-				if !strings.Contains(string(resp.Body), "/api/v2/events/evt-1") {
-					t.Errorf("Response.Body = %q, want the raw body as sent", resp.Body)
-				}
-			})
-			t.Run("a 500 that echoes the URL, after retries", func(t *testing.T) {
-				srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
-					w.WriteHeader(500)
-					fmt.Fprintf(w, "failed: %s", r.URL.RequestURI())
-				})
-				c, _ := newTestClient(t, srv.URL, WithQueryAuth(), WithAPIKey(key), WithMaxRetries(2))
-				_, resp, err := c.Events.Get(ctx, "evt-1", nil)
-				assertErrorTextClean(t, key, err)
-				assertResponseClean(t, key, resp, true)
-			})
-			t.Run("header auth: a key echoed in an error body is removed", func(t *testing.T) {
-				srv := serverWithHandler(t, func(w http.ResponseWriter, r *http.Request) {
-					w.WriteHeader(403)
-					fmt.Fprintf(w, `{"message":"key %s is not allowed"}`, r.Header.Get("X-TheRundown-Key"))
-				})
-				c, _ := newTestClient(t, srv.URL, WithAPIKey(key), WithMaxRetries(0))
-				_, resp, err := c.Events.Get(ctx, "evt-1", nil)
-				assertErrorTextClean(t, key, err)
-				assertResponseClean(t, key, resp, true)
-			})
-		})
+		// The key can also come back from its header.
+		server := newServer(t, repeat(403, `{"message":"%s is bad in %s"}`))
+		_, resp, err := server.client(WithAPIKey(key)).Events.Get(background, "e1", nil)
+		if want := "[redacted] is bad in /api/v2/events/e1"; err == nil || !strings.HasSuffix(err.Error(), want) || string(resp.Body) != `{"message":"`+want+`"}` {
+			t.Errorf("the key in its header: err = %v, body = %s", err, resp.Body)
+		}
 	}
 }
 
 func TestRedact(t *testing.T) {
-	cases := []struct {
-		name, text, key, want string
-	}{
-		{"a key= value in a URL", "GET https://h/api?key=abc123 failed", "other", "GET https://h/api?key=[redacted] failed"},
-		{"a key= value in the middle of a query", "https://h/p?a=1&key=abc&b=2", "", "https://h/p?a=1&key=[redacted]&b=2"},
-		{"a KEY= value in any case", "https://h/p?KEY=abc&x=1", "", "https://h/p?KEY=[redacted]&x=1"},
-		{"a key= value in a quoted string", `"https://h/p?key=abc"`, "", `"https://h/p?key=[redacted]"`},
-		{"two key= values", "?key=one and &key=two", "", "?key=[redacted] and &key=[redacted]"},
-		{"the key anywhere in the text", "your key test-key-123 is bad", "test-key-123", "your key [redacted] is bad"},
-		{"the key twice", "test-key-123 and test-key-123", "test-key-123", "[redacted] and [redacted]"},
-		{"the URL-escaped form of a key", "sent sp%2Bec%2Fial%3Dkey", "sp+ec/ial=key", "sent [redacted]"},
-		{"both the raw and escaped forms", "raw sp+ec/ial=key escaped sp%2Bec%2Fial%3Dkey", "sp+ec/ial=key", "raw [redacted] escaped [redacted]"},
-		{"a key that is also in a key= value", "https://h?key=test-key-123", "test-key-123", "https://h?key=[redacted]"},
-		{"text with no key is unchanged", "nothing to see; monkey=1", "test-key-123", "nothing to see; monkey=1"},
-		{"an empty key redacts only the URL form", "key is test-key-123 ?key=abc", "", "key is test-key-123 ?key=[redacted]"},
-		{"an empty text", "", "test-key-123", ""},
-		{"key= without ? or & is not a URL parameter", "key=abc", "", "key=abc"},
+	const key = "sp+ec/ial=key"
+	for text, want := range map[string]string{
+		"GET https://h/p?a=1&key=other&b=2 and ?KEY=other": "GET https://h/p?a=1&key=[redacted]&b=2 and ?KEY=[redacted]",
+		`"https://h/p?key=other"`:                          `"https://h/p?key=[redacted]"`,
+		key + " twice: " + key:                             "[redacted] twice: [redacted]",
+		"escaped: sp%2Bec%2Fial%3Dkey":                     "escaped: [redacted]",
+		"monkey=1 key=1":                                   "monkey=1 key=1",
+	} {
+		if got := redact(text, key); got != want {
+			t.Errorf("redact(%s) = %s, want %s", text, got, want)
+		}
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := redact(tc.text, tc.key); got != tc.want {
-				t.Errorf("redact(%q, %q) = %q, want %q", tc.text, tc.key, got, tc.want)
-			}
-		})
+	if got := redact("?key=abc and abc", ""); got != "?key=[redacted] and abc" {
+		t.Errorf("without a key: %s", got)
 	}
 }
