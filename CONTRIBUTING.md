@@ -32,10 +32,10 @@ The unit tests use fixtures and local HTTP and WebSocket servers. They never cal
 
 ### Live checks
 
-The smoke program and the examples call the live API. They read data and use a small number of data points. The stream checks need a plan with WebSocket access and open one connection at a time.
+The live tests and the examples call the live API. They read data and use a small number of data points. The stream test needs a plan with WebSocket access and opens one connection at a time.
 
 ```sh
-THERUNDOWN_API_KEY=... go run ./internal/smoke
+THERUNDOWN_API_KEY=... go test -tags live -run TestLive -count=1 .
 THERUNDOWN_API_KEY=... go run ./examples/quickstart
 ```
 
@@ -48,7 +48,7 @@ THERUNDOWN_API_KEY=... go run ./examples/quickstart
 | `models.go`, `stream_models.go`, `accessors.go`, `enums.go`, `params.go`, `client_gen.go`, one file per resource such as `events.go` | Generated from the OpenAPI description. Do not edit by hand. Each starts with a "Code generated" line. |
 | `contract_test.go`, `testdata/` | Generated test data: one sample call per operation, response fixtures and captured stream frames. |
 | `examples/` | Complete programs. Every Go block in the README is taken from one of them, and a test checks that. |
-| `internal/smoke/` | The live smoke program. |
+| `live_test.go` | The live tests. A normal test run leaves them out. |
 | `codegen/` | The generator: the pinned OpenAPI description (`codegen/spec/openapi.yaml`), naming rules and the Go emitter. See `codegen/README.md`. |
 
 ## Changing generated code
