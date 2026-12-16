@@ -2,595 +2,258 @@
 
 package therundown
 
-import (
-	"context"
-	"time"
-)
+import "time"
 
-// One sample call for every operation, with the exact request it must produce. The table is
-// run by TestContract in contract_run_test.go.
+// A call of each operation, and the request it must send. TestContract runs them.
 var contractCases = []contractCase{
-	{
-		id: "v2GetSports", name: "client.Sports.List", method: "GET", path: "/api/v2/sports",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Sports.List(ctx)
-		},
-	},
-	{
-		id: "v2GetDatesBySportID", name: "client.Sports.Dates", method: "GET", path: "/api/v2/sports/4/dates",
-		query: [][2]string{{"offset", "25"}, {"format", "epoch"}, {"exclude_canceled", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Sports.Dates(ctx, 4, &SportsDatesParams{Offset: Int64(25), Format: "epoch", ExcludeCanceled: true})
-		},
-	},
-	{
-		id: "v2GetDatesBySportIDs", name: "client.Sports.DatesForSports", method: "GET", path: "/api/v2/sports/dates",
-		query: [][2]string{{"sport_ids", "19,23"}, {"offset", "25"}, {"format", "epoch"}, {"exclude_canceled", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Sports.DatesForSports(ctx, []int64{19, 23}, &SportsDatesForSportsParams{Offset: Int64(25), Format: "epoch", ExcludeCanceled: true})
-		},
-	},
-	{
-		id: "v2GetTeamsBySport", name: "client.Sports.Teams", method: "GET", path: "/api/v2/sports/4/teams",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Sports.Teams(ctx, 4)
-		},
-	},
-	{
-		id: "v2GetDivisionsBySport", name: "client.Sports.Divisions", method: "GET", path: "/api/v2/sports/4/divisions",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Sports.Divisions(ctx, 4)
-		},
-	},
-	{
-		id: "v2GetConferencesBySport", name: "client.Sports.Conferences", method: "GET", path: "/api/v2/sports/4/conferences",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Sports.Conferences(ctx, 4)
-		},
-	},
-	{
-		id: "v2GetEventsBySportAndDate", name: "client.Events.List", method: "GET", path: "/api/v2/sports/4/events/2026-12-06",
-		query: [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"market_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"hide_closed", "true"}, {"hide_no_markets", "true"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"line_scope", "main"}, {"include_live", "true"}, {"include", "teams"}, {"include", "all_periods"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.List(ctx, 4, "2026-12-06", &EventsListParams{OddsFormat: "probability", Offset: Int64(25), MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true), HideNoMarkets: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, LineScope: "main", IncludeLive: Bool(true), Include: []EventInclude{"teams", "all_periods"}})
-		},
-	},
-	{
-		id: "v2GetEventsByDate", name: "client.Events.ListByDate", method: "GET", path: "/api/v2/sports/events/2026-12-06",
-		query: [][2]string{{"odds_format", "probability"}, {"sport_ids", "19,23"}, {"offset", "25"}, {"market_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"hide_closed", "true"}, {"hide_no_markets", "true"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"line_scope", "main"}, {"include_live", "true"}, {"include", "teams"}, {"include", "all_periods"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.ListByDate(ctx, "2026-12-06", &EventsListByDateParams{OddsFormat: "probability", SportIDs: []int64{19, 23}, Offset: Int64(25), MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true), HideNoMarkets: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, LineScope: "main", IncludeLive: Bool(true), Include: []EventInclude{"teams", "all_periods"}})
-		},
-	},
-	{
-		id: "v2GetEventByID", name: "client.Events.Get", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279",
-		query: [][2]string{{"odds_format", "probability"}, {"market_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"hide_closed", "true"}, {"line_scope", "main"}, {"include_live", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.Get(ctx, "1a8bcd066bbf23306db3403ae621f279", &EventsGetParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true), LineScope: "main", IncludeLive: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetOpenersBySportAndDate", name: "client.Events.Openers", method: "GET", path: "/api/v2/sports/4/openers/2026-12-06",
-		query: [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"hide_closed", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.Openers(ctx, 4, "2026-12-06", &EventsOpenersParams{OddsFormat: "probability", Offset: Int64(25), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, HideClosed: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetClosingBySportAndDate", name: "client.Events.Closing", method: "GET", path: "/api/v2/sports/4/closing/2026-12-06",
-		query: [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"hide_closed", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.Closing(ctx, 4, "2026-12-06", &EventsClosingParams{OddsFormat: "probability", Offset: Int64(25), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, HideClosed: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetEventOpeners", name: "client.Events.OpenersForEvent", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/openers",
-		query: [][2]string{{"odds_format", "probability"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"hide_closed", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.OpenersForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &EventsOpenersForEventParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetEventClosing", name: "client.Events.ClosingForEvent", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/closing",
-		query: [][2]string{{"odds_format", "probability"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}, {"hide_closed", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.ClosingForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &EventsClosingForEventParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetBestLineByEvent", name: "client.Events.BestLine", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/best-line",
-		query: [][2]string{{"odds_format", "probability"}, {"period", "period_live_fourth_period"}, {"affiliate_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.BestLine(ctx, "1a8bcd066bbf23306db3403ae621f279", &EventsBestLineParams{OddsFormat: "probability", Period: "period_live_fourth_period", AffiliateIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v2GetPlaysByEvent", name: "client.Events.Plays", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/plays",
-		query: [][2]string{{"limit", "25"}, {"before_sequence", "25"}, {"after_sequence", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.Plays(ctx, "1a8bcd066bbf23306db3403ae621f279", &EventsPlaysParams{Limit: Int64(25), BeforeSequence: Int64(25), AfterSequence: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetDelta", name: "client.Events.Delta", method: "GET", path: "/api/v2/delta",
-		query: [][2]string{{"last_id", "abc123"}, {"sport_id", "25"}, {"affiliate_ids", "19,23"}, {"affiliate_visibility_token", "abc123"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Events.Delta(ctx, "abc123", &EventsDeltaParams{SportID: Int64(25), AffiliateIDs: []int64{19, 23}, AffiliateVisibilityToken: "abc123"})
-		},
-	},
-	{
-		id: "v2GetAllMarkets", name: "client.Markets.List", method: "GET", path: "/api/v2/markets",
-		query: [][2]string{{"class", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"family", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"scope", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"settlement", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"sport_id", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.List(ctx, &MarketsListParams{Class: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Family: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Scope: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Settlement: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, SportID: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetMarketsBySportAndDate", name: "client.Markets.Available", method: "GET", path: "/api/v2/sports/4/markets/2026-12-06",
-		query: [][2]string{{"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}, {"hide_closed_markets", "1"}, {"include_counts", "1"}, {"offset", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.Available(ctx, 4, "2026-12-06", &MarketsAvailableParams{MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", HideClosedMarkets: Bool(true), IncludeCounts: Bool(true), Offset: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetMarketsByDate", name: "client.Markets.AvailableByDate", method: "GET", path: "/api/v2/sports/markets/2026-12-06",
-		query: [][2]string{{"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}, {"hide_closed_markets", "1"}, {"include_counts", "1"}, {"offset", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.AvailableByDate(ctx, "2026-12-06", &MarketsAvailableByDateParams{MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", HideClosedMarkets: Bool(true), IncludeCounts: Bool(true), Offset: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetAvailableMarketsByEvent", name: "client.Markets.ForEvent", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/markets",
-		query: [][2]string{{"odds_format", "probability"}, {"market_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}, {"affiliate_ids", "19,23"}, {"hide_closed", "true"}, {"class", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"family", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"include_counts", "1"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.ForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &MarketsForEventParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, HideClosed: Bool(true), Class: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Family: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, IncludeCounts: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetMarketHistoryByEvent", name: "client.Markets.History", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/markets/history",
-		query: [][2]string{{"odds_format", "probability"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"from", "2026-12-06T18:30:00Z"}, {"to", "2026-12-06T18:30:00Z"}, {"limit", "25"}, {"cursor", "abc123"}, {"main_line", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.History(ctx, "1a8bcd066bbf23306db3403ae621f279", &MarketsHistoryParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), Cursor: "abc123", MainLine: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetOpeningPricesByEvent", name: "client.Markets.Opening", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/markets/opening",
-		query: [][2]string{{"odds_format", "probability"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.Opening(ctx, "1a8bcd066bbf23306db3403ae621f279", &MarketsOpeningParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v2GetMarketLineHistoryByEvent", name: "client.Markets.LineHistory", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/markets/4/history",
-		query: [][2]string{{"odds_format", "probability"}, {"participant_id", "25"}, {"affiliate_ids", "19,23"}, {"line", "2026"}, {"from", "2026-12-06T18:30:00Z"}, {"to", "2026-12-06T18:30:00Z"}, {"limit", "25"}, {"main_line", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.LineHistory(ctx, "1a8bcd066bbf23306db3403ae621f279", 4, &MarketsLineHistoryParams{OddsFormat: "probability", ParticipantID: Int64(25), AffiliateIDs: []int64{19, 23}, Line: "2026", From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), MainLine: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetMarketLinePriceHistory", name: "client.Markets.PriceHistory", method: "GET", path: "/api/v2/markets/history",
-		query: [][2]string{{"market_line_price_ids", "19,23"}, {"odds_format", "probability"}, {"from", "2026-12-06T18:30:00Z"}, {"to", "2026-12-06T18:30:00Z"}, {"limit", "25"}, {"affiliate_ids", "19,23"}, {"main_line", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.PriceHistory(ctx, []int64{19, 23}, &MarketsPriceHistoryParams{OddsFormat: "probability", From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), AffiliateIDs: []int64{19, 23}, MainLine: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetMarketsParticipants", name: "client.Markets.Participants", method: "GET", path: "/api/v2/markets/participants",
-		query: [][2]string{{"event_id", "abc123"}, {"market_ids", "19,23"}, {"participant_ids", "19,23"}, {"participant_type", "TYPE_RESULT"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.Participants(ctx, "abc123", &MarketsParticipantsParams{MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT"})
-		},
-	},
-	{
-		id: "v2GetMarketsDelta", name: "client.Markets.Delta", method: "GET", path: "/api/v2/markets/delta",
-		query: [][2]string{{"last_id", "2026"}, {"odds_format", "probability"}, {"sport_id", "25"}, {"affiliate_ids", "19,23"}, {"market_ids", "19,23"}, {"event_id", "abc123"}, {"limit", "25"}, {"affiliate_visibility_token", "abc123"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.Delta(ctx, "2026", &MarketsDeltaParams{OddsFormat: "probability", SportID: Int64(25), AffiliateIDs: []int64{19, 23}, MarketIDs: []int64{19, 23}, EventID: "abc123", Limit: Int64(25), AffiliateVisibilityToken: "abc123"})
-		},
-	},
-	{
-		id: "v2GetBestOdds", name: "client.Odds.BestLine", method: "GET", path: "/api/v2/odds/best-line",
-		query: [][2]string{{"event_id", "abc123"}, {"market_id", "25"}, {"odds_format", "probability"}, {"period_id", "25"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"limit", "25"}, {"include_live", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.BestLine(ctx, "abc123", 25, &OddsBestLineParams{OddsFormat: "probability", PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Limit: Int64(25), IncludeLive: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetBestOddsByEvent", name: "client.Odds.BestLineForEvent", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/odds/best-line",
-		query: [][2]string{{"market_id", "25"}, {"odds_format", "probability"}, {"period_id", "25"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"limit", "25"}, {"include_live", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.BestLineForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", 25, &OddsBestLineForEventParams{OddsFormat: "probability", PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Limit: Int64(25), IncludeLive: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetBestOddsBySportAndDate", name: "client.Odds.BestLines", method: "GET", path: "/api/v2/sports/4/odds/best-lines/2026-12-06",
-		query: [][2]string{{"market_id", "25"}, {"odds_format", "probability"}, {"period_id", "25"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"include_all", "true"}, {"all_limit", "25"}, {"sample_limit", "25"}, {"limit", "25"}, {"offset", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.BestLines(ctx, 4, "2026-12-06", 25, &OddsBestLinesParams{OddsFormat: "probability", PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, IncludeAll: Bool(true), AllLimit: Int64(25), SampleLimit: Int64(25), Limit: Int64(25), Offset: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetConsensus", name: "client.Odds.Consensus", method: "GET", path: "/api/v2/odds/consensus",
-		query: [][2]string{{"event_id", "abc123"}, {"odds_format", "probability"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"devig", "curve"}, {"min_books", "25"}, {"include_books", "true"}, {"include_exchanges", "true"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.Consensus(ctx, "abc123", &OddsConsensusParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int64(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under"})
-		},
-	},
-	{
-		id: "v2GetConsensusByEvent", name: "client.Odds.ConsensusForEvent", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/odds/consensus",
-		query: [][2]string{{"odds_format", "probability"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"devig", "curve"}, {"min_books", "25"}, {"include_books", "true"}, {"include_exchanges", "true"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.ConsensusForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &OddsConsensusForEventParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int64(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under"})
-		},
-	},
-	{
-		id: "v2GetConsensusBySportAndDate", name: "client.Odds.ConsensusByDate", method: "GET", path: "/api/v2/sports/4/odds/consensus/2026-12-06",
-		query: [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"devig", "curve"}, {"min_books", "25"}, {"include_books", "true"}, {"include_exchanges", "true"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"sample_limit", "25"}, {"limit", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.ConsensusByDate(ctx, 4, "2026-12-06", &OddsConsensusByDateParams{OddsFormat: "probability", Offset: Int64(25), MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int64(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", SampleLimit: Int64(25), Limit: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetDislocations", name: "client.Odds.Dislocations", method: "GET", path: "/api/v2/odds/dislocations",
-		query: [][2]string{{"event_id", "abc123"}, {"odds_format", "probability"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"venue_type", "all"}, {"min_edge_bps", "25"}, {"min_liquidity_usd", "2.5"}, {"sort", "profit"}, {"devig", "curve"}, {"min_books", "25"}, {"limit", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.Dislocations(ctx, "abc123", &OddsDislocationsParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, VenueType: "all", MinEdgeBps: Int64(25), MinLiquidityUSD: Ptr(2.5), Sort: "profit", Devig: "curve", MinBooks: Int64(25), Limit: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetEventDislocations", name: "client.Odds.DislocationsForEvent", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/odds/dislocations",
-		query: [][2]string{{"odds_format", "probability"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"venue_type", "all"}, {"min_edge_bps", "25"}, {"min_liquidity_usd", "2.5"}, {"sort", "profit"}, {"devig", "curve"}, {"min_books", "25"}, {"limit", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.DislocationsForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &OddsDislocationsForEventParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, VenueType: "all", MinEdgeBps: Int64(25), MinLiquidityUSD: Ptr(2.5), Sort: "profit", Devig: "curve", MinBooks: Int64(25), Limit: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetDislocationsBySportAndDate", name: "client.Odds.DislocationsByDate", method: "GET", path: "/api/v2/sports/4/odds/dislocations/2026-12-06",
-		query: [][2]string{{"offset", "25"}, {"odds_format", "probability"}, {"market_id", "25"}, {"period_id", "25"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"venue_type", "all"}, {"min_edge_bps", "25"}, {"min_liquidity_usd", "2.5"}, {"sort", "profit"}, {"devig", "curve"}, {"min_books", "25"}, {"sample_limit", "25"}, {"limit", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.DislocationsByDate(ctx, 4, "2026-12-06", &OddsDislocationsByDateParams{Offset: Int64(25), OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, VenueType: "all", MinEdgeBps: Int64(25), MinLiquidityUSD: Ptr(2.5), Sort: "profit", Devig: "curve", MinBooks: Int64(25), SampleLimit: Int64(25), Limit: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetOddsSample", name: "client.Odds.Sample", method: "GET", path: "/api/v2/odds/sample",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.Sample(ctx)
-		},
-	},
-	{
-		id: "v2GetSteamers", name: "client.Odds.Steamers", method: "GET", path: "/api/v2/odds/steamers",
-		query: [][2]string{{"sport_id", "25"}, {"odds_format", "probability"}, {"date", "abc123"}, {"offset", "25"}, {"window_minutes", "25"}, {"affiliate_ids", "19,23"}, {"limit", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.Steamers(ctx, 25, &OddsSteamersParams{OddsFormat: "probability", Date: "abc123", Offset: Int64(25), WindowMinutes: Int64(25), AffiliateIDs: []int64{19, 23}, Limit: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetSteamersBySportAndDate", name: "client.Odds.SteamersByDate", method: "GET", path: "/api/v2/sports/4/odds/steamers/2026-12-06",
-		query: [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"window_minutes", "25"}, {"affiliate_ids", "19,23"}, {"limit", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.SteamersByDate(ctx, 4, "2026-12-06", &OddsSteamersByDateParams{OddsFormat: "probability", Offset: Int64(25), WindowMinutes: Int64(25), AffiliateIDs: []int64{19, 23}, Limit: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetOutliers", name: "client.Odds.Outliers", method: "GET", path: "/api/v2/odds/outliers",
-		query: [][2]string{{"sport_id", "25"}, {"affiliate_id", "25"}, {"odds_format", "probability"}, {"date", "abc123"}, {"offset", "25"}, {"market_id", "25"}, {"period_id", "25"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"min_peers", "25"}, {"sample_limit", "25"}, {"limit", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.Outliers(ctx, 25, 25, &OddsOutliersParams{OddsFormat: "probability", Date: "abc123", Offset: Int64(25), MarketID: Int64(25), PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, MinPeers: Int64(25), SampleLimit: Int64(25), Limit: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetOutliersBySportAndDate", name: "client.Odds.OutliersByDate", method: "GET", path: "/api/v2/sports/4/odds/outliers/2026-12-06",
-		query: [][2]string{{"affiliate_id", "25"}, {"odds_format", "probability"}, {"offset", "25"}, {"market_id", "25"}, {"period_id", "25"}, {"participant_id", "25"}, {"participant_type", "25"}, {"market_participant_id", "25"}, {"side", "under"}, {"line", "2026"}, {"include_alternates", "true"}, {"affiliate_ids", "19,23"}, {"min_peers", "25"}, {"sample_limit", "25"}, {"limit", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Odds.OutliersByDate(ctx, 4, "2026-12-06", 25, &OddsOutliersByDateParams{OddsFormat: "probability", Offset: Int64(25), MarketID: Int64(25), PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, MinPeers: Int64(25), SampleLimit: Int64(25), Limit: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetParlayBook", name: "client.Odds.ParlayBook", method: "POST", path: "/api/v2/odds/parlay-book",
-		query: [][2]string{{"affiliate_ids", "19,23"}},
-		body:  "{\"legs\": [{\"event_id\": \"evt-0\", \"market_id\": 1}, {\"event_id\": \"evt-1\", \"market_id\": 1}]}",
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			body := new(ParlayBookRequest)
-			mustDecode("{\"legs\": [{\"event_id\": \"evt-0\", \"market_id\": 1}, {\"event_id\": \"evt-1\", \"market_id\": 1}]}", body)
-			return c.Odds.ParlayBook(ctx, body, &OddsParlayBookParams{AffiliateIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v2GetBestParlayBook", name: "client.Odds.BestParlayBook", method: "POST", path: "/api/v2/parlays/best-book",
-		query: [][2]string{{"affiliate_ids", "19,23"}},
-		body:  "{\"legs\": [{\"event_id\": \"evt-0\", \"market_id\": 1}, {\"event_id\": \"evt-1\", \"market_id\": 1}]}",
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			body := new(ParlayBookRequest)
-			mustDecode("{\"legs\": [{\"event_id\": \"evt-0\", \"market_id\": 1}, {\"event_id\": \"evt-1\", \"market_id\": 1}]}", body)
-			return c.Odds.BestParlayBook(ctx, body, &OddsBestParlayBookParams{AffiliateIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v2GetFuturesForSport", name: "client.Futures.List", method: "GET", path: "/api/v2/sports/4/futures",
-		query: [][2]string{{"odds_format", "probability"}, {"from", "abc123"}, {"to", "abc123"}, {"offset", "25"}, {"limit", "25"}, {"cursor", "abc123"}, {"include_settled", "true"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"line_scope", "main"}, {"include_live", "true"}, {"hide_closed", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Futures.List(ctx, 4, &FuturesListParams{OddsFormat: "probability", From: "abc123", To: "abc123", Offset: Int64(25), Limit: Int64(25), Cursor: "abc123", IncludeSettled: Bool(true), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, LineScope: "main", IncludeLive: Bool(true), HideClosed: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetFuturesEventByID", name: "client.Futures.Get", method: "GET", path: "/api/v2/sports/4/futures/1a8bcd066bbf23306db3403ae621f279",
-		query: [][2]string{{"odds_format", "probability"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"line_scope", "main"}, {"include_live", "true"}, {"hide_closed", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Futures.Get(ctx, 4, "1a8bcd066bbf23306db3403ae621f279", &FuturesGetParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, LineScope: "main", IncludeLive: Bool(true), HideClosed: Bool(true)})
-		},
-	},
-	{
-		id: "v2GetPromotions", name: "client.Promotions.List", method: "GET", path: "/api/v2/promotions",
-		query: [][2]string{{"odds_format", "probability"}, {"affiliate_ids", "19,23"}, {"sport_id", "25"}, {"event_id", "abc123"}, {"type", "profit_boost"}, {"status", "all"}, {"date", "2026-12-06"}, {"limit", "25"}, {"cursor", "abc123"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Promotions.List(ctx, &PromotionsListParams{OddsFormat: "probability", AffiliateIDs: []int64{19, 23}, SportID: Int64(25), EventID: "abc123", Type: "profit_boost", Status: "all", Date: "2026-12-06", Limit: Int64(25), Cursor: "abc123"})
-		},
-	},
-	{
-		id: "v2GetTeamByID", name: "client.Teams.Get", method: "GET", path: "/api/v2/teams/4/",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Teams.Get(ctx, 4)
-		},
-	},
-	{
-		id: "v2GetPlayersByTeam", name: "client.Teams.Players", method: "GET", path: "/api/v2/teams/4/players",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Teams.Players(ctx, 4)
-		},
-	},
-	{
-		id: "v2GetTeamStats", name: "client.Teams.Stats", method: "GET", path: "/api/v2/teams/4/stats",
-		query: [][2]string{{"stats_ids", "19,23"}, {"year", "25"}, {"season_type", "2026"}, {"stat_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Teams.Stats(ctx, 4, &TeamsStatsParams{StatsIDs: []int64{19, 23}, Year: Int64(25), SeasonType: "2026", StatIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v2GetPlayerStatsByTeam", name: "client.Teams.PlayerStats", method: "GET", path: "/api/v2/teams/4/players/stats",
-		query: [][2]string{{"stats_ids", "19,23"}, {"player_ids", "19,23"}, {"year", "25"}, {"season_type", "2026"}, {"stat_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Teams.PlayerStats(ctx, 4, &TeamsPlayerStatsParams{StatsIDs: []int64{19, 23}, PlayerIDs: []int64{19, 23}, Year: Int64(25), SeasonType: "2026", StatIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v2GetPlayerByID", name: "client.Players.Get", method: "GET", path: "/api/v2/players/4",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Players.Get(ctx, 4)
-		},
-	},
-	{
-		id: "v2GetAllStats", name: "client.Stats.List", method: "GET", path: "/api/v2/stats",
-		query: [][2]string{{"id", "25"}, {"sport_id", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Stats.List(ctx, &StatsListParams{ID: Int64(25), SportID: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetStatsSample", name: "client.Stats.Sample", method: "GET", path: "/api/v2/stats/sample",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Stats.Sample(ctx)
-		},
-	},
-	{
-		id: "v2GetStatsByEvent", name: "client.Stats.ForEvent", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/stats",
-		query: [][2]string{{"stats_ids", "19,23"}, {"team_id", "25"}, {"stat_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Stats.ForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &StatsForEventParams{StatsIDs: []int64{19, 23}, TeamID: Int64(25), StatIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v2GetPlayerStatsByEvent", name: "client.Stats.PlayersForEvent", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/players/stats",
-		query: [][2]string{{"stats_ids", "19,23"}, {"player_ids", "19,23"}, {"stat_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Stats.PlayersForEvent(ctx, "1a8bcd066bbf23306db3403ae621f279", &StatsPlayersForEventParams{StatsIDs: []int64{19, 23}, PlayerIDs: []int64{19, 23}, StatIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v2GetAffiliates", name: "client.Reference.Affiliates", method: "GET", path: "/api/v2/affiliates",
-		query: [][2]string{{"include", "regions,sports"}, {"sport_id", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Reference.Affiliates(ctx, &ReferenceAffiliatesParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetSportsbooks", name: "client.Reference.Sportsbooks", method: "GET", path: "/api/v2/sportsbooks",
-		query: [][2]string{{"include", "regions,sports"}, {"sport_id", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Reference.Sportsbooks(ctx, &ReferenceSportsbooksParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
-		},
-	},
-	{
-		id: "v2GetSeasonTypes", name: "client.Reference.SeasonTypes", method: "GET", path: "/api/v2/season_types",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Reference.SeasonTypes(ctx)
-		},
-	},
-	{
-		id: "v2GetPublicOdds", name: "client.Public.Odds", method: "GET", path: "/api/v2/public/odds/4",
-		query: [][2]string{{"odds_format", "probability"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Public.Odds(ctx, 4, &PublicOddsParams{OddsFormat: "probability"})
-		},
-	},
-	{
-		id: "v2GetPublicSchedule", name: "client.Public.Schedule", method: "GET", path: "/api/v2/public/schedule/4",
-		query: [][2]string{{"odds_format", "probability"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Public.Schedule(ctx, 4, &PublicScheduleParams{OddsFormat: "probability"})
-		},
-	},
-	{
-		id: "v2GetPublicScheduleEvent", name: "client.Public.ScheduleEvent", method: "GET", path: "/api/v2/public/schedule/4/events/1a8bcd066bbf23306db3403ae621f279",
-		query: [][2]string{{"odds_format", "probability"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Public.ScheduleEvent(ctx, 4, "1a8bcd066bbf23306db3403ae621f279", &PublicScheduleEventParams{OddsFormat: "probability"})
-		},
-	},
-	{
-		id: "v2GetPublicTournament", name: "client.Public.Tournament", method: "GET", path: "/api/v2/public/tournament/fifa",
-		query: [][2]string{{"odds_format", "probability"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Public.Tournament(ctx, "fifa", &PublicTournamentParams{OddsFormat: "probability"})
-		},
-	},
-	{
-		id: "v1GetSports", name: "client.V1.Sports.List", method: "GET", path: "/api/v1/sports",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Sports.List(ctx)
-		},
-	},
-	{
-		id: "v1GetDatesBySport", name: "client.V1.Sports.Dates", method: "GET", path: "/api/v1/sports/4/dates",
-		query: [][2]string{{"offset", "25"}, {"format", "epoch"}, {"exclude_canceled", "true"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Sports.Dates(ctx, 4, &V1SportsDatesParams{Offset: Int64(25), Format: "epoch", ExcludeCanceled: true})
-		},
-	},
-	{
-		id: "v1GetTeamsBySport", name: "client.V1.Sports.Teams", method: "GET", path: "/api/v1/sports/4/teams",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Sports.Teams(ctx, 4)
-		},
-	},
-	{
-		id: "v1GetDivisionsBySport", name: "client.V1.Sports.Divisions", method: "GET", path: "/api/v1/sports/4/divisions",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Sports.Divisions(ctx, 4)
-		},
-	},
-	{
-		id: "v1GetConferencesBySport", name: "client.V1.Sports.Conferences", method: "GET", path: "/api/v1/sports/4/conferences",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Sports.Conferences(ctx, 4)
-		},
-	},
-	{
-		id: "v1GetScheduleBySport", name: "client.V1.Sports.Schedule", method: "GET", path: "/api/v1/sports/4/schedule",
-		query: [][2]string{{"limit", "25"}, {"season_year", "25"}, {"season_type_id", "25"}, {"from", "2026-12-06"}, {"team_id", "25"}, {"last_event_uuid", "abc123"}, {"sort", "desc"}, {"conference_id", "25"}, {"division_id", "25"}, {"include", "teams"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Sports.Schedule(ctx, 4, &V1SportsScheduleParams{Limit: Int64(25), SeasonYear: Int64(25), SeasonTypeID: Int64(25), From: "2026-12-06", TeamID: Int64(25), LastEventUUID: "abc123", Sort: "desc", ConferenceID: Int64(25), DivisionID: Int64(25), Include: []ScheduleInclude{"teams"}})
-		},
-	},
-	{
-		id: "v1GetEventsBySportAndDate", name: "client.V1.Events.List", method: "GET", path: "/api/v1/sports/4/events/2026-12-06",
-		query: [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"conference_id", "25"}, {"division_id", "25"}, {"affiliate_ids", "19,23"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"include", "all_periods"}, {"include", "teams"}, {"market_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.List(ctx, 4, "2026-12-06", &V1EventsListParams{OddsFormat: "probability", Offset: Int64(25), ConferenceID: Int64(25), DivisionID: Int64(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v1GetEventByID", name: "client.V1.Events.Get", method: "GET", path: "/api/v1/events/1a8bcd066bbf23306db3403ae621f279",
-		query: [][2]string{{"odds_format", "probability"}, {"affiliate_ids", "19,23"}, {"include", "all_periods"}, {"include", "teams"}, {"market_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.Get(ctx, "1a8bcd066bbf23306db3403ae621f279", &V1EventsGetParams{OddsFormat: "probability", AffiliateIDs: []int64{19, 23}, Include: []V1EventInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v1GetByLineID", name: "client.V1.Events.GetByLine", method: "GET", path: "/api/v1/events/1a8bcd066bbf23306db3403ae621f279/lines/19689726",
-		query: [][2]string{{"odds_format", "probability"}, {"include", "all_periods"}, {"include", "teams"}, {"market_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.GetByLine(ctx, "1a8bcd066bbf23306db3403ae621f279", 19689726, &V1EventsGetByLineParams{OddsFormat: "probability", Include: []V1EventInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v1GetOpenersBySportAndDate", name: "client.V1.Events.Openers", method: "GET", path: "/api/v1/sports/4/openers/2026-12-06",
-		query: [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"conference_id", "25"}, {"division_id", "25"}, {"affiliate_ids", "19,23"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"include", "all_periods"}, {"include", "teams"}, {"market_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.Openers(ctx, 4, "2026-12-06", &V1EventsOpenersParams{OddsFormat: "probability", Offset: Int64(25), ConferenceID: Int64(25), DivisionID: Int64(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v1GetClosingBySportAndDate", name: "client.V1.Events.Closing", method: "GET", path: "/api/v1/sports/4/closing/2026-12-06",
-		query: [][2]string{{"odds_format", "probability"}, {"offset", "25"}, {"conference_id", "25"}, {"division_id", "25"}, {"affiliate_ids", "19,23"}, {"event_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"exclude_status", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"include", "all_periods"}, {"include", "teams"}, {"market_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.Closing(ctx, 4, "2026-12-06", &V1EventsClosingParams{OddsFormat: "probability", Offset: Int64(25), ConferenceID: Int64(25), DivisionID: Int64(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v1GetDelta", name: "client.V1.Events.Delta", method: "GET", path: "/api/v1/delta",
-		query: [][2]string{{"last_id", "abc123"}, {"odds_format", "probability"}, {"sport_id", "25"}, {"affiliate_ids", "19,23"}, {"include", "all_periods"}, {"include", "teams"}, {"affiliate_visibility_token", "abc123"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.Delta(ctx, "abc123", &V1EventsDeltaParams{OddsFormat: "probability", SportID: Int64(25), AffiliateIDs: []int64{19, 23}, Include: []V1EventInclude{"all_periods", "teams"}, AffiliateVisibilityToken: "abc123"})
-		},
-	},
-	{
-		id: "v1GetDeltaV2", name: "client.V1.Events.DeltaV2", method: "GET", path: "/api/v1/deltaV2",
-		query: [][2]string{{"last_id", "abc123"}, {"odds_format", "probability"}, {"sport_id", "25"}, {"affiliate_ids", "19,23"}, {"affiliate_visibility_token", "abc123"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Events.DeltaV2(ctx, "abc123", &V1EventsDeltaV2Params{OddsFormat: "probability", SportID: Int64(25), AffiliateIDs: []int64{19, 23}, AffiliateVisibilityToken: "abc123"})
-		},
-	},
-	{
-		id: "v1GetBestLineMulti", name: "client.V1.Lines.Best", method: "GET", path: "/api/v1/lines/best",
-		query: [][2]string{{"event_ids", "STATUS_FINAL,STATUS_IN_PROGRESS"}, {"odds_format", "probability"}, {"period", "period_live_fourth_period"}, {"affiliate_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Lines.Best(ctx, []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, &V1LinesBestParams{OddsFormat: "probability", Period: "period_live_fourth_period", AffiliateIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v1GetMoneylines", name: "client.V1.Lines.Moneyline", method: "GET", path: "/api/v1/lines/19689726/moneyline",
-		query: [][2]string{{"odds_format", "probability"}, {"include", "all_periods"}, {"affiliate_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Lines.Moneyline(ctx, 19689726, &V1LinesMoneylineParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v1GetSpreads", name: "client.V1.Lines.Spread", method: "GET", path: "/api/v1/lines/19689726/spread",
-		query: [][2]string{{"odds_format", "probability"}, {"include", "all_periods"}, {"affiliate_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Lines.Spread(ctx, 19689726, &V1LinesSpreadParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v1GetTotals", name: "client.V1.Lines.Total", method: "GET", path: "/api/v1/lines/19689726/total",
-		query: [][2]string{{"odds_format", "probability"}, {"include", "all_periods"}, {"affiliate_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Lines.Total(ctx, 19689726, &V1LinesTotalParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v1GetTeamTotals", name: "client.V1.Lines.TeamTotal", method: "GET", path: "/api/v1/lines/19689726/team_total",
-		query: [][2]string{{"odds_format", "probability"}, {"include", "all_periods"}, {"affiliate_ids", "19,23"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Lines.TeamTotal(ctx, 19689726, &V1LinesTeamTotalParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
-		},
-	},
-	{
-		id: "v1GetAffiliates", name: "client.V1.Reference.Affiliates", method: "GET", path: "/api/v1/affiliates",
-		query: [][2]string{{"include", "regions,sports"}, {"sport_id", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Reference.Affiliates(ctx, &V1ReferenceAffiliatesParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
-		},
-	},
-	{
-		id: "v1GetSportsbooks", name: "client.V1.Reference.Sportsbooks", method: "GET", path: "/api/v1/sportsbooks",
-		query: [][2]string{{"include", "regions,sports"}, {"sport_id", "25"}},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Reference.Sportsbooks(ctx, &V1ReferenceSportsbooksParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
-		},
-	},
-	{
-		id: "v1GetSeasonTypes", name: "client.V1.Reference.SeasonTypes", method: "GET", path: "/api/v1/season_types",
-		query: [][2]string{},
-		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.V1.Reference.SeasonTypes(ctx)
-		},
-	},
+	{"v2GetSports", `GET /api/v2/sports`, func(c *Client) (any, *Response, error) {
+		return c.Sports.List(background)
+	}},
+	{"v2GetDatesBySportID", `GET /api/v2/sports/4/dates?offset=25&format=epoch&exclude_canceled=true`, func(c *Client) (any, *Response, error) {
+		return c.Sports.Dates(background, 4, &SportsDatesParams{Offset: Int64(25), Format: "epoch", ExcludeCanceled: true})
+	}},
+	{"v2GetDatesBySportIDs", `GET /api/v2/sports/dates?sport_ids=19,23&offset=25&format=epoch&exclude_canceled=true`, func(c *Client) (any, *Response, error) {
+		return c.Sports.DatesForSports(background, []int64{19, 23}, &SportsDatesForSportsParams{Offset: Int64(25), Format: "epoch", ExcludeCanceled: true})
+	}},
+	{"v2GetTeamsBySport", `GET /api/v2/sports/4/teams`, func(c *Client) (any, *Response, error) {
+		return c.Sports.Teams(background, 4)
+	}},
+	{"v2GetDivisionsBySport", `GET /api/v2/sports/4/divisions`, func(c *Client) (any, *Response, error) {
+		return c.Sports.Divisions(background, 4)
+	}},
+	{"v2GetConferencesBySport", `GET /api/v2/sports/4/conferences`, func(c *Client) (any, *Response, error) {
+		return c.Sports.Conferences(background, 4)
+	}},
+	{"v2GetEventsBySportAndDate", `GET /api/v2/sports/4/events/2026-12-06?odds_format=probability&offset=25&market_ids=19,23&participant_ids=19,23&participant_type=TYPE_RESULT&affiliate_ids=19,23&main_line=true&hide_closed=true&hide_no_markets=true&event_status=STATUS_FINAL,STATUS_IN_PROGRESS&exclude_status=STATUS_FINAL,STATUS_IN_PROGRESS&line_scope=main&include_live=true&include=teams&include=all_periods`, func(c *Client) (any, *Response, error) {
+		return c.Events.List(background, 4, "2026-12-06", &EventsListParams{OddsFormat: "probability", Offset: Int64(25), MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true), HideNoMarkets: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, LineScope: "main", IncludeLive: Bool(true), Include: []EventInclude{"teams", "all_periods"}})
+	}},
+	{"v2GetEventsByDate", `GET /api/v2/sports/events/2026-12-06?odds_format=probability&sport_ids=19,23&offset=25&market_ids=19,23&participant_ids=19,23&participant_type=TYPE_RESULT&affiliate_ids=19,23&main_line=true&hide_closed=true&hide_no_markets=true&event_status=STATUS_FINAL,STATUS_IN_PROGRESS&exclude_status=STATUS_FINAL,STATUS_IN_PROGRESS&line_scope=main&include_live=true&include=teams&include=all_periods`, func(c *Client) (any, *Response, error) {
+		return c.Events.ListByDate(background, "2026-12-06", &EventsListByDateParams{OddsFormat: "probability", SportIDs: []int64{19, 23}, Offset: Int64(25), MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true), HideNoMarkets: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, LineScope: "main", IncludeLive: Bool(true), Include: []EventInclude{"teams", "all_periods"}})
+	}},
+	{"v2GetEventByID", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279?odds_format=probability&market_ids=19,23&participant_ids=19,23&participant_type=TYPE_RESULT&affiliate_ids=19,23&main_line=true&hide_closed=true&line_scope=main&include_live=true`, func(c *Client) (any, *Response, error) {
+		return c.Events.Get(background, "1a8bcd066bbf23306db3403ae621f279", &EventsGetParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true), LineScope: "main", IncludeLive: Bool(true)})
+	}},
+	{"v2GetOpenersBySportAndDate", `GET /api/v2/sports/4/openers/2026-12-06?odds_format=probability&offset=25&market_ids=19,23&affiliate_ids=19,23&main_line=true&event_status=STATUS_FINAL,STATUS_IN_PROGRESS&exclude_status=STATUS_FINAL,STATUS_IN_PROGRESS&hide_closed=true`, func(c *Client) (any, *Response, error) {
+		return c.Events.Openers(background, 4, "2026-12-06", &EventsOpenersParams{OddsFormat: "probability", Offset: Int64(25), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, HideClosed: Bool(true)})
+	}},
+	{"v2GetClosingBySportAndDate", `GET /api/v2/sports/4/closing/2026-12-06?odds_format=probability&offset=25&market_ids=19,23&affiliate_ids=19,23&main_line=true&event_status=STATUS_FINAL,STATUS_IN_PROGRESS&exclude_status=STATUS_FINAL,STATUS_IN_PROGRESS&hide_closed=true`, func(c *Client) (any, *Response, error) {
+		return c.Events.Closing(background, 4, "2026-12-06", &EventsClosingParams{OddsFormat: "probability", Offset: Int64(25), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, HideClosed: Bool(true)})
+	}},
+	{"v2GetEventOpeners", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/openers?odds_format=probability&market_ids=19,23&affiliate_ids=19,23&main_line=true&hide_closed=true`, func(c *Client) (any, *Response, error) {
+		return c.Events.OpenersForEvent(background, "1a8bcd066bbf23306db3403ae621f279", &EventsOpenersForEventParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true)})
+	}},
+	{"v2GetEventClosing", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/closing?odds_format=probability&market_ids=19,23&affiliate_ids=19,23&main_line=true&hide_closed=true`, func(c *Client) (any, *Response, error) {
+		return c.Events.ClosingForEvent(background, "1a8bcd066bbf23306db3403ae621f279", &EventsClosingForEventParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, MainLine: Bool(true), HideClosed: Bool(true)})
+	}},
+	{"v2GetBestLineByEvent", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/best-line?odds_format=probability&period=period_live_fourth_period&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.Events.BestLine(background, "1a8bcd066bbf23306db3403ae621f279", &EventsBestLineParams{OddsFormat: "probability", Period: "period_live_fourth_period", AffiliateIDs: []int64{19, 23}})
+	}},
+	{"v2GetPlaysByEvent", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/plays?limit=25&before_sequence=25&after_sequence=25`, func(c *Client) (any, *Response, error) {
+		return c.Events.Plays(background, "1a8bcd066bbf23306db3403ae621f279", &EventsPlaysParams{Limit: Int64(25), BeforeSequence: Int64(25), AfterSequence: Int64(25)})
+	}},
+	{"v2GetDelta", `GET /api/v2/delta?last_id=abc123&sport_id=25&affiliate_ids=19,23&affiliate_visibility_token=abc123`, func(c *Client) (any, *Response, error) {
+		return c.Events.Delta(background, "abc123", &EventsDeltaParams{SportID: Int64(25), AffiliateIDs: []int64{19, 23}, AffiliateVisibilityToken: "abc123"})
+	}},
+	{"v2GetAllMarkets", `GET /api/v2/markets?class=STATUS_FINAL,STATUS_IN_PROGRESS&family=STATUS_FINAL,STATUS_IN_PROGRESS&scope=STATUS_FINAL,STATUS_IN_PROGRESS&settlement=STATUS_FINAL,STATUS_IN_PROGRESS&sport_id=25`, func(c *Client) (any, *Response, error) {
+		return c.Markets.List(background, &MarketsListParams{Class: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Family: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Scope: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Settlement: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, SportID: Int64(25)})
+	}},
+	{"v2GetMarketsBySportAndDate", `GET /api/v2/sports/4/markets/2026-12-06?market_ids=19,23&affiliate_ids=19,23&participant_ids=19,23&participant_type=TYPE_RESULT&hide_closed_markets=1&include_counts=1&offset=25`, func(c *Client) (any, *Response, error) {
+		return c.Markets.Available(background, 4, "2026-12-06", &MarketsAvailableParams{MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", HideClosedMarkets: Bool(true), IncludeCounts: Bool(true), Offset: Int64(25)})
+	}},
+	{"v2GetMarketsByDate", `GET /api/v2/sports/markets/2026-12-06?market_ids=19,23&affiliate_ids=19,23&participant_ids=19,23&participant_type=TYPE_RESULT&hide_closed_markets=1&include_counts=1&offset=25`, func(c *Client) (any, *Response, error) {
+		return c.Markets.AvailableByDate(background, "2026-12-06", &MarketsAvailableByDateParams{MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", HideClosedMarkets: Bool(true), IncludeCounts: Bool(true), Offset: Int64(25)})
+	}},
+	{"v2GetAvailableMarketsByEvent", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/markets?odds_format=probability&market_ids=19,23&participant_ids=19,23&participant_type=TYPE_RESULT&affiliate_ids=19,23&hide_closed=true&class=STATUS_FINAL,STATUS_IN_PROGRESS&family=STATUS_FINAL,STATUS_IN_PROGRESS&include_counts=1`, func(c *Client) (any, *Response, error) {
+		return c.Markets.ForEvent(background, "1a8bcd066bbf23306db3403ae621f279", &MarketsForEventParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT", AffiliateIDs: []int64{19, 23}, HideClosed: Bool(true), Class: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Family: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, IncludeCounts: Bool(true)})
+	}},
+	{"v2GetMarketHistoryByEvent", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/markets/history?odds_format=probability&market_ids=19,23&affiliate_ids=19,23&from=2026-12-06T18:30:00Z&to=2026-12-06T18:30:00Z&limit=25&cursor=abc123&main_line=true`, func(c *Client) (any, *Response, error) {
+		return c.Markets.History(background, "1a8bcd066bbf23306db3403ae621f279", &MarketsHistoryParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), Cursor: "abc123", MainLine: Bool(true)})
+	}},
+	{"v2GetOpeningPricesByEvent", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/markets/opening?odds_format=probability&market_ids=19,23&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.Markets.Opening(background, "1a8bcd066bbf23306db3403ae621f279", &MarketsOpeningParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}})
+	}},
+	{"v2GetMarketLineHistoryByEvent", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/markets/4/history?odds_format=probability&participant_id=25&affiliate_ids=19,23&line=2026&from=2026-12-06T18:30:00Z&to=2026-12-06T18:30:00Z&limit=25&main_line=true`, func(c *Client) (any, *Response, error) {
+		return c.Markets.LineHistory(background, "1a8bcd066bbf23306db3403ae621f279", 4, &MarketsLineHistoryParams{OddsFormat: "probability", ParticipantID: Int64(25), AffiliateIDs: []int64{19, 23}, Line: "2026", From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), MainLine: Bool(true)})
+	}},
+	{"v2GetMarketLinePriceHistory", `GET /api/v2/markets/history?market_line_price_ids=19,23&odds_format=probability&from=2026-12-06T18:30:00Z&to=2026-12-06T18:30:00Z&limit=25&affiliate_ids=19,23&main_line=true`, func(c *Client) (any, *Response, error) {
+		return c.Markets.PriceHistory(background, []int64{19, 23}, &MarketsPriceHistoryParams{OddsFormat: "probability", From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), AffiliateIDs: []int64{19, 23}, MainLine: Bool(true)})
+	}},
+	{"v2GetMarketsParticipants", `GET /api/v2/markets/participants?event_id=abc123&market_ids=19,23&participant_ids=19,23&participant_type=TYPE_RESULT`, func(c *Client) (any, *Response, error) {
+		return c.Markets.Participants(background, "abc123", &MarketsParticipantsParams{MarketIDs: []int64{19, 23}, ParticipantIDs: []int64{19, 23}, ParticipantType: "TYPE_RESULT"})
+	}},
+	{"v2GetMarketsDelta", `GET /api/v2/markets/delta?last_id=2026&odds_format=probability&sport_id=25&affiliate_ids=19,23&market_ids=19,23&event_id=abc123&limit=25&affiliate_visibility_token=abc123`, func(c *Client) (any, *Response, error) {
+		return c.Markets.Delta(background, "2026", &MarketsDeltaParams{OddsFormat: "probability", SportID: Int64(25), AffiliateIDs: []int64{19, 23}, MarketIDs: []int64{19, 23}, EventID: "abc123", Limit: Int64(25), AffiliateVisibilityToken: "abc123"})
+	}},
+	{"v2GetBestOdds", `GET /api/v2/odds/best-line?event_id=abc123&market_id=25&odds_format=probability&period_id=25&participant_id=25&participant_type=25&market_participant_id=25&side=under&line=2026&include_alternates=true&affiliate_ids=19,23&limit=25&include_live=true`, func(c *Client) (any, *Response, error) {
+		return c.Odds.BestLine(background, "abc123", 25, &OddsBestLineParams{OddsFormat: "probability", PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Limit: Int64(25), IncludeLive: Bool(true)})
+	}},
+	{"v2GetBestOddsByEvent", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/odds/best-line?market_id=25&odds_format=probability&period_id=25&participant_id=25&participant_type=25&market_participant_id=25&side=under&line=2026&include_alternates=true&affiliate_ids=19,23&limit=25&include_live=true`, func(c *Client) (any, *Response, error) {
+		return c.Odds.BestLineForEvent(background, "1a8bcd066bbf23306db3403ae621f279", 25, &OddsBestLineForEventParams{OddsFormat: "probability", PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Limit: Int64(25), IncludeLive: Bool(true)})
+	}},
+	{"v2GetBestOddsBySportAndDate", `GET /api/v2/sports/4/odds/best-lines/2026-12-06?market_id=25&odds_format=probability&period_id=25&participant_id=25&participant_type=25&market_participant_id=25&side=under&line=2026&include_alternates=true&affiliate_ids=19,23&include_all=true&all_limit=25&sample_limit=25&limit=25&offset=25`, func(c *Client) (any, *Response, error) {
+		return c.Odds.BestLines(background, 4, "2026-12-06", 25, &OddsBestLinesParams{OddsFormat: "probability", PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, IncludeAll: Bool(true), AllLimit: Int64(25), SampleLimit: Int64(25), Limit: Int64(25), Offset: Int64(25)})
+	}},
+	{"v2GetConsensus", `GET /api/v2/odds/consensus?event_id=abc123&odds_format=probability&market_id=25&period_id=25&line=2026&include_alternates=true&affiliate_ids=19,23&devig=curve&min_books=25&include_books=true&include_exchanges=true&participant_id=25&participant_type=25&market_participant_id=25&side=under`, func(c *Client) (any, *Response, error) {
+		return c.Odds.Consensus(background, "abc123", &OddsConsensusParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int64(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under"})
+	}},
+	{"v2GetConsensusByEvent", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/odds/consensus?odds_format=probability&market_id=25&period_id=25&line=2026&include_alternates=true&affiliate_ids=19,23&devig=curve&min_books=25&include_books=true&include_exchanges=true&participant_id=25&participant_type=25&market_participant_id=25&side=under`, func(c *Client) (any, *Response, error) {
+		return c.Odds.ConsensusForEvent(background, "1a8bcd066bbf23306db3403ae621f279", &OddsConsensusForEventParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int64(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under"})
+	}},
+	{"v2GetConsensusBySportAndDate", `GET /api/v2/sports/4/odds/consensus/2026-12-06?odds_format=probability&offset=25&market_id=25&period_id=25&line=2026&include_alternates=true&affiliate_ids=19,23&devig=curve&min_books=25&include_books=true&include_exchanges=true&participant_id=25&participant_type=25&market_participant_id=25&side=under&sample_limit=25&limit=25`, func(c *Client) (any, *Response, error) {
+		return c.Odds.ConsensusByDate(background, 4, "2026-12-06", &OddsConsensusByDateParams{OddsFormat: "probability", Offset: Int64(25), MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, Devig: "curve", MinBooks: Int64(25), IncludeBooks: Bool(true), IncludeExchanges: Bool(true), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", SampleLimit: Int64(25), Limit: Int64(25)})
+	}},
+	{"v2GetDislocations", `GET /api/v2/odds/dislocations?event_id=abc123&odds_format=probability&market_id=25&period_id=25&line=2026&include_alternates=true&affiliate_ids=19,23&venue_type=all&min_edge_bps=25&min_liquidity_usd=2.5&sort=profit&devig=curve&min_books=25&limit=25`, func(c *Client) (any, *Response, error) {
+		return c.Odds.Dislocations(background, "abc123", &OddsDislocationsParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, VenueType: "all", MinEdgeBps: Int64(25), MinLiquidityUSD: Ptr(2.5), Sort: "profit", Devig: "curve", MinBooks: Int64(25), Limit: Int64(25)})
+	}},
+	{"v2GetEventDislocations", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/odds/dislocations?odds_format=probability&market_id=25&period_id=25&line=2026&include_alternates=true&affiliate_ids=19,23&venue_type=all&min_edge_bps=25&min_liquidity_usd=2.5&sort=profit&devig=curve&min_books=25&limit=25`, func(c *Client) (any, *Response, error) {
+		return c.Odds.DislocationsForEvent(background, "1a8bcd066bbf23306db3403ae621f279", &OddsDislocationsForEventParams{OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, VenueType: "all", MinEdgeBps: Int64(25), MinLiquidityUSD: Ptr(2.5), Sort: "profit", Devig: "curve", MinBooks: Int64(25), Limit: Int64(25)})
+	}},
+	{"v2GetDislocationsBySportAndDate", `GET /api/v2/sports/4/odds/dislocations/2026-12-06?offset=25&odds_format=probability&market_id=25&period_id=25&line=2026&include_alternates=true&affiliate_ids=19,23&venue_type=all&min_edge_bps=25&min_liquidity_usd=2.5&sort=profit&devig=curve&min_books=25&sample_limit=25&limit=25`, func(c *Client) (any, *Response, error) {
+		return c.Odds.DislocationsByDate(background, 4, "2026-12-06", &OddsDislocationsByDateParams{Offset: Int64(25), OddsFormat: "probability", MarketID: Int64(25), PeriodID: Int64(25), Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, VenueType: "all", MinEdgeBps: Int64(25), MinLiquidityUSD: Ptr(2.5), Sort: "profit", Devig: "curve", MinBooks: Int64(25), SampleLimit: Int64(25), Limit: Int64(25)})
+	}},
+	{"v2GetOddsSample", `GET /api/v2/odds/sample`, func(c *Client) (any, *Response, error) {
+		return c.Odds.Sample(background)
+	}},
+	{"v2GetSteamers", `GET /api/v2/odds/steamers?sport_id=25&odds_format=probability&date=abc123&offset=25&window_minutes=25&affiliate_ids=19,23&limit=25`, func(c *Client) (any, *Response, error) {
+		return c.Odds.Steamers(background, 25, &OddsSteamersParams{OddsFormat: "probability", Date: "abc123", Offset: Int64(25), WindowMinutes: Int64(25), AffiliateIDs: []int64{19, 23}, Limit: Int64(25)})
+	}},
+	{"v2GetSteamersBySportAndDate", `GET /api/v2/sports/4/odds/steamers/2026-12-06?odds_format=probability&offset=25&window_minutes=25&affiliate_ids=19,23&limit=25`, func(c *Client) (any, *Response, error) {
+		return c.Odds.SteamersByDate(background, 4, "2026-12-06", &OddsSteamersByDateParams{OddsFormat: "probability", Offset: Int64(25), WindowMinutes: Int64(25), AffiliateIDs: []int64{19, 23}, Limit: Int64(25)})
+	}},
+	{"v2GetOutliers", `GET /api/v2/odds/outliers?sport_id=25&affiliate_id=25&odds_format=probability&date=abc123&offset=25&market_id=25&period_id=25&participant_id=25&participant_type=25&market_participant_id=25&side=under&line=2026&include_alternates=true&affiliate_ids=19,23&min_peers=25&sample_limit=25&limit=25`, func(c *Client) (any, *Response, error) {
+		return c.Odds.Outliers(background, 25, 25, &OddsOutliersParams{OddsFormat: "probability", Date: "abc123", Offset: Int64(25), MarketID: Int64(25), PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, MinPeers: Int64(25), SampleLimit: Int64(25), Limit: Int64(25)})
+	}},
+	{"v2GetOutliersBySportAndDate", `GET /api/v2/sports/4/odds/outliers/2026-12-06?affiliate_id=25&odds_format=probability&offset=25&market_id=25&period_id=25&participant_id=25&participant_type=25&market_participant_id=25&side=under&line=2026&include_alternates=true&affiliate_ids=19,23&min_peers=25&sample_limit=25&limit=25`, func(c *Client) (any, *Response, error) {
+		return c.Odds.OutliersByDate(background, 4, "2026-12-06", 25, &OddsOutliersByDateParams{OddsFormat: "probability", Offset: Int64(25), MarketID: Int64(25), PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, MinPeers: Int64(25), SampleLimit: Int64(25), Limit: Int64(25)})
+	}},
+	{"v2GetParlayBook", `POST /api/v2/odds/parlay-book?affiliate_ids=19,23 {"legs":[{"event_id":"evt-0","market_id":1},{"event_id":"evt-1","market_id":1}]}`, func(c *Client) (any, *Response, error) {
+		body := new(ParlayBookRequest)
+		mustDecode(`{"legs":[{"event_id":"evt-0","market_id":1},{"event_id":"evt-1","market_id":1}]}`, body)
+		return c.Odds.ParlayBook(background, body, &OddsParlayBookParams{AffiliateIDs: []int64{19, 23}})
+	}},
+	{"v2GetBestParlayBook", `POST /api/v2/parlays/best-book?affiliate_ids=19,23 {"legs":[{"event_id":"evt-0","market_id":1},{"event_id":"evt-1","market_id":1}]}`, func(c *Client) (any, *Response, error) {
+		body := new(ParlayBookRequest)
+		mustDecode(`{"legs":[{"event_id":"evt-0","market_id":1},{"event_id":"evt-1","market_id":1}]}`, body)
+		return c.Odds.BestParlayBook(background, body, &OddsBestParlayBookParams{AffiliateIDs: []int64{19, 23}})
+	}},
+	{"v2GetFuturesForSport", `GET /api/v2/sports/4/futures?odds_format=probability&from=abc123&to=abc123&offset=25&limit=25&cursor=abc123&include_settled=true&market_ids=19,23&affiliate_ids=19,23&line_scope=main&include_live=true&hide_closed=true`, func(c *Client) (any, *Response, error) {
+		return c.Futures.List(background, 4, &FuturesListParams{OddsFormat: "probability", From: "abc123", To: "abc123", Offset: Int64(25), Limit: Int64(25), Cursor: "abc123", IncludeSettled: Bool(true), MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, LineScope: "main", IncludeLive: Bool(true), HideClosed: Bool(true)})
+	}},
+	{"v2GetFuturesEventByID", `GET /api/v2/sports/4/futures/1a8bcd066bbf23306db3403ae621f279?odds_format=probability&market_ids=19,23&affiliate_ids=19,23&line_scope=main&include_live=true&hide_closed=true`, func(c *Client) (any, *Response, error) {
+		return c.Futures.Get(background, 4, "1a8bcd066bbf23306db3403ae621f279", &FuturesGetParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, LineScope: "main", IncludeLive: Bool(true), HideClosed: Bool(true)})
+	}},
+	{"v2GetPromotions", `GET /api/v2/promotions?odds_format=probability&affiliate_ids=19,23&sport_id=25&event_id=abc123&type=profit_boost&status=all&date=2026-12-06&limit=25&cursor=abc123`, func(c *Client) (any, *Response, error) {
+		return c.Promotions.List(background, &PromotionsListParams{OddsFormat: "probability", AffiliateIDs: []int64{19, 23}, SportID: Int64(25), EventID: "abc123", Type: "profit_boost", Status: "all", Date: "2026-12-06", Limit: Int64(25), Cursor: "abc123"})
+	}},
+	{"v2GetTeamByID", `GET /api/v2/teams/4/`, func(c *Client) (any, *Response, error) {
+		return c.Teams.Get(background, 4)
+	}},
+	{"v2GetPlayersByTeam", `GET /api/v2/teams/4/players`, func(c *Client) (any, *Response, error) {
+		return c.Teams.Players(background, 4)
+	}},
+	{"v2GetTeamStats", `GET /api/v2/teams/4/stats?stats_ids=19,23&year=25&season_type=2026&stat_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.Teams.Stats(background, 4, &TeamsStatsParams{StatsIDs: []int64{19, 23}, Year: Int64(25), SeasonType: "2026", StatIDs: []int64{19, 23}})
+	}},
+	{"v2GetPlayerStatsByTeam", `GET /api/v2/teams/4/players/stats?stats_ids=19,23&player_ids=19,23&year=25&season_type=2026&stat_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.Teams.PlayerStats(background, 4, &TeamsPlayerStatsParams{StatsIDs: []int64{19, 23}, PlayerIDs: []int64{19, 23}, Year: Int64(25), SeasonType: "2026", StatIDs: []int64{19, 23}})
+	}},
+	{"v2GetPlayerByID", `GET /api/v2/players/4`, func(c *Client) (any, *Response, error) {
+		return c.Players.Get(background, 4)
+	}},
+	{"v2GetAllStats", `GET /api/v2/stats?id=25&sport_id=25`, func(c *Client) (any, *Response, error) {
+		return c.Stats.List(background, &StatsListParams{ID: Int64(25), SportID: Int64(25)})
+	}},
+	{"v2GetStatsSample", `GET /api/v2/stats/sample`, func(c *Client) (any, *Response, error) {
+		return c.Stats.Sample(background)
+	}},
+	{"v2GetStatsByEvent", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/stats?stats_ids=19,23&team_id=25&stat_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.Stats.ForEvent(background, "1a8bcd066bbf23306db3403ae621f279", &StatsForEventParams{StatsIDs: []int64{19, 23}, TeamID: Int64(25), StatIDs: []int64{19, 23}})
+	}},
+	{"v2GetPlayerStatsByEvent", `GET /api/v2/events/1a8bcd066bbf23306db3403ae621f279/players/stats?stats_ids=19,23&player_ids=19,23&stat_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.Stats.PlayersForEvent(background, "1a8bcd066bbf23306db3403ae621f279", &StatsPlayersForEventParams{StatsIDs: []int64{19, 23}, PlayerIDs: []int64{19, 23}, StatIDs: []int64{19, 23}})
+	}},
+	{"v2GetAffiliates", `GET /api/v2/affiliates?include=regions,sports&sport_id=25`, func(c *Client) (any, *Response, error) {
+		return c.Reference.Affiliates(background, &ReferenceAffiliatesParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
+	}},
+	{"v2GetSportsbooks", `GET /api/v2/sportsbooks?include=regions,sports&sport_id=25`, func(c *Client) (any, *Response, error) {
+		return c.Reference.Sportsbooks(background, &ReferenceSportsbooksParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
+	}},
+	{"v2GetSeasonTypes", `GET /api/v2/season_types`, func(c *Client) (any, *Response, error) {
+		return c.Reference.SeasonTypes(background)
+	}},
+	{"v2GetPublicOdds", `GET /api/v2/public/odds/4?odds_format=probability`, func(c *Client) (any, *Response, error) {
+		return c.Public.Odds(background, 4, &PublicOddsParams{OddsFormat: "probability"})
+	}},
+	{"v2GetPublicSchedule", `GET /api/v2/public/schedule/4?odds_format=probability`, func(c *Client) (any, *Response, error) {
+		return c.Public.Schedule(background, 4, &PublicScheduleParams{OddsFormat: "probability"})
+	}},
+	{"v2GetPublicScheduleEvent", `GET /api/v2/public/schedule/4/events/1a8bcd066bbf23306db3403ae621f279?odds_format=probability`, func(c *Client) (any, *Response, error) {
+		return c.Public.ScheduleEvent(background, 4, "1a8bcd066bbf23306db3403ae621f279", &PublicScheduleEventParams{OddsFormat: "probability"})
+	}},
+	{"v2GetPublicTournament", `GET /api/v2/public/tournament/fifa?odds_format=probability`, func(c *Client) (any, *Response, error) {
+		return c.Public.Tournament(background, "fifa", &PublicTournamentParams{OddsFormat: "probability"})
+	}},
+	{"v1GetSports", `GET /api/v1/sports`, func(c *Client) (any, *Response, error) {
+		return c.V1.Sports.List(background)
+	}},
+	{"v1GetDatesBySport", `GET /api/v1/sports/4/dates?offset=25&format=epoch&exclude_canceled=true`, func(c *Client) (any, *Response, error) {
+		return c.V1.Sports.Dates(background, 4, &V1SportsDatesParams{Offset: Int64(25), Format: "epoch", ExcludeCanceled: true})
+	}},
+	{"v1GetTeamsBySport", `GET /api/v1/sports/4/teams`, func(c *Client) (any, *Response, error) {
+		return c.V1.Sports.Teams(background, 4)
+	}},
+	{"v1GetDivisionsBySport", `GET /api/v1/sports/4/divisions`, func(c *Client) (any, *Response, error) {
+		return c.V1.Sports.Divisions(background, 4)
+	}},
+	{"v1GetConferencesBySport", `GET /api/v1/sports/4/conferences`, func(c *Client) (any, *Response, error) {
+		return c.V1.Sports.Conferences(background, 4)
+	}},
+	{"v1GetScheduleBySport", `GET /api/v1/sports/4/schedule?limit=25&season_year=25&season_type_id=25&from=2026-12-06&team_id=25&last_event_uuid=abc123&sort=desc&conference_id=25&division_id=25&include=teams`, func(c *Client) (any, *Response, error) {
+		return c.V1.Sports.Schedule(background, 4, &V1SportsScheduleParams{Limit: Int64(25), SeasonYear: Int64(25), SeasonTypeID: Int64(25), From: "2026-12-06", TeamID: Int64(25), LastEventUUID: "abc123", Sort: "desc", ConferenceID: Int64(25), DivisionID: Int64(25), Include: []ScheduleInclude{"teams"}})
+	}},
+	{"v1GetEventsBySportAndDate", `GET /api/v1/sports/4/events/2026-12-06?odds_format=probability&offset=25&conference_id=25&division_id=25&affiliate_ids=19,23&event_status=STATUS_FINAL,STATUS_IN_PROGRESS&exclude_status=STATUS_FINAL,STATUS_IN_PROGRESS&include=all_periods&include=teams&market_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Events.List(background, 4, "2026-12-06", &V1EventsListParams{OddsFormat: "probability", Offset: Int64(25), ConferenceID: Int64(25), DivisionID: Int64(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
+	}},
+	{"v1GetEventByID", `GET /api/v1/events/1a8bcd066bbf23306db3403ae621f279?odds_format=probability&affiliate_ids=19,23&include=all_periods&include=teams&market_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Events.Get(background, "1a8bcd066bbf23306db3403ae621f279", &V1EventsGetParams{OddsFormat: "probability", AffiliateIDs: []int64{19, 23}, Include: []V1EventInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
+	}},
+	{"v1GetByLineID", `GET /api/v1/events/1a8bcd066bbf23306db3403ae621f279/lines/19689726?odds_format=probability&include=all_periods&include=teams&market_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Events.GetByLine(background, "1a8bcd066bbf23306db3403ae621f279", 19689726, &V1EventsGetByLineParams{OddsFormat: "probability", Include: []V1EventInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
+	}},
+	{"v1GetOpenersBySportAndDate", `GET /api/v1/sports/4/openers/2026-12-06?odds_format=probability&offset=25&conference_id=25&division_id=25&affiliate_ids=19,23&event_status=STATUS_FINAL,STATUS_IN_PROGRESS&exclude_status=STATUS_FINAL,STATUS_IN_PROGRESS&include=all_periods&include=teams&market_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Events.Openers(background, 4, "2026-12-06", &V1EventsOpenersParams{OddsFormat: "probability", Offset: Int64(25), ConferenceID: Int64(25), DivisionID: Int64(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
+	}},
+	{"v1GetClosingBySportAndDate", `GET /api/v1/sports/4/closing/2026-12-06?odds_format=probability&offset=25&conference_id=25&division_id=25&affiliate_ids=19,23&event_status=STATUS_FINAL,STATUS_IN_PROGRESS&exclude_status=STATUS_FINAL,STATUS_IN_PROGRESS&include=all_periods&include=teams&market_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Events.Closing(background, 4, "2026-12-06", &V1EventsClosingParams{OddsFormat: "probability", Offset: Int64(25), ConferenceID: Int64(25), DivisionID: Int64(25), AffiliateIDs: []int64{19, 23}, EventStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, ExcludeStatus: []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, Include: []V1EventsInclude{"all_periods", "teams"}, MarketIDs: []int64{19, 23}})
+	}},
+	{"v1GetDelta", `GET /api/v1/delta?last_id=abc123&odds_format=probability&sport_id=25&affiliate_ids=19,23&include=all_periods&include=teams&affiliate_visibility_token=abc123`, func(c *Client) (any, *Response, error) {
+		return c.V1.Events.Delta(background, "abc123", &V1EventsDeltaParams{OddsFormat: "probability", SportID: Int64(25), AffiliateIDs: []int64{19, 23}, Include: []V1EventInclude{"all_periods", "teams"}, AffiliateVisibilityToken: "abc123"})
+	}},
+	{"v1GetDeltaV2", `GET /api/v1/deltaV2?last_id=abc123&odds_format=probability&sport_id=25&affiliate_ids=19,23&affiliate_visibility_token=abc123`, func(c *Client) (any, *Response, error) {
+		return c.V1.Events.DeltaV2(background, "abc123", &V1EventsDeltaV2Params{OddsFormat: "probability", SportID: Int64(25), AffiliateIDs: []int64{19, 23}, AffiliateVisibilityToken: "abc123"})
+	}},
+	{"v1GetBestLineMulti", `GET /api/v1/lines/best?event_ids=STATUS_FINAL,STATUS_IN_PROGRESS&odds_format=probability&period=period_live_fourth_period&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Lines.Best(background, []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, &V1LinesBestParams{OddsFormat: "probability", Period: "period_live_fourth_period", AffiliateIDs: []int64{19, 23}})
+	}},
+	{"v1GetMoneylines", `GET /api/v1/lines/19689726/moneyline?odds_format=probability&include=all_periods&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Lines.Moneyline(background, 19689726, &V1LinesMoneylineParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
+	}},
+	{"v1GetSpreads", `GET /api/v1/lines/19689726/spread?odds_format=probability&include=all_periods&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Lines.Spread(background, 19689726, &V1LinesSpreadParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
+	}},
+	{"v1GetTotals", `GET /api/v1/lines/19689726/total?odds_format=probability&include=all_periods&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Lines.Total(background, 19689726, &V1LinesTotalParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
+	}},
+	{"v1GetTeamTotals", `GET /api/v1/lines/19689726/team_total?odds_format=probability&include=all_periods&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Lines.TeamTotal(background, 19689726, &V1LinesTeamTotalParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
+	}},
+	{"v1GetAffiliates", `GET /api/v1/affiliates?include=regions,sports&sport_id=25`, func(c *Client) (any, *Response, error) {
+		return c.V1.Reference.Affiliates(background, &V1ReferenceAffiliatesParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
+	}},
+	{"v1GetSportsbooks", `GET /api/v1/sportsbooks?include=regions,sports&sport_id=25`, func(c *Client) (any, *Response, error) {
+		return c.V1.Reference.Sportsbooks(background, &V1ReferenceSportsbooksParams{Include: []AffiliateInclude{"regions", "sports"}, SportID: Int64(25)})
+	}},
+	{"v1GetSeasonTypes", `GET /api/v1/season_types`, func(c *Client) (any, *Response, error) {
+		return c.V1.Reference.SeasonTypes(background)
+	}},
 }
-
-// contractTime keeps the time import in use when no sample call needs it.
-var _ = time.UTC

@@ -47,7 +47,7 @@ func TestCallsWithoutAKey(t *testing.T) {
 	client := NewClient(WithBaseURL(server.url))
 	var sent []string
 	for _, tc := range contractCases {
-		if _, _, err := tc.call(background, client); err != ErrMissingAPIKey {
+		if _, _, err := tc.call(client); err != ErrMissingAPIKey {
 			sent = append(sent, tc.id)
 		}
 	}
