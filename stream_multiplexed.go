@@ -48,7 +48,8 @@ type SubscriptionParams struct {
 	// Date is the day a snapshot covers when EventIDs is not given, formatted YYYY-MM-DD.
 	// Channels: markets, scores and live.
 	Date string
-	// Offset is the UTC offset in minutes for Date. Channels: markets, scores and live.
+	// Offset is in minutes behind UTC, for Date: 300 is US Eastern standard time. Channels:
+	// markets, scores and live.
 	Offset *int64
 	// ParticipantIDs keeps these participants in a snapshot. Channel: markets.
 	ParticipantIDs []int64

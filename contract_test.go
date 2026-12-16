@@ -152,9 +152,9 @@ var contractCases = []contractCase{
 	},
 	{
 		id: "v2GetMarketHistoryByEvent", name: "client.Markets.History", method: "GET", path: "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/markets/history",
-		query: [][2]string{{"odds_format", "probability"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"from", "2026-12-06T18:30:00Z"}, {"to", "2026-12-06T18:30:00Z"}, {"limit", "25"}, {"main_line", "true"}},
+		query: [][2]string{{"odds_format", "probability"}, {"market_ids", "19,23"}, {"affiliate_ids", "19,23"}, {"from", "2026-12-06T18:30:00Z"}, {"to", "2026-12-06T18:30:00Z"}, {"limit", "25"}, {"cursor", "abc123"}, {"main_line", "true"}},
 		call: func(ctx context.Context, c *Client) (any, *Response, error) {
-			return c.Markets.History(ctx, "1a8bcd066bbf23306db3403ae621f279", &MarketsHistoryParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), MainLine: Bool(true)})
+			return c.Markets.History(ctx, "1a8bcd066bbf23306db3403ae621f279", &MarketsHistoryParams{OddsFormat: "probability", MarketIDs: []int64{19, 23}, AffiliateIDs: []int64{19, 23}, From: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), To: time.Date(2026, 12, 6, 18, 30, 0, 0, time.UTC), Limit: Int64(25), Cursor: "abc123", MainLine: Bool(true)})
 		},
 	},
 	{

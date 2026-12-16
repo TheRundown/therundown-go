@@ -816,8 +816,9 @@ type DeltaMeta struct {
 	// Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
 	// requests as affiliate_visibility_token; a changed token requires replacing retained state.
 	AffiliateVisibilityToken *string `json:"affiliate_visibility_token,omitempty"`
-	// Present and true when the enabled-sportsbook set changed or the supplied baseline cannot be
-	// retained. Replace retained state using a fresh snapshot before resuming incremental updates.
+	// Sent only by the delta endpoints. true when the request left out affiliate_visibility_token
+	// (HTTP 200, changes included) or sent one that is out of date (HTTP 409, no changes). After a
+	// 409, replace retained state from a new snapshot.
 	ResetRequired *bool `json:"reset_required,omitempty"`
 }
 
@@ -861,7 +862,8 @@ type MarketDefinition struct {
 	// If true, the selection is carried by the participant and line values may be placeholders or
 	// labels. If false, the line value is meaningful and should be displayed when present.
 	LineValueIsParticipant *bool `json:"line_value_is_participant,omitempty"`
-	// Whether this is a proposition/prop market.
+	// Not a player-prop marker. It is true for most markets, including the moneyline, the spread and
+	// the total. Use class and scope to classify markets.
 	Proposition *bool `json:"proposition,omitempty"`
 	// Associated period. 0=Full Game, 1=1st Half, 2=2nd Half, 3-6=Quarters/periods, 7=Live Full
 	// Game, 13-18=Live periods. For tennis, 3/4 represent prematch Set 1/Set 2 and 15/16 represent
@@ -906,7 +908,8 @@ type AvailableMarket struct {
 	// If true, the selection is carried by the participant and line values may be placeholders or
 	// labels. If false, the line value is meaningful and should be displayed when present.
 	LineValueIsParticipant *bool `json:"line_value_is_participant,omitempty"`
-	// Whether this is a proposition/prop market.
+	// Not a player-prop marker. It is true for most markets, including the moneyline, the spread and
+	// the total. To list player markets, send participant_type=TYPE_PLAYER.
 	Proposition *bool `json:"proposition,omitempty"`
 	// Associated period. 0=Full Game, 1=1st Half, 2=2nd Half, 3-6=Quarters/periods, 7=Live Full
 	// Game, 13-18=Live periods. For tennis, 3/4 represent prematch Set 1/Set 2 and 15/16 represent
@@ -937,7 +940,8 @@ type EventMarket struct {
 	// If true, the selection is carried by the participant and line values may be placeholders or
 	// labels. If false, the line value is meaningful and should be displayed when present.
 	LineValueIsParticipant *bool `json:"line_value_is_participant,omitempty"`
-	// Whether this is a proposition/prop market.
+	// Not a player-prop marker. It is true for most markets, including the moneyline, the spread and
+	// the total. To list player markets, send participant_type=TYPE_PLAYER.
 	Proposition *bool `json:"proposition,omitempty"`
 	// Associated period. 0=Full Game, 1=1st Half, 2=2nd Half, 3-6=Quarters/periods, 7=Live Full
 	// Game, 13-18=Live periods. For tennis, 3/4 represent prematch Set 1/Set 2 and 15/16 represent
@@ -956,12 +960,16 @@ type EventMarket struct {
 // MarketHistoryMeta holds response metadata, including continuation or snapshot information when
 // available.
 type MarketHistoryMeta struct {
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// Canonical event identifier. Sent on event history only.
 	EventID *string `json:"event_id,omitempty"`
-	// Market definition identifier returned by the markets directory.
-	MarketID *int64 `json:"market_id,omitempty"`
 	// Number of records reported for this response.
 	Count *int64 `json:"count,omitempty"`
+	// On event history, true when older rows are left to read. Always false on GET
+	// /api/v2/markets/history, which has no paging.
+	HasMore *bool `json:"has_more,omitempty"`
+	// Opaque token for the next page of event history. Present only when has_more is true. Pass it
+	// back unchanged as cursor.
+	NextCursor *string `json:"next_cursor,omitempty"`
 }
 
 // MarketLinePriceHistory is one stored update to a sportsbook line price.
@@ -1147,8 +1155,9 @@ type MarketDeltaMeta struct {
 	// Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
 	// requests as affiliate_visibility_token; a changed token requires replacing retained state.
 	AffiliateVisibilityToken *string `json:"affiliate_visibility_token,omitempty"`
-	// Present and true when the enabled-sportsbook set changed or the supplied baseline cannot be
-	// retained. Replace retained state using a fresh snapshot before resuming incremental updates.
+	// Sent only by the delta endpoints. true when the request left out affiliate_visibility_token
+	// (HTTP 200, changes included) or sent one that is out of date (HTTP 409, no changes). After a
+	// 409, replace retained state from a new snapshot.
 	ResetRequired *bool `json:"reset_required,omitempty"`
 }
 
@@ -1464,9 +1473,10 @@ type ConsensusMarket struct {
 type ConsensusResponse struct {
 	// Response source, freshness, result count and diagnostic metadata.
 	Meta *OddsDiscoveryMeta `json:"meta,omitempty"`
-	// Primary consensus row for an event request, or the rows for a sport/date request.
+	// Primary consensus row for the event. Left out when no market matches.
 	Consensus *ConsensusMarket `json:"consensus,omitempty"`
-	// Matching consensus market rows; an event response may have more than one line.
+	// Matching consensus market rows; an event response may have more than one line. Left out when
+	// no market matches.
 	Markets []*ConsensusMarket `json:"markets,omitempty"`
 }
 
@@ -1474,7 +1484,7 @@ type ConsensusResponse struct {
 type BulkConsensusResponse struct {
 	// Response source, freshness, result count and diagnostic metadata.
 	Meta *OddsDiscoveryMeta `json:"meta,omitempty"`
-	// Primary consensus row for an event request, or the rows for a sport/date request.
+	// One consensus row per matching market. null or an empty array when no market matches.
 	Consensus []*ConsensusMarket `json:"consensus,omitempty"`
 }
 
