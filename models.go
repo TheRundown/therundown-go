@@ -1557,7 +1557,7 @@ type DislocationsResponse struct {
 	Dislocations []*DislocationRow `json:"dislocations,omitempty"`
 }
 
-// OddsSampleUpgradeOption is a type of the API.
+// OddsSampleUpgradeOption is a plan to upgrade to, with its price and what it includes.
 type OddsSampleUpgradeOption struct {
 	// Plan key (starter_weekly, starter, ultra_weekly).
 	Plan *string `json:"plan,omitempty"`
