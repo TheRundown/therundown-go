@@ -62,8 +62,8 @@ func TestCapturedFrames(t *testing.T) {
 				if string(message.Raw()) != string(f.Frame) {
 					t.Errorf("Raw is not the frame as it was sent")
 				}
-				decoded, _ := decodeNumbers(f.Frame)
-				frame := decoded.(map[string]any)
+				var frame map[string]any
+				mustDecode(string(f.Frame), &frame)
 				meta, _ := frame["meta"].(map[string]any)
 				kind := frame["type"]
 				if kind == nil {
@@ -90,11 +90,10 @@ func TestCapturedFrames(t *testing.T) {
 						continue
 					}
 					text, _ := json.Marshal(field.Interface())
-					got, _ := decodeNumbers(text)
-					var problems []string
-					compareJSON(key, value, got, &problems)
-					for _, problem := range problems {
-						t.Error(problem)
+					var got any
+					mustDecode(string(text), &got)
+					for _, loss := range lost(key, value, got) {
+						t.Error(loss)
 					}
 				}
 			})

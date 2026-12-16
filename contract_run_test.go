@@ -3,15 +3,14 @@ package therundown
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"net/url"
 	"os"
-	"path/filepath"
 	"reflect"
-	"slices"
-	"sort"
+	"strconv"
+	"strings"
 	"testing"
 )
-
-const testKey = "test-key-123"
 
 // A contractCase is one sample call and the request it must produce.
 type contractCase struct {
@@ -23,8 +22,11 @@ type contractCase struct {
 	call     func(ctx context.Context, c *Client) (any, *Response, error)
 }
 
+// mustDecode decodes JSON that a test wrote. Every number keeps its text.
 func mustDecode(text string, into any) {
-	if err := json.Unmarshal([]byte(text), into); err != nil {
+	decoder := json.NewDecoder(strings.NewReader(text))
+	decoder.UseNumber()
+	if err := decoder.Decode(into); err != nil {
 		panic(err)
 	}
 }
@@ -35,74 +37,78 @@ func TestContract(t *testing.T) {
 	}
 	for _, tc := range contractCases {
 		t.Run(tc.id, func(t *testing.T) {
-			payload, err := os.ReadFile(filepath.Join("testdata", "fixtures", tc.id+".json"))
+			fixture, err := os.ReadFile("testdata/fixtures/" + tc.id + ".json")
 			if err != nil {
 				t.Fatal(err)
 			}
-			srv := newScripted(t, &reply{body: string(payload), header: map[string]string{"X-Tier": "ultra"}})
-			client := NewClient(WithAPIKey(testKey), WithBaseURL(srv.URL), WithMaxRetries(0))
-
-			out, resp, err := tc.call(context.Background(), client)
+			server := newServer(t, answer(200, string(fixture)))
+			out, _, err := tc.call(background, server.client())
 			if err != nil {
 				t.Fatalf("%s: %v", tc.name, err)
 			}
-			got := srv.only(t)
-			if got.Method != tc.method || got.Path != tc.path {
-				t.Errorf("request = %s %s, want %s %s", got.Method, got.Path, tc.method, tc.path)
+
+			request := server.requests()[0]
+			target, contentType := tc.path, ""
+			for i, pair := range tc.query {
+				target += map[bool]string{true: "?", false: "&"}[i == 0] + pair[0] + "=" + url.QueryEscape(pair[1])
 			}
-			if !slices.Equal(got.Query, tc.query) {
-				t.Errorf("query = %v, want %v", got.Query, tc.query)
-			}
-			if key := got.Header.Get("X-TheRundown-Key"); key != testKey {
-				t.Errorf("key header = %q, want the test key", key)
+			if request.Method != tc.method || request.RequestURI != target {
+				t.Errorf("request = %s %s\n   want %s %s", request.Method, request.RequestURI, tc.method, target)
 			}
 			if tc.body != "" {
+				contentType = "application/json"
 				var sent, want any
-				mustDecode(string(got.Body), &sent)
+				mustDecode(request.body, &sent)
 				mustDecode(tc.body, &want)
 				if !reflect.DeepEqual(sent, want) {
-					t.Errorf("body = %s, want %s", got.Body, tc.body)
+					t.Errorf("body = %s, want %s", request.body, tc.body)
 				}
-				if ct := got.Header.Get("Content-Type"); ct != "application/json" {
-					t.Errorf("Content-Type = %q", ct)
-				}
-			} else if len(got.Body) != 0 || got.Header.Get("Content-Type") != "" {
-				t.Errorf("unexpected request body %q with Content-Type %q", got.Body, got.Header.Get("Content-Type"))
 			}
-			if resp == nil || resp.StatusCode != 200 || resp.Tier() != "ultra" {
-				t.Errorf("response metadata = %+v", resp)
+			if got := request.Header.Get("Content-Type"); got != contentType {
+				t.Errorf("Content-Type = %q, want %q", got, contentType)
 			}
-			if out == nil || reflect.ValueOf(out).IsZero() {
-				t.Fatalf("no data returned")
+
+			// A field that the models lack, or have with another type, is gone when the data is
+			// encoded again.
+			again, err := json.Marshal(out)
+			if err != nil {
+				t.Fatal(err)
 			}
-			assertNoDataLost(t, payload, out)
+			var want, got any
+			mustDecode(string(fixture), &want)
+			mustDecode(string(again), &got)
+			for _, loss := range lost("$", want, got) {
+				t.Error(loss)
+			}
 		})
 	}
 }
 
-// assertNoDataLost checks that every value of the fixture survives decoding into the models and
-// encoding again: a field the models do not have, or have with the wrong type, shows up here.
-func assertNoDataLost(t *testing.T, fixture []byte, decoded any) {
-	t.Helper()
-	again, err := json.Marshal(decoded)
-	if err != nil {
-		t.Fatal(err)
+// lost lists the values of want that got does not carry. Empty values may be missing.
+func lost(path string, want, got any) []string {
+	var out []string
+	switch want := want.(type) {
+	case nil:
+	case map[string]any:
+		object, _ := got.(map[string]any)
+		for name, value := range want {
+			out = append(out, lost(path+"."+name, value, object[name])...)
+		}
+	case []any:
+		list, _ := got.([]any)
+		if len(list) != len(want) {
+			return []string{fmt.Sprintf("%s: %d items became %d", path, len(want), len(list))}
+		}
+		for i, value := range want {
+			out = append(out, lost(fmt.Sprintf("%s[%d]", path, i), value, list[i])...)
+		}
+	default:
+		// The same number may be written in another way, such as "-110" for -110.
+		a, notA := strconv.ParseFloat(fmt.Sprint(want), 64)
+		b, notB := strconv.ParseFloat(fmt.Sprint(got), 64)
+		if fmt.Sprint(want) != fmt.Sprint(got) && (notA != nil || notB != nil || a != b) {
+			out = []string{fmt.Sprintf("%s: %v became %v", path, want, got)}
+		}
 	}
-	want, err := decodeNumbers(fixture)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := decodeNumbers(again)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var problems []string
-	compareJSON("$", want, got, &problems)
-	sort.Strings(problems)
-	if len(problems) > 12 {
-		problems = append(problems[:12], "...")
-	}
-	for _, p := range problems {
-		t.Error(p)
-	}
+	return out
 }

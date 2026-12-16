@@ -285,7 +285,7 @@ func TestStreamRefusedByTheAPI(t *testing.T) {
 
 func TestStreamThatCannotConnect(t *testing.T) {
 	opts, _ := streamOptions(nil)
-	_, err := NewClient(WithAPIKey(testKey), WithBaseURL(deadURL(t)), WithQueryAuth()).Stream.Markets(background, nil, opts...)
+	_, err := NewClient(WithAPIKey(testKey), WithBaseURL(deadURL), WithQueryAuth()).Stream.Markets(background, nil, opts...)
 	var failure *ConnectionError
 	if !errors.As(err, &failure) || failure.Timeout || !strings.HasPrefix(err.Error(), "therundown: could not open the stream after 5 attempts: ") || !strings.HasSuffix(err.Error(), "connection refused. Check the API key and that the plan includes WebSocket access.") {
 		t.Errorf("err = %v (%T)", err, err)

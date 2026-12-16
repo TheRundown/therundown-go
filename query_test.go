@@ -1,201 +1,142 @@
 package therundown
 
 import (
-	"context"
 	"errors"
-	"net/url"
+	"fmt"
+	"io"
+	"net/http"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
 
-// emptyObject is the shortest valid answer for most calls.
-const emptyObject = `{}`
-
-// requestFor runs one call against a fresh server that answers with an empty object and
-// returns the request the server saw.
-func requestFor(t *testing.T, call func(c *Client) error, opts ...Option) recordedRequest {
-	t.Helper()
-	srv := newScripted(t, ok(emptyObject))
-	c, _ := newTestClient(t, srv.URL, opts...)
-	if err := call(c); err != nil {
-		t.Fatal(err)
-	}
-	return srv.only(t)
-}
-
-// TestOptionalParameters covers what the contract table does not: values that are easy to drop
-// and fields that are not set.
+// The contract table sends every parameter once. This covers what is easy to drop or to send by
+// mistake.
 func TestOptionalParameters(t *testing.T) {
-	ctx := context.Background()
-	list := func(params *EventsListParams) func(c *Client) error {
-		return func(c *Client) error { return errOf(c.Events.List(ctx, 4, "2026-12-06", params)) }
-	}
-	history := func(params *MarketsHistoryParams) func(c *Client) error {
-		return func(c *Client) error { return errOf(c.Markets.History(ctx, "e1", params)) }
-	}
-	east, west := time.FixedZone("IST", 5*3600+1800), time.FixedZone("PST", -8*3600)
-	cases := []struct {
-		name string
-		call func(c *Client) error
-		want [][2]string
-	}{
-		{"an explicit zero and false are sent, unset fields are not",
-			list(&EventsListParams{Offset: Int64(0), HideClosed: Bool(false)}),
-			[][2]string{{"offset", "0"}, {"hide_closed", "false"}}},
-		{"negative and large integers",
-			list(&EventsListParams{Offset: Int64(-300), MarketIDs: []int64{9007199254740993, -1}}),
-			[][2]string{{"offset", "-300"}, {"market_ids", "9007199254740993,-1"}}},
-		{"empty lists are not sent",
-			list(&EventsListParams{MarketIDs: []int64{}, EventStatus: []string{}, Include: []EventInclude{}}),
-			nil},
-		{"a flag sent as 1 or 0",
-			func(c *Client) error {
-				return errOf(c.Markets.Available(ctx, 4, "2026-12-06", &MarketsAvailableParams{IncludeCounts: Bool(false)}))
-			},
-			[][2]string{{"include_counts", "0"}}},
-		{"a flag sent only when true",
-			func(c *Client) error {
-				return errOf(c.Sports.DatesForSports(ctx, []int64{4}, &SportsDatesForSportsParams{ExcludeCanceled: false}))
-			},
-			[][2]string{{"sport_ids", "4"}}},
-		{"a time is sent in UTC",
-			history(&MarketsHistoryParams{From: time.Date(2026, 12, 6, 10, 30, 0, 0, east), To: time.Date(2026, 12, 6, 23, 59, 59, 0, west)}),
-			[][2]string{{"from", "2026-12-06T05:00:00Z"}, {"to", "2026-12-07T07:59:59Z"}}},
-		{"a fraction of a second is kept, a zero time is not sent",
-			history(&MarketsHistoryParams{To: time.Date(2026, 12, 6, 10, 30, 0, 500000000, time.UTC)}),
-			[][2]string{{"to", "2026-12-06T10:30:00.5Z"}}},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := requestFor(t, tc.call).Query; !slices.Equal(got, tc.want) {
-				t.Errorf("query = %v, want %v", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestQuerySpecialCharacters(t *testing.T) {
-	ctx := context.Background()
-	values := []string{
-		"a b",
-		"a&b=c",
-		"plus+sign",
-		"100%",
-		"%41",
-		"slash/and?question#hash",
-		"café 世界",
-		"semi;colon,comma",
-		"quote\"apostrophe'",
-		"back\\slash",
-		"new\nline",
-		"~tilde-dot._",
-	}
-	for _, v := range values {
-		t.Run("value "+strings.NewReplacer("\n", `\n`).Replace(v), func(t *testing.T) {
-			req := requestFor(t, func(c *Client) error {
-				return errOf(c.Promotions.List(ctx, &PromotionsListParams{EventID: v, Cursor: v}))
-			})
-			if got := req.values("event_id"); !reflect.DeepEqual(got, []string{v}) {
-				t.Errorf("event_id = %q, want %q", got, v)
-			}
-			if got := req.values("cursor"); !reflect.DeepEqual(got, []string{v}) {
-				t.Errorf("cursor = %q, want %q", got, v)
-			}
-			if len(req.Query) != 2 {
-				t.Errorf("a special character split the query: %v", req.Query)
-			}
-		})
-	}
-	t.Run("WithQuery names and values are escaped too", func(t *testing.T) {
-		req := requestFor(t, func(c *Client) error {
-			return errOf(c.Sports.List(ctx, WithQuery("a b&c", "x=y&z"), WithQuery("plain", "")))
-		})
-		want := [][2]string{{"a b&c", "x=y&z"}, {"plain", ""}}
-		if !slices.Equal(req.Query, want) {
-			t.Errorf("query = %v, want %v", req.Query, want)
-		}
-	})
-	t.Run("a repeated WithQuery name is sent twice", func(t *testing.T) {
-		req := requestFor(t, func(c *Client) error {
-			return errOf(c.Sports.List(ctx, WithQuery("x", "1"), WithQuery("x", "2")))
-		})
-		if got := req.values("x"); !reflect.DeepEqual(got, []string{"1", "2"}) {
-			t.Errorf("x = %q", got)
-		}
-	})
-}
-
-func TestPathArgumentsStayOneSegment(t *testing.T) {
-	ctx := context.Background()
-	cases := []struct {
-		name, id, wantEscaped string
-	}{
-		{"plain", "evt-1", "evt-1"},
-		{"a slash", "a/b", "a%2Fb"},
-		{"a space", "a b", "a%20b"},
-		{"a question mark", "a?b=c", "a%3Fb=c"},
-		{"a hash", "a#b", "a%23b"},
-		{"a percent sign", "a%b", "a%25b"},
-		{"an escaped slash already in the text", "a%2Fb", "a%252Fb"},
-		{"all of them", "x/y z?q#h%", "x%2Fy%20z%3Fq%23h%25"},
-		{"a non-ASCII id", "café", "caf%C3%A9"},
-		{"a backslash", `a\b`, "a%5Cb"},
-		{"a semicolon", "a;b", "a%3Bb"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			req := requestFor(t, func(c *Client) error { return errOf(c.Events.Get(ctx, tc.id, nil)) })
-			if want := "/api/v2/events/" + tc.wantEscaped; req.Path != want {
-				t.Errorf("path = %q, want %q", req.Path, want)
-			}
-			if req.RawQuery != "" {
-				t.Errorf("the id leaked into the query: %q", req.RawQuery)
-			}
-			// The same id must reach the server as the same text once decoded.
-			decoded, err := url.PathUnescape(strings.TrimPrefix(req.Path, "/api/v2/events/"))
-			if err != nil || decoded != tc.id {
-				t.Errorf("decoded id = %q (%v), want %q", decoded, err, tc.id)
-			}
-		})
-	}
-	t.Run("a date argument is escaped as well", func(t *testing.T) {
-		req := requestFor(t, func(c *Client) error { return errOf(c.Events.List(ctx, 4, "2026/12 06", nil)) })
-		if req.Path != "/api/v2/sports/4/events/2026%2F12%2006" {
-			t.Errorf("path = %q", req.Path)
-		}
-	})
-}
-
-// TestEmptyRequiredArgumentsAreRejected makes one call for each kind of required argument. The
-// client has no key, so a missing argument must also be reported before a missing key.
-func TestEmptyRequiredArgumentsAreRejected(t *testing.T) {
-	ctx := context.Background()
-	for _, tc := range []struct {
-		argument string
-		call     func(c *Client) (any, *Response, error)
-	}{
-		{"eventID", func(c *Client) (any, *Response, error) { return c.Events.Get(ctx, "", nil) }},
-		{"date", func(c *Client) (any, *Response, error) { return c.Events.List(ctx, 4, "", nil) }},
-		{"lastID", func(c *Client) (any, *Response, error) { return c.Markets.Delta(ctx, "", nil) }},
-		{"tournament", func(c *Client) (any, *Response, error) { return c.Public.Tournament(ctx, "", nil) }},
-		{"sportIDs", func(c *Client) (any, *Response, error) { return c.Sports.DatesForSports(ctx, nil, nil) }},
-		{"marketLinePriceIDs", func(c *Client) (any, *Response, error) { return c.Markets.PriceHistory(ctx, []int64{}, nil) }},
-		{"eventIDs", func(c *Client) (any, *Response, error) { return c.V1.Lines.Best(ctx, []string{}, nil) }},
-		{"body", func(c *Client) (any, *Response, error) { return c.Odds.ParlayBook(ctx, nil, nil) }},
+	const day = "2026-12-06"
+	east := time.FixedZone("IST", 5*3600+1800)
+	for want, call := range map[string]func(c *Client) error{
+		"/api/v2/sports/4/events/2026-12-06": func(c *Client) error {
+			return errOf(c.Events.List(background, 4, day, &EventsListParams{OddsFormat: "", MarketIDs: []int64{}, EventStatus: []string{}, Include: []EventInclude{}}))
+		},
+		"/api/v2/sports/4/events/2026-12-06?offset=0&hide_closed=false": func(c *Client) error {
+			return errOf(c.Events.List(background, 4, day, &EventsListParams{Offset: Int64(0), HideClosed: Bool(false)}))
+		},
+		"/api/v2/sports/4/events/2026-12-06?offset=-300&market_ids=9007199254740993%2C-1": func(c *Client) error {
+			return errOf(c.Events.List(background, 4, day, &EventsListParams{Offset: Int64(-300), MarketIDs: []int64{9007199254740993, -1}}))
+		},
+		"/api/v2/sports/4/markets/2026-12-06?include_counts=0": func(c *Client) error {
+			return errOf(c.Markets.Available(background, 4, day, &MarketsAvailableParams{IncludeCounts: Bool(false)}))
+		},
+		"/api/v2/sports/dates?sport_ids=4": func(c *Client) error {
+			return errOf(c.Sports.DatesForSports(background, []int64{4}, &SportsDatesForSportsParams{ExcludeCanceled: false}))
+		},
+		// A time is sent in UTC, with its fraction.
+		"/api/v2/events/e1/markets/history?from=2026-12-06T05%3A00%3A00.5Z": func(c *Client) error {
+			return errOf(c.Markets.History(background, "e1", &MarketsHistoryParams{From: time.Date(2026, 12, 6, 10, 30, 0, 500000000, east)}))
+		},
+		// Parameters of the call come last, and a name can be sent twice.
+		"/api/v2/sports?x=1&x=": func(c *Client) error {
+			return errOf(c.Sports.List(background, WithQuery("x", "1"), WithQuery("x", "")))
+		},
+		"/api/v2/events/AZaz09-._~%20a+b%2Fc%3Fd=e&f%23g%2541%3Bh%5Ccaf%C3%A9%0A?AZaz09-._~+a%2Bb%2Fc%3Fd%3De%26f%23g%2541%3Bh%5Ccaf%C3%A9%0A=AZaz09-._~+a%2Bb%2Fc%3Fd%3De%26f%23g%2541%3Bh%5Ccaf%C3%A9%0A": func(c *Client) error {
+			const text = "AZaz09-._~ a+b/c?d=e&f#g%41;h\\café\n"
+			return errOf(c.Events.Get(background, text, nil, WithQuery(text, text)))
+		},
 	} {
-		t.Run(tc.argument, func(t *testing.T) {
-			srv := newScripted(t)
-			c, _ := newKeylessClient(t, srv.URL)
-			out, resp, err := tc.call(c)
-			if !errors.Is(err, ErrInvalidArgument) || !strings.Contains(err.Error(), tc.argument+" must") {
-				t.Errorf("err = %v, want ErrInvalidArgument that names %s", err, tc.argument)
+		server := newServer(t, answer(200, "{}"))
+		if err := call(server.client()); err != nil {
+			t.Error(err)
+		} else if got := server.requests()[0].RequestURI; got != want {
+			t.Errorf("request = %s\n   want %s", got, want)
+		}
+	}
+}
+
+// Every call of every service works without its optional parameters, gives only an error when it
+// fails, and refuses a required argument that is empty.
+func TestEveryCall(t *testing.T) {
+	var status atomic.Int64
+	client := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(int(status.Load()))
+		io.WriteString(w, "null")
+	}).client()
+	empty := regexp.MustCompile("^therundown: invalid argument: [a-z][A-Za-z]+ must not be empty$")
+	calls := 0
+	for _, services := range []reflect.Value{reflect.ValueOf(client).Elem(), reflect.ValueOf(client.V1).Elem()} {
+		for i := range services.NumField() {
+			service := services.Field(i)
+			if field := services.Type().Field(i); !field.IsExported() || field.Name == "Stream" || field.Name == "V1" {
+				continue
 			}
-			if !reflect.ValueOf(out).IsNil() || resp != nil || srv.count() != 0 {
-				t.Errorf("out = %v, resp = %v, requests = %d, want none", out, resp, srv.count())
+			for j := range service.NumMethod() {
+				method := service.Method(j)
+				name := fmt.Sprint(service.Type(), ".", service.Type().Method(j).Name)
+				calls++
+
+				args := []reflect.Value{reflect.ValueOf(background)}
+				var required []int
+				for k := 1; k < method.Type().NumIn()-1; k++ {
+					arg := reflect.New(method.Type().In(k)).Elem()
+					switch arg.Kind() {
+					case reflect.Int64:
+						arg.SetInt(4)
+					case reflect.String:
+						arg.SetString("x")
+					case reflect.Slice:
+						arg.Set(reflect.MakeSlice(arg.Type(), 1, 1))
+					case reflect.Pointer:
+						if !strings.HasSuffix(arg.Type().String(), "Params") {
+							arg.Set(reflect.New(arg.Type().Elem()))
+						}
+					}
+					if arg.Kind() != reflect.Int64 && !arg.IsZero() {
+						required = append(required, k)
+					}
+					args = append(args, arg)
+				}
+				// call makes the call and gives its error. No result may come with one.
+				call := func(args []reflect.Value) error {
+					var out, err reflect.Value
+					if results := method.Call(args); len(results) == 3 {
+						out, err = results[0], results[2]
+					} else {
+						// A loop over the items of every page.
+						for out, err = range results[0].Seq2() {
+						}
+					}
+					if !err.IsValid() || err.IsNil() {
+						return nil
+					}
+					if !out.IsNil() {
+						t.Errorf("%s gave a result with its error", name)
+					}
+					return err.Interface().(error)
+				}
+
+				status.Store(200)
+				if err := call(args); err != nil {
+					t.Errorf("%s: %v", name, err)
+				}
+				status.Store(404)
+				if err := call(args); !errors.Is(err, ErrNotFound) {
+					t.Errorf("%s: err = %v, want a 404", name, err)
+				}
+				for _, k := range required {
+					without := slices.Clone(args)
+					without[k] = reflect.Zero(args[k].Type())
+					if err := call(without); !errors.Is(err, ErrInvalidArgument) || !empty.MatchString(err.Error()) {
+						t.Errorf("%s without argument %d: err = %v", name, k, err)
+					}
+				}
 			}
-		})
+		}
+	}
+	if calls != 86 {
+		t.Errorf("%d calls, want all 86", calls)
 	}
 }
