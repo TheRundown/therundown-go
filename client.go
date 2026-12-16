@@ -1,6 +1,7 @@
 package therundown
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"math/rand/v2"
@@ -51,13 +52,26 @@ type config struct {
 	retry      RetryConfig
 	header     http.Header
 	extraQuery [][2]string
-	err        error
+	optionError
 }
 
-func (c *config) fail(format string, args ...any) {
-	if c.err == nil {
-		c.err = fmt.Errorf("%w: "+format, append([]any{ErrInvalidArgument}, args...)...)
+func (c *config) apply(opts []Option) {
+	for _, opt := range opts {
+		if opt != nil {
+			opt(c)
+		}
 	}
+}
+
+// An optionError holds what is wrong with the first invalid option.
+type optionError struct{ err error }
+
+// check records a problem unless ok is true, and returns ok.
+func (e *optionError) check(ok bool, format string, args ...any) bool {
+	if !ok && e.err == nil {
+		e.err = fmt.Errorf("%w: "+format, append([]any{ErrInvalidArgument}, args...)...)
+	}
+	return ok
 }
 
 // An Option configures a Client. Pass options to NewClient to set them for every call, or to
@@ -75,11 +89,9 @@ type Option func(*config)
 func WithAPIKey(key string) Option {
 	return func(c *config) {
 		checked, problem := checkAPIKey(key)
-		if problem != "" {
-			c.fail("the API key %s", problem)
-			return
+		if c.check(problem == "", "the API key %s", problem) {
+			c.apiKey, c.keySet = checked, true
 		}
-		c.apiKey, c.keySet = checked, true
 	}
 }
 
@@ -93,18 +105,11 @@ func WithQueryAuth() Option {
 func WithBaseURL(baseURL string) Option {
 	return func(c *config) {
 		u, err := url.Parse(strings.TrimSpace(baseURL))
-		if err != nil || u.Host == "" {
-			c.fail("the base URL must be a valid URL")
+		if !c.check(err == nil && u.Host != "", "the base URL must be a valid URL") {
 			return
 		}
-		if u.Scheme != "https" && u.Scheme != "http" {
-			c.fail("the base URL must start with https:// or http://")
-			return
-		}
-		if u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-			c.fail("the base URL must not hold credentials, a query or a fragment")
-			return
-		}
+		c.check(u.Scheme == "https" || u.Scheme == "http", "the base URL must start with https:// or http://")
+		c.check(u.User == nil && u.RawQuery == "" && u.Fragment == "", "the base URL must not hold credentials, a query or a fragment")
 		c.baseURL = u.Scheme + "://" + u.Host + strings.TrimRight(u.EscapedPath(), "/")
 	}
 }
@@ -114,11 +119,11 @@ func WithBaseURL(baseURL string) Option {
 // is never sent on to another host.
 func WithHTTPClient(client *http.Client) Option {
 	return func(c *config) {
-		if client == nil {
-			c.fail("the HTTP client must not be nil")
-			return
+		if c.check(client != nil, "the HTTP client must not be nil") {
+			clone := *client
+			clone.CheckRedirect = noRedirect
+			c.httpClient = &clone
 		}
-		c.httpClient = withoutRedirects(client)
 	}
 }
 
@@ -126,10 +131,7 @@ func WithHTTPClient(client *http.Client) Option {
 // whole call, retries included, pass a context with a deadline.
 func WithTimeout(timeout time.Duration) Option {
 	return func(c *config) {
-		if timeout <= 0 {
-			c.fail("the timeout must be positive")
-			return
-		}
+		c.check(timeout > 0, "the timeout must be positive")
 		c.timeout = timeout
 	}
 }
@@ -139,10 +141,7 @@ func WithTimeout(timeout time.Duration) Option {
 // connection errors are retried. 0 turns retries off.
 func WithMaxRetries(n int) Option {
 	return func(c *config) {
-		if n < 0 || n > maxRetriesLimit {
-			c.fail("max retries must be from 0 to %d", maxRetriesLimit)
-			return
-		}
+		c.check(n >= 0 && n <= maxRetriesLimit, "max retries must be from 0 to %d", maxRetriesLimit)
 		c.maxRetries = n
 	}
 }
@@ -150,33 +149,18 @@ func WithMaxRetries(n int) Option {
 // WithRetry tunes the wait between retries. A zero field keeps its current value.
 func WithRetry(retry RetryConfig) Option {
 	return func(c *config) {
-		if retry.InitialDelay < 0 || retry.MaxDelay < 0 || retry.MaxRetryAfter < 0 {
-			c.fail("retry delays must not be negative")
-			return
-		}
-		if retry.InitialDelay > 0 {
-			c.retry.InitialDelay = retry.InitialDelay
-		}
-		if retry.MaxDelay > 0 {
-			c.retry.MaxDelay = retry.MaxDelay
-		}
-		if retry.MaxRetryAfter > 0 {
-			c.retry.MaxRetryAfter = retry.MaxRetryAfter
-		}
+		c.check(min(retry.InitialDelay, retry.MaxDelay, retry.MaxRetryAfter) >= 0, "retry delays must not be negative")
+		c.retry.InitialDelay = cmp.Or(retry.InitialDelay, c.retry.InitialDelay)
+		c.retry.MaxDelay = cmp.Or(retry.MaxDelay, c.retry.MaxDelay)
+		c.retry.MaxRetryAfter = cmp.Or(retry.MaxRetryAfter, c.retry.MaxRetryAfter)
 	}
 }
 
 // WithHeader adds a request header. It replaces an earlier header of the same name.
 func WithHeader(name, value string) Option {
 	return func(c *config) {
-		if strings.TrimSpace(name) == "" {
-			c.fail("a header name must not be empty")
-			return
-		}
-		if strings.ContainsAny(name+value, "\r\n") {
-			c.fail("a header must not contain a line break")
-			return
-		}
+		c.check(strings.TrimSpace(name) != "", "a header name must not be empty")
+		c.check(!strings.ContainsAny(name+value, "\r\n"), "a header must not contain a line break")
 		// A call works on a copy of the client's settings, so the header map is copied before
 		// it changes.
 		c.header = c.header.Clone()
@@ -188,10 +172,7 @@ func WithHeader(name, value string) Option {
 // a parameter this version of the package does not know yet.
 func WithQuery(name, value string) Option {
 	return func(c *config) {
-		if name == "" {
-			c.fail("a query parameter name must not be empty")
-			return
-		}
+		c.check(name != "", "a query parameter name must not be empty")
 		c.extraQuery = append(c.extraQuery[:len(c.extraQuery):len(c.extraQuery)], [2]string{name, value})
 	}
 }
@@ -213,15 +194,8 @@ func checkAPIKey(key string) (string, string) {
 	return key, ""
 }
 
+// noRedirect stops a client at a redirect, which would carry the key header to another host.
 func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-
-// withoutRedirects returns a copy of client that never follows a redirect. A redirect to
-// another host would carry the key header along.
-func withoutRedirects(client *http.Client) *http.Client {
-	clone := *client
-	clone.CheckRedirect = noRedirect
-	return &clone
-}
 
 var defaultHTTPClient = &http.Client{CheckRedirect: noRedirect}
 
@@ -241,11 +215,7 @@ func NewClient(opts ...Option) *Client {
 		retry:      defaultRetry,
 		header:     http.Header{},
 	}
-	for _, opt := range opts {
-		if opt != nil {
-			opt(&cfg)
-		}
-	}
+	cfg.apply(opts)
 	if !cfg.keySet {
 		for _, name := range keyEnvNames {
 			value := os.Getenv(name)
@@ -253,10 +223,8 @@ func NewClient(opts ...Option) *Client {
 				continue
 			}
 			checked, problem := checkAPIKey(value)
-			if problem != "" {
-				cfg.fail("the %s environment variable %s", name, problem)
-			} else {
-				cfg.apiKey, cfg.keySet = checked, true
+			if cfg.check(problem == "", "the %s environment variable %s", name, problem) {
+				cfg.apiKey = checked
 			}
 			break
 		}

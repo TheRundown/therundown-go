@@ -140,10 +140,11 @@ func TestStreamRefusedByTheAPI(t *testing.T) {
 		target     error
 		requests   int
 	}{
+		{"400 ends the stream at once", 400, "", `{"error":"sport_ids must be numbers"}`, ErrBadRequest, 1},
 		{"401 ends the stream at once", 401, "", `{"error":"invalid api key"}`, ErrAuthentication, 1},
 		{"403 ends the stream at once", 403, "", `{"message":"WebSocket access requires a higher plan","required_tier":"ultra","upgrade_url":"/pricing"}`, ErrPermissionDenied, 1},
 		{"a first 429 ends the stream at once", 429, "", `{"error":"connection limit reached"}`, ErrRateLimit, 1},
-		{"503 is tried five times", 503, "", `{"error":"unavailable"}`, ErrServer, 5},
+		{"500 is tried five times", 500, "", `{"error":"unavailable"}`, ErrServer, 5},
 		{"a long Retry-After ends the stream at once", 503, "3600", `{"error":"unavailable"}`, ErrServer, 1},
 	}
 	for _, tc := range cases {
@@ -223,7 +224,7 @@ func TestStreamThatCannotConnect(t *testing.T) {
 	if !errors.As(err, &connErr) {
 		t.Fatalf("err = %v (%T), want *ConnectionError", err, err)
 	}
-	if !strings.Contains(err.Error(), "could not open the stream after 5 attempts") || !strings.Contains(err.Error(), "Check the API key") {
+	if !strings.Contains(err.Error(), "could not open the stream after 5 attempts") || !strings.Contains(err.Error(), "connection refused. Check the API key") {
 		t.Errorf("message = %q", err.Error())
 	}
 	for e := err; e != nil; e = errors.Unwrap(e) {
@@ -272,10 +273,10 @@ func TestStreamOpenIsBoundedByTheContext(t *testing.T) {
 	})
 	t.Run("a deadline that passes while connecting", func(t *testing.T) {
 		server := newWSServer(t)
-		release := make(chan struct{})
-		t.Cleanup(func() { close(release) })
+		abandoned := make(chan struct{})
 		server.setRefuse(func(n int, w http.ResponseWriter, r *http.Request) bool {
-			<-release
+			<-r.Context().Done()
+			close(abandoned)
 			return true
 		})
 		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
@@ -288,6 +289,7 @@ func TestStreamOpenIsBoundedByTheContext(t *testing.T) {
 		if took := time.Since(started); took > 3*time.Second {
 			t.Errorf("the call took %s", took)
 		}
+		receive(t, abandoned, "the stream to give up the attempt")
 	})
 	t.Run("the context does not bound the stream after it opened", func(t *testing.T) {
 		server := newWSServer(t)
@@ -372,6 +374,7 @@ func TestStreamReconnectsAfterAClose(t *testing.T) {
 		t.Errorf("the first open reported reconnected")
 	}
 	first.send(frame(t, "markets_price_main_line"))
+	closing := time.Now()
 	first.close(websocket.StatusGoingAway, "max_lifetime:reconnect_normally")
 
 	info := receive(t, closes, "the close callback")
@@ -379,6 +382,9 @@ func TestStreamReconnectsAfterAClose(t *testing.T) {
 		t.Errorf("close info = %+v", info)
 	}
 	second := server.next()
+	if waited := time.Since(closing); waited < info.RetryIn {
+		t.Errorf("reconnected after %s, want at least %s", waited, info.RetryIn)
+	}
 	if reconnected := receive(t, opens, "the second open"); !reconnected {
 		t.Errorf("the second open did not report reconnected")
 	}
@@ -553,7 +559,7 @@ func TestStreamBufferOverflowEndsTheStream(t *testing.T) {
 		conn.send(frame(t, "markets_usage"))
 	}
 	// Nothing is read until the buffer has overflowed.
-	receive(t, stream.done, "the stream to end")
+	receive(t, stream.ctx.Done(), "the stream to end")
 	err, before := nextError(t, stream)
 	if !errors.Is(err, ErrStreamBufferOverflow) {
 		t.Fatalf("err = %v, want ErrStreamBufferOverflow", err)
@@ -640,6 +646,51 @@ func TestMessagesIterator(t *testing.T) {
 	})
 }
 
+func TestNextWakesEveryWaitingReader(t *testing.T) {
+	server := newWSServer(t)
+	stream, err := server.client().Stream.Markets(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	results := make(chan error, 2)
+	for range 2 {
+		go func() {
+			_, err := stream.Next(context.Background())
+			results <- err
+		}()
+	}
+	time.Sleep(50 * time.Millisecond)
+	// Two messages can arrive before the first reader wakes, so one signal stands for both.
+	stream.mu.Lock()
+	stream.queue = append(stream.queue, &UsageMessage{}, &UsageMessage{})
+	stream.mu.Unlock()
+	stream.signal()
+	for range 2 {
+		if err := receive(t, results, "a waiting Next"); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+func TestCloseDropsMessagesNotYetRead(t *testing.T) {
+	server := newWSServer(t)
+	stream, err := server.client().Stream.Markets(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server.next().send(frame(t, "markets_usage"))
+	waitFor(t, "the message to arrive", func() bool {
+		stream.mu.Lock()
+		defer stream.mu.Unlock()
+		return len(stream.queue) == 1
+	})
+	stream.Close()
+	if message, err := stream.Next(context.Background()); !errors.Is(err, ErrStreamClosed) {
+		t.Errorf("Next = %v, %v, want ErrStreamClosed", message, err)
+	}
+}
+
 func TestCloseWhileAReaderWaits(t *testing.T) {
 	server := newWSServer(t)
 	stream, err := server.client().Stream.Markets(context.Background(), nil)
@@ -682,5 +733,14 @@ func TestV1Stream(t *testing.T) {
 	line, ok := nextMessage(t, stream).(*V1LineMessage)
 	if !ok || line.MessageType() != "moneyline" || line.Data.GetMoneylineAway() != "-107" || line.Data.GetLineID() != 19695058 {
 		t.Errorf("moneyline = %#v", line)
+	}
+
+	plain, err := server.client().Stream.V1(context.Background(), &V1StreamParams{V2Prices: Bool(true)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer plain.Close()
+	if query := server.request(1).URL.RawQuery; query != "" {
+		t.Errorf("query without filters = %q, want none", query)
 	}
 }

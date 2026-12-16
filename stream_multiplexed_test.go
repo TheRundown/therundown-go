@@ -216,19 +216,34 @@ func TestMultiplexedRequest(t *testing.T) {
 	}
 }
 
+func TestMultiplexedRefusedByTheAPI(t *testing.T) {
+	server := newWSServer(t)
+	server.setRefuse(func(n int, w http.ResponseWriter, r *http.Request) bool {
+		w.WriteHeader(401)
+		return true
+	})
+	if m, err := server.client().Stream.Multiplexed(context.Background()); m != nil || !errors.Is(err, ErrAuthentication) {
+		t.Errorf("Multiplexed = %v, %v, want only ErrAuthentication", m, err)
+	}
+}
+
 func TestMultiplexedSubscribeSendsTheActionAndReturnsOnSubscribed(t *testing.T) {
 	_, m, conn := openMux(t)
 	defer m.Close()
 
-	// nil params and empty params both send an empty params object.
-	for i, params := range []*SubscriptionParams{nil, {}} {
-		wantID := fmt.Sprintf("markets-%d", i+1)
-		sub, text := subscribeOK(t, m, conn, "", ChannelMarkets, params)
-		want := fmt.Sprintf(`{"action":"subscribe","id":%q,"channel":"markets","params":{}}`, wantID)
+	for i, channel := range []Channel{"markets", "scores", "plays", "stats", "live", "futures"} {
+		// nil params and empty params both send an empty params object.
+		var params *SubscriptionParams
+		if i > 0 {
+			params = &SubscriptionParams{}
+		}
+		wantID := fmt.Sprintf("%s-%d", channel, i+1)
+		sub, text := subscribeOK(t, m, conn, "", channel, params)
+		want := fmt.Sprintf(`{"action":"subscribe","id":%q,"channel":%q,"params":{}}`, wantID, channel)
 		if text != want {
 			t.Errorf("the client sent %s\n want %s", text, want)
 		}
-		if sub.ID != wantID || sub.Channel != ChannelMarkets {
+		if sub.ID != wantID || sub.Channel != channel {
 			t.Errorf("subscription = %+v", sub)
 		}
 		// The same frame also reaches the reader.
@@ -446,6 +461,11 @@ func TestMultiplexedSubscribeEndsWithTheContext(t *testing.T) {
 	if text := rawAction(t, conn); text != `{"action":"unsubscribe","id":"markets-1"}` {
 		t.Errorf("the client sent %s, want an unsubscribe", text)
 	}
+	// A context that is already done sends nothing.
+	if _, err := m.Subscribe(ctx, ChannelMarkets, nil); err != context.Canceled {
+		t.Errorf("err = %v, want the context's own error", err)
+	}
+	conn.expectNothing()
 	if ids := m.SubscriptionIDs(); len(ids) != 0 {
 		t.Errorf("SubscriptionIDs = %v, want none", ids)
 	}
@@ -566,9 +586,10 @@ func TestMultiplexedSnapshotAndResync(t *testing.T) {
 		{"Subscription.Snapshot", sub.Snapshot(params), `{"action":"snapshot","id":"markets-1","params":{"snapshot":true,"date":"2026-12-06","offset":"-300","event_status":"A,B"}}`},
 		{"Subscription.Resync", sub.Resync(nil), `{"action":"resync","id":"markets-1"}`},
 	} {
-		if text := rawAction(t, conn); tc.err != nil || text != tc.want {
-			t.Errorf("%s: err = %v, the client sent %s\n want %s", tc.name, tc.err, text, tc.want)
+		if tc.err != nil {
+			t.Errorf("%s: err = %v", tc.name, tc.err)
 		}
+		sameJSON(t, tc.name, any(conn.expect()), tc.want)
 	}
 	var action *StreamActionError
 	if err := m.Snapshot("ghost", nil); !errors.As(err, &action) || action.Code != "not_found" || action.ID != "ghost" {
@@ -670,22 +691,27 @@ func TestMultiplexedPlaysWithoutAPositionForEveryEventSubscribeAsBefore(t *testi
 }
 
 func TestMultiplexedPlaysForTooManyEventsSubscribeAsBefore(t *testing.T) {
-	server, m, conn1 := openMux(t, fastReconnect)
-	defer m.Close()
 	// The server takes at most 256 events in a resume.
-	params, cursors := &SubscriptionParams{}, map[string]int64{}
-	for i := 0; i <= 256; i++ {
-		event := fmt.Sprintf("e%d", i)
-		params.EventIDs = append(params.EventIDs, event)
-		cursors[event] = 7
-	}
-	sub, first := subscribeOK(t, m, conn1, "", ChannelPlays, params)
-	positions, _ := json.Marshal(cursors)
-	conn1.send(fmt.Sprintf(`{"type":"resume_complete","id":%q,"cursors":%s}`, sub.ID, positions))
-	readMessages(t, m, 2)
-	conn1.drop()
-	if got := rawAction(t, server.next()); got != first {
-		t.Errorf("subscribe after the reconnect:\n got  %.200s\n want %.200s", got, first)
+	for _, events := range []int{256, 257} {
+		server, m, conn1 := openMux(t, fastReconnect)
+		params, cursors := &SubscriptionParams{}, map[string]any{}
+		for i := range events {
+			event := fmt.Sprintf("e%d", i)
+			params.EventIDs = append(params.EventIDs, event)
+			cursors[event] = 7.0
+		}
+		sub, first := subscribeOK(t, m, conn1, "", ChannelPlays, params)
+		positions, _ := json.Marshal(cursors)
+		conn1.send(fmt.Sprintf(`{"type":"resume_complete","id":%q,"cursors":%s}`, sub.ID, positions))
+		readMessages(t, m, 2)
+		conn1.drop()
+		want := decodeAction(t, first)
+		if events == 256 {
+			want["params"].(map[string]any)["resume"] = map[string]any{"plays": cursors}
+		}
+		if got := server.next().expect(); !reflect.DeepEqual(got, want) {
+			t.Errorf("%d events: subscribe after the reconnect:\n got  %.200v\n want %.200v", events, got, want)
+		}
 	}
 }
 

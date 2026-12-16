@@ -47,13 +47,8 @@ func (q *query) boolean(name string, value *bool) {
 
 // flag01 adds a parameter sent as 1 or 0. A nil pointer adds nothing.
 func (q *query) flag01(name string, value *bool) {
-	if value == nil {
-		return
-	}
-	if *value {
-		q.add(name, "1")
-	} else {
-		q.add(name, "0")
+	if value != nil {
+		q.add(name, map[bool]string{true: "1", false: "0"}[*value])
 	}
 }
 

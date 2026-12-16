@@ -1,8 +1,8 @@
 package therundown
 
 import (
+	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -147,8 +146,7 @@ type ReconnectConfig struct {
 // streamConfig is everything a StreamOption can set.
 type streamConfig struct {
 	reconnect        bool
-	initialDelay     time.Duration
-	maxDelay         time.Duration
+	delays           RetryConfig
 	maxAttempts      int
 	heartbeatTimeout time.Duration
 	connectTimeout   time.Duration
@@ -162,13 +160,7 @@ type streamConfig struct {
 	onGap            func(StreamGap)
 	// random returns a value in [0, 1) for jitter. It is a field so tests can replace it.
 	random func() float64
-	err    error
-}
-
-func (c *streamConfig) fail(format string, args ...any) {
-	if c.err == nil {
-		c.err = fmt.Errorf("%w: "+format, append([]any{ErrInvalidArgument}, args...)...)
-	}
+	optionError
 }
 
 // A StreamOption configures one stream. Pass options when you open it:
@@ -181,20 +173,11 @@ type StreamOption func(*streamConfig)
 // WithReconnect tunes the waits between reconnection attempts. A zero field keeps its default.
 func WithReconnect(reconnect ReconnectConfig) StreamOption {
 	return func(c *streamConfig) {
-		if reconnect.InitialDelay < 0 || reconnect.MaxDelay < 0 || reconnect.MaxAttempts < 0 {
-			c.fail("reconnect settings must not be negative")
-			return
-		}
+		c.check(min(reconnect.InitialDelay, reconnect.MaxDelay, time.Duration(reconnect.MaxAttempts)) >= 0, "reconnect settings must not be negative")
 		c.reconnect = true
-		if reconnect.InitialDelay > 0 {
-			c.initialDelay = reconnect.InitialDelay
-		}
-		if reconnect.MaxDelay > 0 {
-			c.maxDelay = reconnect.MaxDelay
-		}
-		if reconnect.MaxAttempts > 0 {
-			c.maxAttempts = reconnect.MaxAttempts
-		}
+		c.delays.InitialDelay = cmp.Or(reconnect.InitialDelay, c.delays.InitialDelay)
+		c.delays.MaxDelay = cmp.Or(reconnect.MaxDelay, c.delays.MaxDelay)
+		c.maxAttempts = cmp.Or(reconnect.MaxAttempts, c.maxAttempts)
 	}
 }
 
@@ -208,9 +191,9 @@ func WithoutReconnect() StreamOption {
 // seconds. The default is 45 seconds. 0 turns the check off.
 func WithHeartbeatTimeout(timeout time.Duration) StreamOption {
 	return func(c *streamConfig) {
-		if timeout < 0 {
-			c.fail("the heartbeat timeout must not be negative")
-			return
+		c.check(timeout >= 0, "the heartbeat timeout must not be negative")
+		if timeout == 0 {
+			timeout = math.MaxInt64
 		}
 		c.heartbeatTimeout = timeout
 	}
@@ -220,10 +203,7 @@ func WithHeartbeatTimeout(timeout time.Duration) StreamOption {
 // seconds.
 func WithConnectTimeout(timeout time.Duration) StreamOption {
 	return func(c *streamConfig) {
-		if timeout <= 0 {
-			c.fail("the connect timeout must be positive")
-			return
-		}
+		c.check(timeout > 0, "the connect timeout must be positive")
 		c.connectTimeout = timeout
 	}
 }
@@ -232,10 +212,7 @@ func WithConnectTimeout(timeout time.Duration) StreamOption {
 // error that matches ErrStreamBufferOverflow. The default is 65536.
 func WithStreamBuffer(messages int) StreamOption {
 	return func(c *streamConfig) {
-		if messages <= 0 {
-			c.fail("the stream buffer must be positive")
-			return
-		}
+		c.check(messages > 0, "the stream buffer must be positive")
 		c.buffer = messages
 	}
 }
@@ -250,10 +227,7 @@ func WithHeartbeats() StreamOption {
 // otherwise. The other streams send none unless asked.
 func WithUsageInterval(interval time.Duration) StreamOption {
 	return func(c *streamConfig) {
-		if interval < 0 || interval%time.Second != 0 {
-			c.fail("the usage interval must be a whole number of seconds, or 0 for off")
-			return
-		}
+		c.check(interval >= 0 && interval%time.Second == 0, "the usage interval must be a whole number of seconds, or 0 for off")
 		c.usage = &interval
 	}
 }
@@ -263,10 +237,7 @@ func WithUsageInterval(interval time.Duration) StreamOption {
 // The default is 30 seconds.
 func WithSubscribeTimeout(timeout time.Duration) StreamOption {
 	return func(c *streamConfig) {
-		if timeout <= 0 {
-			c.fail("the subscribe timeout must be positive")
-			return
-		}
+		c.check(timeout > 0, "the subscribe timeout must be positive")
 		c.subscribeTimeout = timeout
 	}
 }
@@ -367,7 +338,7 @@ func (s *StreamService) Markets(ctx context.Context, params *MarketsStreamParams
 	q.boolean("include_live", params.IncludeLive)
 	q.flagTrue("exclude_liquidity_only", params.ExcludeLiquidityOnly)
 	q.ints("exclude_alternates_affiliate_ids", params.ExcludeAlternatesAffiliateIDs)
-	return s.open(ctx, "/api/v2/ws/markets", q, false, opts)
+	return s.open(ctx, "/api/v2/ws/markets", q, false, nil, opts)
 }
 
 // V1 opens the legacy V1 stream (/api/v1/ws): V1 line and score changes, plus V2 price changes
@@ -391,16 +362,33 @@ func (s *StreamService) V1(ctx context.Context, params *V1StreamParams, opts ...
 	if params.V2Prices != nil && !*params.V2Prices {
 		q.add("v2_prices", "0")
 	}
-	return s.open(ctx, "/api/v1/ws", q, true, opts)
+	return s.open(ctx, "/api/v1/ws", q, true, nil, opts)
 }
 
-func (s *StreamService) open(ctx context.Context, path string, q query, v1 bool, opts []StreamOption) (*Stream, error) {
-	stream, err := newStream(s.client, path, q, v1, opts)
+// open connects a stream and waits until it is open, has failed, or ctx is done. v1 marks the
+// legacy stream, and mux is the multiplexed stream that runs on it, or nil.
+func (s *StreamService) open(ctx context.Context, path string, q query, v1 bool, mux *MultiplexedStream, opts []StreamOption) (*Stream, error) {
+	stream, err := newStream(ctx, s.client, path, q, opts)
 	if err != nil {
 		return nil, err
 	}
-	if err := stream.start(ctx); err != nil {
-		return nil, err
+	stream.v1, stream.mux = v1, mux
+	if mux != nil {
+		mux.stream = stream
+	}
+	go stream.run()
+	select {
+	case <-stream.opened:
+	case <-stream.ctx.Done():
+		// The stream may have opened and failed at once; then the error waits in Next.
+		select {
+		case <-stream.opened:
+		default:
+			return nil, stream.err
+		}
+	case <-ctx.Done():
+		stream.Close()
+		return nil, ctx.Err()
 	}
 	return stream, nil
 }
@@ -415,50 +403,42 @@ type Stream struct {
 	path  string
 	query query
 	// v1 marks the legacy stream, where a message of an unknown type is a V1 line change.
-	v1    bool
-	hooks streamHooks
+	v1 bool
+	// mux is the multiplexed stream that runs on this one, or nil.
+	mux *MultiplexedStream
 
-	// ctx ends when the stream ends. It stops a connection attempt or a wait between two.
+	// ctx ends when the stream ends for good.
 	ctx    context.Context
 	cancel context.CancelFunc
 	// opened is closed when the first connection opens.
 	opened chan struct{}
-	// done is closed when the stream ends for good.
-	done chan struct{}
 	// finished is closed when the stream's goroutine has returned.
 	finished chan struct{}
 	// wake holds a token when a message is waiting.
 	wake chan struct{}
 
-	mu         sync.Mutex
-	state      StreamState
-	conn       *websocket.Conn
-	generation uint64
-	everOpened bool
-	queue      []StreamMessage
-	err        error
-	openOnce   sync.Once
+	// These three belong to the stream's goroutine. closes counts the closes in a row since the
+	// last healthy connection and sets the wait. failed counts the attempts in a row that did not
+	// give a healthy connection.
+	everOpened     bool
+	closes, failed int
+
+	mu    sync.Mutex
+	state StreamState
+	conn  *websocket.Conn
+	queue []StreamMessage
+	// err is why the stream ended. It is nil until then.
+	err error
 }
 
-// streamHooks let the multiplexed stream follow what happens on the connection.
-type streamHooks struct {
-	// connected runs each time a connection opens, before any of its messages is read.
-	connected func(conn *websocket.Conn, generation uint64, reconnected bool)
-	// frame runs for every message, before it is queued.
-	frame func(head *frameHead, message StreamMessage)
-	// ended runs once, when the stream ends, with the error that ended it, if any.
-	ended func(err error)
-}
-
-func newStream(client *Client, path string, q query, v1 bool, opts []StreamOption) (*Stream, error) {
+func newStream(ctx context.Context, client *Client, path string, q query, opts []StreamOption) (*Stream, error) {
 	cfg := client.t.cfg
 	if cfg.err != nil {
 		return nil, cfg.err
 	}
 	opt := streamConfig{
 		reconnect:        true,
-		initialDelay:     defaultReconnectInitial,
-		maxDelay:         defaultReconnectMax,
+		delays:           RetryConfig{InitialDelay: defaultReconnectInitial, MaxDelay: defaultReconnectMax},
 		heartbeatTimeout: defaultHeartbeatTimeout,
 		connectTimeout:   defaultConnectTimeout,
 		subscribeTimeout: defaultSubscribeTimeout,
@@ -480,46 +460,21 @@ func newStream(client *Client, path string, q query, v1 bool, opts []StreamOptio
 	if opt.usage != nil {
 		q.add("usage_frames", strconv.FormatInt(int64(*opt.usage/time.Second), 10))
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	return &Stream{
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	stream := &Stream{
 		cfg:      cfg,
 		opt:      opt,
 		path:     path,
 		query:    q,
-		v1:       v1,
-		ctx:      ctx,
-		cancel:   cancel,
 		opened:   make(chan struct{}),
-		done:     make(chan struct{}),
 		finished: make(chan struct{}),
 		wake:     make(chan struct{}, 1),
 		state:    StreamConnecting,
-	}, nil
-}
-
-// start connects the stream and waits until it is open, has failed, or ctx is done.
-func (s *Stream) start(ctx context.Context) error {
-	if err := ctx.Err(); err != nil {
-		s.Close()
-		close(s.finished)
-		return err
 	}
-	go s.run()
-	select {
-	case <-s.opened:
-		return nil
-	case <-s.done:
-		// The stream may have opened and failed at once; then the error waits in Next.
-		select {
-		case <-s.opened:
-			return nil
-		default:
-		}
-		return s.endError()
-	case <-ctx.Done():
-		s.Close()
-		return ctx.Err()
-	}
+	stream.ctx, stream.cancel = context.WithCancel(context.Background())
+	return stream, nil
 }
 
 // Next returns the next message. It waits until one arrives, ctx is done, or the stream ends.
@@ -540,27 +495,21 @@ func (s *Stream) Next(ctx context.Context) (StreamMessage, error) {
 			message := s.queue[0]
 			s.queue[0] = nil
 			s.queue = s.queue[1:]
-			more := len(s.queue) > 0
-			s.mu.Unlock()
-			if more {
+			if len(s.queue) > 0 {
 				s.signal()
 			}
+			s.mu.Unlock()
 			return message, nil
 		}
-		if s.state == StreamClosed {
-			err := s.err
-			s.mu.Unlock()
-			if err == nil {
-				err = ErrStreamClosed
-			}
+		err := s.err
+		s.mu.Unlock()
+		if err != nil {
 			return nil, err
 		}
-		s.mu.Unlock()
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
 		case <-s.wake:
-		case <-s.done:
+		case <-s.ctx.Done():
 		}
 	}
 }
@@ -598,19 +547,7 @@ func (s *Stream) Messages(ctx context.Context) iter.Seq2[StreamMessage, error] {
 // returns ErrStreamClosed, and messages not yet read are dropped. Close is safe to call more
 // than once. It always returns nil.
 func (s *Stream) Close() error {
-	s.mu.Lock()
-	if s.state == StreamClosed {
-		s.mu.Unlock()
-		return nil
-	}
-	conn := s.shutdownLocked()
-	s.queue = nil
-	s.mu.Unlock()
-	s.cancel()
-	if s.hooks.ended != nil {
-		s.hooks.ended(nil)
-	}
-	if conn != nil {
+	if conn := s.end(ErrStreamClosed); conn != nil {
 		// A close handshake: the read loop sees the server's answer and ends.
 		conn.Close(websocket.StatusNormalClosure, "")
 	}
@@ -624,48 +561,32 @@ func (s *Stream) State() StreamState {
 	return s.state
 }
 
-// shutdownLocked marks the stream closed and returns the connection to close, if any.
-func (s *Stream) shutdownLocked() *websocket.Conn {
-	s.state = StreamClosed
-	conn := s.conn
-	s.conn = nil
-	close(s.done)
-	return conn
-}
-
 // fail ends the stream with an error. Messages already received can still be read first.
 func (s *Stream) fail(err error) {
-	s.mu.Lock()
-	if s.state == StreamClosed {
-		s.mu.Unlock()
-		return
-	}
-	s.err = err
-	conn := s.shutdownLocked()
-	s.mu.Unlock()
-	s.cancel()
-	if s.hooks.ended != nil {
-		s.hooks.ended(err)
-	}
-	if conn != nil {
+	if conn := s.end(err); conn != nil {
 		conn.CloseNow()
 	}
 }
 
-// endError returns why the stream ended.
-func (s *Stream) endError() error {
+// end marks the stream as ended and returns the connection to close, if any. It does nothing
+// when the stream has ended before.
+func (s *Stream) end(err error) *websocket.Conn {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.err != nil {
-		return s.err
+		s.mu.Unlock()
+		return nil
 	}
-	return ErrStreamClosed
-}
-
-func (s *Stream) closed() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.state == StreamClosed
+	conn := s.conn
+	s.state, s.conn, s.err = StreamClosed, nil, err
+	if err == ErrStreamClosed {
+		s.queue = nil
+	}
+	s.cancel()
+	s.mu.Unlock()
+	if s.mux != nil {
+		s.mux.onEnded(err)
+	}
+	return conn
 }
 
 func (s *Stream) signal() {
@@ -675,76 +596,41 @@ func (s *Stream) signal() {
 	}
 }
 
-// current returns the open connection and its number, or nil when the stream is not connected.
-func (s *Stream) current() (*websocket.Conn, uint64) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.state != StreamOpen {
-		return nil, 0
-	}
-	return s.conn, s.generation
-}
-
-// write sends a JSON action on a connection. It reports whether the action was written.
-func writeJSON(conn *websocket.Conn, action any) bool {
-	if conn == nil {
-		return false
-	}
-	data, err := json.Marshal(action)
-	if err != nil {
-		return false
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), streamWriteTimeout)
-	defer cancel()
-	return conn.Write(ctx, websocket.MessageText, data) == nil
-}
-
 // A closeEvent describes how one connection, or one attempt at one, ended.
 type closeEvent struct {
-	code     int
-	reason   string
-	wasOpen  bool
-	openedAt time.Time
+	code   int
+	reason string
+	// healthy is true when the connection opened and lasted.
+	healthy bool
 	// refusal is set when the API answered the connection attempt with an error status.
 	refusal *APIError
-	// cause says what went wrong, for the message of a later error.
+	// cause says what else went wrong, for the message of a later error.
 	cause error
-	// timedOut is true when the attempt did not connect in time.
-	timedOut bool
 }
 
 // run connects, reads, and reconnects until the stream ends.
 func (s *Stream) run() {
 	defer close(s.finished)
-	// closes counts the closes in a row since the last healthy connection and sets the wait.
-	// failed counts the attempts in a row that did not give a healthy connection.
-	closes, failed := 0, 0
-	for {
+	for s.ctx.Err() == nil {
 		event := s.session()
-		if s.closed() {
+		delay, ending := s.afterClose(event)
+		s.mu.Lock()
+		ended := s.err != nil
+		if !ended && ending == nil {
+			s.state = StreamReconnecting
+		}
+		s.mu.Unlock()
+		if ended {
 			return
 		}
-		delay, ending := s.afterClose(event, &closes, &failed)
+		if s.opt.onClose != nil {
+			s.opt.onClose(StreamCloseInfo{Code: event.code, Reason: event.reason, WillReconnect: ending == nil, RetryIn: delay})
+		}
 		if ending != nil {
-			if s.opt.onClose != nil {
-				s.opt.onClose(StreamCloseInfo{Code: event.code, Reason: event.reason})
-			}
 			s.fail(ending)
 			return
 		}
-		s.mu.Lock()
-		if s.state == StreamClosed {
-			s.mu.Unlock()
-			return
-		}
-		s.state = StreamReconnecting
-		s.mu.Unlock()
-		if s.opt.onClose != nil {
-			s.opt.onClose(StreamCloseInfo{Code: event.code, Reason: event.reason, WillReconnect: true, RetryIn: delay})
-		}
-		if sleep(s.ctx, delay) != nil {
-			return
-		}
+		sleep(s.ctx, delay)
 	}
 }
 
@@ -754,38 +640,34 @@ func (s *Stream) session() closeEvent {
 	if conn == nil {
 		return event
 	}
+	defer conn.CloseNow()
 	s.mu.Lock()
-	if s.state == StreamClosed {
+	if s.err != nil {
 		s.mu.Unlock()
 		conn.Close(websocket.StatusNormalClosure, "")
-		return closeEvent{code: int(websocket.StatusNormalClosure)}
+		return event
 	}
-	reconnected := s.everOpened
-	s.everOpened = true
-	s.state = StreamOpen
-	s.conn = conn
-	s.generation++
-	generation := s.generation
+	s.state, s.conn = StreamOpen, conn
 	s.mu.Unlock()
 	openedAt := time.Now()
+	reconnected := s.everOpened
+	s.everOpened = true
 
-	if s.hooks.connected != nil {
-		s.hooks.connected(conn, generation, reconnected)
+	if s.mux != nil {
+		s.mux.onConnected(conn, reconnected)
 	}
-	s.openOnce.Do(func() { close(s.opened) })
+	if !reconnected {
+		close(s.opened)
+	}
 	if s.opt.onOpen != nil {
 		s.opt.onOpen(reconnected)
 	}
 
 	event = s.read(conn)
-	event.wasOpen = true
-	event.openedAt = openedAt
+	event.healthy = time.Since(openedAt) >= s.opt.stableAfter
 	s.mu.Lock()
-	if s.conn == conn {
-		s.conn = nil
-	}
+	s.conn = nil
 	s.mu.Unlock()
-	conn.CloseNow()
 	return event
 }
 
@@ -805,24 +687,18 @@ func (s *Stream) dial() (*websocket.Conn, closeEvent) {
 		return conn, closeEvent{}
 	}
 	event := closeEvent{code: int(websocket.StatusAbnormalClosure)}
-	if res != nil && res.StatusCode != http.StatusSwitchingProtocols {
+	switch {
+	case res != nil && res.StatusCode != http.StatusSwitchingProtocols:
 		// The API answered the request with an error instead of opening the stream.
-		var body []byte
-		if res.Body != nil {
-			body, _ = io.ReadAll(res.Body)
-		}
+		body, _ := io.ReadAll(res.Body)
 		response := &Response{StatusCode: res.StatusCode, Header: safeHeader(res.Header, &s.cfg), Body: body}
 		event.refusal = s.cfg.apiError(response, http.MethodGet, s.path)
-		event.cause = event.refusal
-		return nil, event
-	}
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		event.reason = "connect_timeout"
-		event.timedOut = true
 		event.cause = fmt.Errorf("the stream did not connect within %s", s.opt.connectTimeout)
-		return nil, event
+	default:
+		event.cause = errors.New(redact(withoutURL(err).Error(), s.cfg.apiKey))
 	}
-	event.cause = errors.New(redact(withoutURL(err).Error(), s.cfg.apiKey))
 	return nil, event
 }
 
@@ -832,162 +708,122 @@ func (s *Stream) read(conn *websocket.Conn) closeEvent {
 	// which the read must stay alive to see.
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	timeout := s.opt.heartbeatTimeout
-	var silent atomic.Bool
-	var watchdog *time.Timer
-	if timeout > 0 {
-		watchdog = time.AfterFunc(timeout, func() {
-			silent.Store(true)
-			cancel()
-		})
-		defer watchdog.Stop()
-	}
+	watchdog := time.AfterFunc(s.opt.heartbeatTimeout, cancel)
+	defer watchdog.Stop()
 	for {
 		kind, data, err := conn.Read(ctx)
 		if err != nil {
-			if silent.Load() {
-				return closeEvent{
-					code:   int(websocket.StatusAbnormalClosure),
-					reason: "heartbeat_timeout",
-					cause:  fmt.Errorf("no message arrived for %s, so the connection was dropped", timeout),
-				}
-			}
+			event := closeEvent{code: int(websocket.StatusAbnormalClosure)}
 			var closeErr websocket.CloseError
-			if errors.As(err, &closeErr) {
-				return closeEvent{code: int(closeErr.Code), reason: closeErr.Reason}
+			switch {
+			case ctx.Err() != nil:
+				event.reason = "heartbeat_timeout"
+				event.cause = fmt.Errorf("no message arrived for %s, so the connection was dropped", s.opt.heartbeatTimeout)
+			case errors.As(err, &closeErr):
+				event.code, event.reason = int(closeErr.Code), closeErr.Reason
+			default:
+				event.cause = errors.New(redact(err.Error(), s.cfg.apiKey))
 			}
-			return closeEvent{code: int(websocket.StatusAbnormalClosure), cause: errors.New(redact(err.Error(), s.cfg.apiKey))}
+			return event
 		}
-		if watchdog != nil {
-			watchdog.Reset(timeout)
-		}
-		if kind != websocket.MessageText {
-			continue
-		}
-		if !s.deliver(data) {
-			return closeEvent{code: int(websocket.StatusNormalClosure)}
+		watchdog.Reset(s.opt.heartbeatTimeout)
+		if kind == websocket.MessageText {
+			s.deliver(data)
 		}
 	}
 }
 
-// deliver turns a frame into a message and queues it. It reports false when the stream has
-// ended.
-func (s *Stream) deliver(data []byte) bool {
+// deliver turns a frame into a message and queues it.
+func (s *Stream) deliver(data []byte) {
 	head, message := decodeFrame(data, s.v1)
 	if message == nil {
-		return true
+		return
 	}
-	if s.hooks.frame != nil {
-		s.hooks.frame(head, message)
+	if s.mux != nil {
+		s.mux.onFrame(head, message)
 	}
 	if _, heartbeat := message.(*HeartbeatMessage); heartbeat && !s.opt.heartbeats {
-		return true
+		return
 	}
 	s.mu.Lock()
-	if s.state == StreamClosed {
-		s.mu.Unlock()
-		return false
+	full := len(s.queue) >= s.opt.buffer
+	if !full && s.err == nil {
+		s.queue = append(s.queue, message)
 	}
-	if len(s.queue) >= s.opt.buffer {
-		s.mu.Unlock()
-		s.fail(fmt.Errorf("%w: more than %d messages were waiting to be read", ErrStreamBufferOverflow, s.opt.buffer))
-		return false
-	}
-	s.queue = append(s.queue, message)
 	s.mu.Unlock()
+	if full {
+		s.fail(fmt.Errorf("%w: more than %d messages were waiting to be read", ErrStreamBufferOverflow, s.opt.buffer))
+	}
 	s.signal()
-	return true
 }
 
 // afterClose decides what follows the end of a connection: the wait before the next attempt,
 // or the error that ends the stream.
-func (s *Stream) afterClose(event closeEvent, closes, failed *int) (time.Duration, error) {
-	// A connection that stayed open was healthy: its loss starts a new count.
-	healthy := event.wasOpen && time.Since(event.openedAt) >= s.opt.stableAfter
-	if healthy {
-		*closes, *failed = 0, 0
+func (s *Stream) afterClose(event closeEvent) (time.Duration, error) {
+	if event.healthy {
+		// The loss of a healthy connection starts a new count.
+		s.closes, s.failed = 0, 0
+	} else {
+		s.failed++
 	}
-	s.mu.Lock()
-	everOpened := s.everOpened
-	s.mu.Unlock()
+	s.closes++
 
-	delay := time.Duration(-1)
-	var ending error
+	var wait time.Duration
+	var asked bool
 	if refusal := event.refusal; refusal != nil {
 		status := refusal.StatusCode
-		limitReached := refusal.LimitType == RateLimitDaily || refusal.LimitType == RateLimitMonthly
+		wait, asked = refusal.Response.RetryAfter()
 		switch {
-		case (status >= 400 && status < 500 && status != http.StatusRequestTimeout && status != http.StatusTooManyRequests) || limitReached:
-			ending = refusal
-		case status == http.StatusTooManyRequests && !everOpened:
+		case status >= 400 && status < 500 && status != http.StatusRequestTimeout && status != http.StatusTooManyRequests,
+			refusal.LimitType == RateLimitDaily,
+			refusal.LimitType == RateLimitMonthly,
 			// A first connection over the plan's connection limit will not fix itself.
-			ending = refusal
-		default:
-			if wait, ok := refusal.Response.RetryAfter(); ok {
-				if wait > maxUpgradeRetryAfter {
-					ending = refusal
-				} else {
-					delay = wait + time.Duration(s.opt.random()*250*float64(time.Millisecond))
-				}
-			}
+			status == http.StatusTooManyRequests && !s.everOpened,
+			asked && wait > maxUpgradeRetryAfter:
+			return 0, refusal
 		}
 	} else if strings.Contains(event.reason, "do_not_reconnect") {
-		ending = &StreamClosedError{Code: event.code, Reason: event.reason}
+		return 0, &StreamClosedError{Code: event.code, Reason: event.reason}
 	}
-	if ending == nil && !s.opt.reconnect {
-		ending = s.closedError(event, everOpened, 0)
+
+	limit := s.opt.maxAttempts
+	if limit == 0 && !s.everOpened {
+		limit = firstConnectionAttempts
 	}
-	if ending == nil {
-		*closes++
-		if !healthy {
-			*failed++
-		}
-		limit := s.opt.maxAttempts
-		if limit == 0 {
-			limit = math.MaxInt
-			if !everOpened {
-				limit = firstConnectionAttempts
-			}
-		}
-		if *failed >= limit {
-			ending = s.closedError(event, everOpened, *failed)
-		}
+	switch {
+	case !s.opt.reconnect:
+		return 0, s.closedError(event, 0)
+	case limit > 0 && s.failed >= limit:
+		return 0, s.closedError(event, s.failed)
+	case asked:
+		return wait + jitter(s.opt.random()), nil
+	case strings.HasSuffix(event.reason, ":reconnect_normally"), strings.HasPrefix(event.reason, "server_draining"):
+		return jitter(s.opt.random()), nil
 	}
-	if ending != nil {
-		return 0, ending
-	}
-	if delay < 0 {
-		immediate := strings.HasSuffix(event.reason, ":reconnect_normally") || strings.HasPrefix(event.reason, "server_draining")
-		if immediate && event.wasOpen {
-			delay = time.Duration(s.opt.random() * 250 * float64(time.Millisecond))
-		} else {
-			delay = backoff(*closes, RetryConfig{InitialDelay: s.opt.initialDelay, MaxDelay: s.opt.maxDelay}, s.opt.random())
-		}
-	}
-	return delay, nil
+	return backoff(s.closes, s.opt.delays, s.opt.random()), nil
 }
 
 // closedError builds the error for a stream that will not reconnect. attempts is how many
 // attempts in a row failed, or 0 when the count is not the reason.
-func (s *Stream) closedError(event closeEvent, everOpened bool, attempts int) error {
+func (s *Stream) closedError(event closeEvent, attempts int) error {
 	if event.refusal != nil {
 		return event.refusal
 	}
 	detail := ""
-	if event.cause != nil && event.cause.Error() != "" {
-		detail = ": " + redact(event.cause.Error(), s.cfg.apiKey)
+	if event.cause != nil {
+		detail = ": " + event.cause.Error()
 	}
 	counted := fmt.Sprintf("%d attempts", attempts)
 	if attempts == 1 {
 		counted = "1 attempt"
 	}
-	if !everOpened {
+	if !s.everOpened {
 		tried := ""
 		if attempts > 0 {
 			tried = " after " + counted
 		}
 		return &ConnectionError{
-			Timeout: event.timedOut,
+			Timeout: event.reason == "connect_timeout",
 			message: fmt.Sprintf("therundown: could not open the stream%s%s. Check the API key and that the plan includes WebSocket access.", tried, detail),
 			cause:   event.cause,
 		}

@@ -44,25 +44,12 @@ func sleep(ctx context.Context, d time.Duration) error {
 	}
 }
 
-// settings returns the client's settings with the options of one call applied.
-func (t *transport) settings(opts []Option) (*config, error) {
-	cfg := t.cfg
-	for _, opt := range opts {
-		if opt != nil {
-			opt(&cfg)
-		}
-	}
-	if cfg.err != nil {
-		return nil, cfg.err
-	}
-	return &cfg, nil
-}
-
 func (c *Client) call(ctx context.Context, op *operation, out any, opts []Option) (*Response, error) {
 	t := c.t
-	cfg, err := t.settings(opts)
-	if err != nil {
-		return nil, err
+	cfg := t.cfg
+	cfg.apply(opts)
+	if cfg.err != nil {
+		return nil, cfg.err
 	}
 	if !op.keyless && cfg.apiKey == "" {
 		return nil, ErrMissingAPIKey
@@ -70,6 +57,7 @@ func (c *Client) call(ctx context.Context, op *operation, out any, opts []Option
 	target := cfg.url(op.path, op.query)
 	var body []byte
 	if op.body != nil {
+		var err error
 		if body, err = json.Marshal(op.body); err != nil {
 			return nil, fmt.Errorf("%w: the request body cannot be encoded: %v", ErrInvalidArgument, err)
 		}
@@ -78,7 +66,7 @@ func (c *Client) call(ctx context.Context, op *operation, out any, opts []Option
 		return nil, err
 	}
 	for attempt := 1; ; attempt++ {
-		resp, err := t.attempt(ctx, cfg, op, target, body, attempt-1)
+		resp, err := t.attempt(ctx, &cfg, op, target, body, attempt-1)
 		if err == nil {
 			return resp, decode(resp, out)
 		}
@@ -204,16 +192,17 @@ func decode(resp *Response, out any) error {
 // connectionError builds the error for an attempt that got no response.
 func connectionError(cfg *config, err error, attemptErr error) *ConnectionError {
 	cause := withoutURL(err)
+	text := redact(cause.Error(), cfg.apiKey)
+	if text != cause.Error() {
+		cause = errors.New(text)
+	}
 	var netErr net.Error
 	timedOut := errors.Is(attemptErr, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout())
-	message := "therundown: could not reach the API: " + cause.Error()
+	message := "therundown: could not reach the API: " + text
 	if timedOut {
 		message = fmt.Sprintf("therundown: the request timed out after %s", cfg.timeout)
 	}
-	if text := cause.Error(); redact(text, cfg.apiKey) != text {
-		cause = errors.New(redact(text, cfg.apiKey))
-	}
-	return &ConnectionError{Timeout: timedOut, message: redact(message, cfg.apiKey), cause: cause}
+	return &ConnectionError{Timeout: timedOut, message: message, cause: cause}
 }
 
 // safeHeader returns the response headers with the key removed. With the key in the URL, a
@@ -222,19 +211,11 @@ func safeHeader(h http.Header, cfg *config) http.Header {
 	if !cfg.queryAuth || cfg.apiKey == "" {
 		return h
 	}
-	var clone http.Header
-	for name, values := range h {
+	h = h.Clone()
+	for _, values := range h {
 		for i, value := range values {
-			if safe := redact(value, cfg.apiKey); safe != value {
-				if clone == nil {
-					clone = h.Clone()
-				}
-				clone[name][i] = safe
-			}
+			values[i] = redact(value, cfg.apiKey)
 		}
-	}
-	if clone != nil {
-		return clone
 	}
 	return h
 }
@@ -269,10 +250,14 @@ func retryDelay(err error, attempt int, policy RetryConfig, random float64) (tim
 		if wait > policy.MaxRetryAfter {
 			return 0, false
 		}
-		// A little jitter so many clients told to wait one second do not all return together.
-		return wait + time.Duration(random*250*float64(time.Millisecond)), true
+		return wait + jitter(random), true
 	}
 	return backoff(attempt, policy, random), true
+}
+
+// jitter is a short extra wait, so that clients told to return at one moment do not all do so.
+func jitter(random float64) time.Duration {
+	return time.Duration(random * 250 * float64(time.Millisecond))
 }
 
 func backoff(attempt int, policy RetryConfig, random float64) time.Duration {
