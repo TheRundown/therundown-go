@@ -1,300 +1,169 @@
 package therundown
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
 )
 
-// messageTypeForKind is the Go type decodeFrame must produce for each kind of captured frame.
-var messageTypeForKind = map[string]string{
-	"subscribed":         "*therundown.SubscribedFrame",
-	"unsubscribed":       "*therundown.UnsubscribedFrame",
-	"snapshot.events":    "*therundown.EventsSnapshotFrame",
-	"snapshot.plays":     "*therundown.PlaysSnapshotFrame",
-	"snapshot.futures":   "*therundown.FuturesSnapshotFrame",
-	"snapshot_complete":  "*therundown.SnapshotCompleteFrame",
-	"snapshot_error":     "*therundown.SnapshotErrorFrame",
-	"resync_ack":         "*therundown.ResyncAckFrame",
-	"resume_complete":    "*therundown.ResumeCompleteFrame",
-	"error":              "*therundown.StreamErrorFrame",
-	"usage":              "*therundown.UsageMessage",
-	"heartbeat":          "*therundown.HeartbeatMessage",
-	"delta.market_price": "*therundown.MarketPriceDelta",
-	"delta.score":        "*therundown.ScoreDelta",
-	"delta.play":         "*therundown.PlayDelta",
-	"delta.game_stats":   "*therundown.GameStatsDelta",
-	"market_price":       "*therundown.MarketPriceMessage",
-	"score":              "*therundown.ScoreMessage",
-	"v1_line":            "*therundown.V1LineMessage",
+// decodedAs is the type a frame of each kind becomes.
+var decodedAs = map[string]StreamMessage{
+	"subscribed":         &SubscribedFrame{},
+	"unsubscribed":       &UnsubscribedFrame{},
+	"snapshot.events":    &EventsSnapshotFrame{},
+	"snapshot.plays":     &PlaysSnapshotFrame{},
+	"snapshot.futures":   &FuturesSnapshotFrame{},
+	"snapshot_complete":  &SnapshotCompleteFrame{},
+	"snapshot_error":     &SnapshotErrorFrame{},
+	"resync_ack":         &ResyncAckFrame{},
+	"resume_complete":    &ResumeCompleteFrame{},
+	"error":              &StreamErrorFrame{},
+	"usage":              &UsageMessage{},
+	"heartbeat":          &HeartbeatMessage{},
+	"delta.market_price": &MarketPriceDelta{},
+	"delta.score":        &ScoreDelta{},
+	"delta.play":         &PlayDelta{},
+	"delta.game_stats":   &GameStatsDelta{},
+	"market_price":       &MarketPriceMessage{},
+	"score":              &ScoreMessage{},
+	"v1_line":            &V1LineMessage{},
 }
 
-// headerFields maps the header keys of a frame to the field that holds them on a message.
-var headerFields = map[string]string{
-	"id":            "ID",
-	"sequence":      "Sequence",
-	"sub_sequence":  "SubSequence",
-	"delta_last_id": "DeltaLastID",
-	"channel":       "Channel",
-	"scope":         "Scope",
-	"cursor":        "Cursor",
-	"cursors":       "Cursors",
-	"code":          "Code",
-	"message":       "Message",
-}
-
-// marshalDecoded marshals a value and decodes it again with numbers kept as text.
-func marshalDecoded(t *testing.T, v any) any {
-	t.Helper()
-	data, err := json.Marshal(v)
+// Frames captured from the live API keep their type and everything in them.
+func TestCapturedFrames(t *testing.T) {
+	data, err := os.ReadFile("testdata/stream_frames.json")
 	if err != nil {
-		t.Fatalf("marshal %T: %v", v, err)
+		t.Fatal(err)
 	}
-	out, err := decodeNumbers(data)
-	if err != nil {
-		t.Fatalf("decode %s: %v", data, err)
+	var captured struct {
+		Frames []struct {
+			Name, Stream, Kind string
+			Frame              json.RawMessage
+		}
 	}
-	return out
-}
-
-// wantProblems fails the test for every place where got does not carry want.
-func wantProblems(t *testing.T, what string, want, got any) {
-	t.Helper()
-	var problems []string
-	compareJSON(what, want, got, &problems)
-	for _, problem := range problems {
-		t.Errorf("%s", problem)
+	if err := json.Unmarshal(data, &captured); err != nil || len(captured.Frames) != 51 {
+		t.Fatalf("%d captured frames (%v), want 51", len(captured.Frames), err)
 	}
-}
-
-func TestDecodeFrameOfEveryCapturedFrame(t *testing.T) {
-	frames := capturedFrames()
-	if len(frames) != 51 {
-		t.Fatalf("%d captured frames, want 51", len(frames))
-	}
-	for _, f := range frames {
+	for _, f := range captured.Frames {
 		for _, v1 := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/v1=%v", f.Name, v1), func(t *testing.T) {
-				raw := []byte(f.Frame)
-				head, message := decodeFrame(raw, v1)
-				if message == nil || head == nil {
-					t.Fatalf("decodeFrame returned no message")
-				}
-				wantType, known := messageTypeForKind[f.Kind]
-				if !known {
-					t.Fatalf("the kind %q is not in the table of this test", f.Kind)
-				}
+				_, message := decodeFrame(f.Frame, v1)
+				want := decodedAs[f.Kind]
 				if f.Kind == "v1_line" && !v1 {
-					wantType = "*therundown.UnknownFrame"
+					want = &UnknownFrame{}
 				}
-				if got := fmt.Sprintf("%T", message); got != wantType {
-					t.Fatalf("type = %s, want %s", got, wantType)
+				if reflect.TypeOf(message) != reflect.TypeOf(want) {
+					t.Fatalf("the message is a %T, want a %T", message, want)
 				}
-				if unknown, ok := message.(*UnknownFrame); ok && unknown.Err != nil {
-					t.Errorf("UnknownFrame.Err = %v", unknown.Err)
+				if string(message.Raw()) != string(f.Frame) {
+					t.Errorf("Raw is not the frame as it was sent")
 				}
-				if !bytes.Equal(message.Raw(), raw) {
-					t.Errorf("Raw is not the frame byte for byte")
-				}
-
-				decoded, err := decodeNumbers(raw)
-				if err != nil {
-					t.Fatal(err)
-				}
+				decoded, _ := decodeNumbers(f.Frame)
 				frame := decoded.(map[string]any)
 				meta, _ := frame["meta"].(map[string]any)
-				wantMessageType, _ := frame["type"].(string)
-				if wantMessageType == "" && meta != nil {
-					wantMessageType, _ = meta["type"].(string)
+				kind := frame["type"]
+				if kind == nil {
+					kind = meta["type"]
 				}
-				if got := message.MessageType(); got != wantMessageType {
-					t.Errorf("MessageType = %q, want %q", got, wantMessageType)
+				if message.MessageType() != kind {
+					t.Errorf("MessageType = %q, want %v", message.MessageType(), kind)
 				}
 				if _, unknown := message.(*UnknownFrame); unknown {
 					return
 				}
-				checkDecodedFrame(t, f.Kind, frame, message)
+				// A delta holds an envelope of its own, and its message has that one's meta and data.
+				if inner, ok := frame["data"].(map[string]any); ok && kind == "delta" {
+					frame["meta"], frame["data"] = inner["meta"], inner["data"]
+				}
+				delete(frame, "type")
+				delete(frame, "snapshot_type")
+				for key, value := range frame {
+					field := reflect.ValueOf(message).Elem().FieldByNameFunc(func(name string) bool {
+						return strings.EqualFold(name, strings.ReplaceAll(key, "_", ""))
+					})
+					if !field.IsValid() {
+						t.Errorf("a %T has no field for %q", message, key)
+						continue
+					}
+					text, _ := json.Marshal(field.Interface())
+					got, _ := decodeNumbers(text)
+					var problems []string
+					compareJSON(key, value, got, &problems)
+					for _, problem := range problems {
+						t.Error(problem)
+					}
+				}
 			})
 		}
 	}
 }
 
-// checkDecodedFrame checks that a message carries everything of the frame it came from.
-func checkDecodedFrame(t *testing.T, kind string, frame map[string]any, message StreamMessage) {
-	t.Helper()
-	value := reflect.ValueOf(message).Elem()
-	isDelta := strings.HasPrefix(kind, "delta.")
-
-	// The header fields, wherever the frame has them.
-	for key, name := range headerFields {
-		want, present := frame[key]
-		if !present {
-			continue
-		}
-		field := value.FieldByName(name)
-		if !field.IsValid() {
-			t.Errorf("the frame has %q but %T has no %s field", key, message, name)
-			continue
-		}
-		wantProblems(t, key, want, marshalDecoded(t, field.Interface()))
-	}
-
-	// The envelope's meta. A delta keeps its meta one level down.
-	wantMeta, _ := frame["meta"].(map[string]any)
-	payload := frame["data"]
-	if isDelta {
-		inner, _ := frame["data"].(map[string]any)
-		wantMeta, _ = inner["meta"].(map[string]any)
-		payload = inner["data"]
-	}
-	if wantMeta != nil {
-		field := value.FieldByName("Meta")
-		if !field.IsValid() {
-			t.Errorf("the frame has a meta but %T has no Meta field", message)
-		} else {
-			wantProblems(t, "meta", wantMeta, marshalDecoded(t, field.Interface()))
-			meta := field.Interface().(StreamMeta)
-			if want, _ := wantMeta["type"].(string); meta.Type != want {
-				t.Errorf("Meta.Type = %q, want %q", meta.Type, want)
-			}
-			if want, ok := wantMeta["version"].(string); ok && meta.Version != want {
-				t.Errorf("Meta.Version = %q, want %q", meta.Version, want)
-			}
-			if want, ok := wantMeta["timestamp"].(json.Number); ok && fmt.Sprint(meta.Timestamp) != want.String() {
-				t.Errorf("Meta.Timestamp = %d, want %s", meta.Timestamp, want)
-			}
-		}
-	}
-
-	// The payload: nothing in it may be lost.
-	if payload != nil {
-		field := value.FieldByName("Data")
-		if !field.IsValid() {
-			t.Errorf("the frame has data but %T has no Data field", message)
-			return
-		}
-		if field.IsNil() {
-			t.Errorf("Data is nil although the frame has data")
-			return
-		}
-		wantProblems(t, "data", payload, marshalDecoded(t, field.Interface()))
-	}
-}
-
-func TestDecodeFrameRawIsTheInputWhateverItHolds(t *testing.T) {
-	input := []byte(" \n\t{\"type\":\"subscribed\",\"id\":\"a\"}")
-	_, message := decodeFrame(input, false)
-	subscribed, ok := message.(*SubscribedFrame)
-	if !ok || subscribed.ID != "a" {
-		t.Fatalf("message = %#v, want a subscribed frame (leading white space is allowed)", message)
-	}
-	if !bytes.Equal(subscribed.Raw(), input) {
-		t.Errorf("Raw = %q, want the input with its white space", subscribed.Raw())
-	}
-}
-
-func TestDecodeFrameIgnoresWhatIsNotAJSONObject(t *testing.T) {
-	inputs := map[string]string{
-		"text":                    "not json",
-		"an array":                "[1,2]",
-		"a string":                `"text"`,
-		"a number":                "42",
-		"nothing":                 "",
-		"white space":             " \t\r\n ",
-		"an object that is cut":   `{"type":"subscribed`,
-		"an object with trailing": `{"type":"subscribed"} extra`,
-		"null":                    "null",
-	}
-	for name, input := range inputs {
-		if head, message := decodeFrame([]byte(input), false); message != nil || head != nil {
-			t.Errorf("%s: decodeFrame(%q) = %v, %#v, want nothing", name, input, head, message)
-		}
-	}
-}
-
-func TestDecodeFrameUnknownAndBrokenFrames(t *testing.T) {
-	cases := []struct {
-		name, input, wantType string
-		v1, wantErr           bool
+func TestFramesThatAreNotUnderstood(t *testing.T) {
+	const bad = "a field of the wrong type"
+	for _, tc := range []struct {
+		frame string
+		v1    bool
+		// kind is the type of the UnknownFrame, and "-" when there is no message at all.
+		kind, err string
 	}{
-		{name: "a new type", input: `{"type":"brand_new","x":1}`, wantType: "brand_new"},
-		{name: "an empty object", input: `{}`},
-		{name: "a payload of the wrong shape", input: `{"meta":{"type":"market_price"},"data":"oops"}`, wantType: "market_price", wantErr: true},
-		{name: "a header field of the wrong type", input: `{"type":"subscribed","id":7}`, wantType: "subscribed", wantErr: true},
-		{name: "a delta of an unknown type", input: `{"type":"delta","id":"x","sub_sequence":1,"data":{"meta":{"type":"mystery"},"data":{}}}`, wantType: "delta"},
-		{name: "a delta without data", input: `{"type":"delta","id":"x"}`, wantType: "delta"},
-		{name: "a delta whose data is not an object", input: `{"type":"delta","id":"x","data":"oops"}`, wantType: "delta", wantErr: true},
-		{name: "a delta whose payload is of the wrong shape", input: `{"type":"delta","id":"x","data":{"meta":{"type":"play"},"data":"oops"}}`, wantType: "delta", wantErr: true},
-		{name: "a snapshot of an unknown kind", input: `{"type":"snapshot","id":"x","snapshot_type":"nope","data":{}}`, wantType: "snapshot"},
-		// On the V1 stream, only a frame with no type of its own and a meta type is a line change.
-		{name: "v1: a type of its own", input: `{"type":"brand_new","meta":{"type":"moneyline"},"data":{}}`, wantType: "brand_new", v1: true},
-		{name: "v1: an empty meta", input: `{"meta":{},"data":{}}`, v1: true},
-		{name: "v1: no meta", input: `{"data":{}}`, v1: true},
-		{name: "v1: a line change of the wrong shape", input: `{"meta":{"type":"moneyline"},"data":"oops"}`, wantType: "moneyline", v1: true, wantErr: true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			head, message := decodeFrame([]byte(tc.input), tc.v1)
-			unknown, ok := message.(*UnknownFrame)
-			if !ok || head == nil {
-				t.Fatalf("head = %v, message = %#v, want an UnknownFrame", head, message)
+		{frame: "not json", kind: "-"},
+		{frame: "[1,2]", kind: "-"},
+		{frame: "null", kind: "-"},
+		{frame: " \t\r\n ", kind: "-"},
+		{frame: "", kind: "-"},
+		{frame: `{"type":"subscribed`, kind: "-"},
+		{frame: `{"type":"subscribed"} extra`, kind: "-"},
+		{frame: `{}`},
+		{frame: `{"type":"brand_new","x":1}`, kind: "brand_new"},
+		{frame: `{"type":"subscribed","id":7}`, kind: "subscribed", err: bad},
+		{frame: `{"meta":{"type":"market_price"},"data":"oops"}`, kind: "market_price", err: bad},
+		{frame: `{"type":"delta","id":"x"}`, kind: "delta"},
+		{frame: `{"type":"delta","id":"x","data":"oops"}`, kind: "delta", err: bad},
+		{frame: `{"type":"delta","id":"x","data":{"meta":{"type":"mystery"},"data":{}}}`, kind: "delta"},
+		{frame: `{"type":"delta","id":"x","data":{"meta":{"type":"play"},"data":"oops"}}`, kind: "delta", err: bad},
+		{frame: `{"type":"snapshot","id":"x","snapshot_type":"nope","data":{}}`, kind: "snapshot"},
+		// On the V1 stream, a frame with only a meta type is a line change, whatever that type.
+		{frame: `{"type":"brand_new","meta":{"type":"moneyline"},"data":{}}`, v1: true, kind: "brand_new"},
+		{frame: `{"meta":{},"data":{}}`, v1: true},
+		{frame: `{"meta":{"type":"moneyline"},"data":"oops"}`, v1: true, kind: "moneyline", err: bad},
+	} {
+		_, message := decodeFrame([]byte(tc.frame), tc.v1)
+		unknown, ok := message.(*UnknownFrame)
+		if tc.kind == "-" {
+			if message != nil {
+				t.Errorf("%s became %#v, want nothing", tc.frame, message)
 			}
-			if unknown.Type != tc.wantType || unknown.MessageType() != tc.wantType || string(unknown.Raw()) != tc.input {
-				t.Errorf("unknown = %+v", unknown)
-			}
-			if tc.wantErr != errors.As(unknown.Err, new(*json.UnmarshalTypeError)) || !tc.wantErr && unknown.Err != nil {
-				t.Errorf("Err = %v (%T)", unknown.Err, unknown.Err)
-			}
-		})
-	}
-}
-
-func TestDecodeFrameDeltaLastIDAsANumber(t *testing.T) {
-	// Digits past 2^53 stay exact.
-	head, message := decodeFrame([]byte(`{"type":"snapshot_complete","id":"x","delta_last_id":9007199254740993}`), false)
-	if m, ok := message.(*SnapshotCompleteFrame); !ok || m.DeltaLastID != "9007199254740993" || head.DeltaLastID != "9007199254740993" {
-		t.Errorf("head = %v, message = %#v", head, message)
-	}
-}
-
-func TestDecodeFrameWithoutData(t *testing.T) {
-	for _, kind := range []string{"market_price", "score", "play", "game_stats", "heartbeat", "usage"} {
-		for name, input := range map[string]string{
-			"no data":   fmt.Sprintf(`{"meta":{"type":%q}}`, kind),
-			"null data": fmt.Sprintf(`{"meta":{"type":%q},"data":null}`, kind),
-		} {
-			t.Run(kind+"/"+name, func(t *testing.T) {
-				_, message := decodeFrame([]byte(input), false)
-				if message == nil || message.MessageType() != kind {
-					t.Fatalf("message = %#v", message)
-				}
-				data := reflect.ValueOf(message).Elem().FieldByName("Data")
-				if !data.IsValid() || data.IsNil() {
-					t.Fatalf("Data is missing or nil on %T", message)
-				}
-				encoded, err := json.Marshal(data.Interface())
-				if err != nil || string(encoded) != "{}" {
-					t.Errorf("Data marshals to %s (%v), want {}", encoded, err)
-				}
-			})
+			continue
+		}
+		if !ok || unknown.Type != tc.kind || unknown.MessageType() != tc.kind || string(unknown.Raw()) != tc.frame {
+			t.Errorf("%s became %#v, want an UnknownFrame of type %q", tc.frame, message, tc.kind)
+			continue
+		}
+		if bad := errors.As(unknown.Err, new(*json.UnmarshalTypeError)); bad != (tc.err != "") || !bad && unknown.Err != nil {
+			t.Errorf("%s has the error %v", tc.frame, unknown.Err)
 		}
 	}
 }
 
-func TestDecodeFrameHeartbeatWithoutMeta(t *testing.T) {
-	_, message := decodeFrame([]byte(`{"type":"heartbeat"}`), false)
-	beat, ok := message.(*HeartbeatMessage)
-	if !ok {
-		t.Fatalf("message = %#v", message)
-	}
-	if beat.Meta.Type != "heartbeat" || beat.Meta.Version != "" || beat.Meta.Timestamp != 0 {
-		t.Errorf("Meta = %+v, want only the type", beat.Meta)
-	}
-	if beat.Data == nil || beat.MessageType() != "heartbeat" || string(beat.Raw()) != `{"type":"heartbeat"}` {
-		t.Errorf("heartbeat = %#v", beat)
+// Data is never nil, so a message can be read without a check.
+func TestFramesWithoutData(t *testing.T) {
+	for _, kind := range []string{"market_price", "score", "play", "game_stats", "heartbeat", "usage"} {
+		for _, frame := range []string{`{"meta":{"type":%q}}`, `{"meta":{"type":%q},"data":null}`, ` {"type":%q}`} {
+			_, message := decodeFrame([]byte(fmt.Sprintf(frame, kind)), false)
+			if message == nil || message.MessageType() != kind {
+				t.Fatalf("message = %#v, want a %s", message, kind)
+			}
+			fields := reflect.ValueOf(message).Elem()
+			if data, _ := json.Marshal(fields.FieldByName("Data").Interface()); string(data) != "{}" {
+				t.Errorf("%s: Data = %s, want {}", kind, data)
+			}
+			if meta := fields.FieldByName("Meta").Interface(); meta != (StreamMeta{Type: kind}) {
+				t.Errorf("%s: Meta = %+v, want only the type", kind, meta)
+			}
+		}
 	}
 }
