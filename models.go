@@ -3013,12 +3013,21 @@ type V1MoneylineHistoryPeriods struct {
 	PeriodLiveFullGame []*V1Moneyline `json:"period_live_full_game,omitempty"`
 }
 
+// V1LineHistoryMeta is the paging state of this response. Missing when the line has no rows.
+type V1LineHistoryMeta struct {
+	// true when older rows are left to read.
+	HasMore *bool `json:"has_more,omitempty"`
+	// Token for the next page. Present only when has_more is true.
+	NextCursor *string `json:"next_cursor,omitempty"`
+}
+
 // MoneylineHistoryResponse is the moneyline history for one V1 line.
 type MoneylineHistoryResponse struct {
 	// Full-game history rows, omitted when there are none or a grouped response is requested.
 	Moneylines []*V1Moneyline `json:"moneylines,omitempty"`
 	// History grouped by period when include=all_periods is requested.
 	MoneylinePeriods *V1MoneylineHistoryPeriods `json:"moneyline_periods,omitempty"`
+	Meta             *V1LineHistoryMeta         `json:"meta,omitempty"`
 }
 
 // V1SpreadHistoryPeriods is the history rows grouped by supported period; empty period groups are
@@ -3048,6 +3057,7 @@ type SpreadHistoryResponse struct {
 	Spreads []*V1Spread `json:"spreads,omitempty"`
 	// History grouped by period when include=all_periods is requested.
 	SpreadPeriods *V1SpreadHistoryPeriods `json:"spread_periods,omitempty"`
+	Meta          *V1LineHistoryMeta      `json:"meta,omitempty"`
 }
 
 // V1TotalHistoryPeriods is the history rows grouped by supported period; empty period groups are
@@ -3077,6 +3087,7 @@ type TotalHistoryResponse struct {
 	Totals []*V1Total `json:"totals,omitempty"`
 	// History grouped by period when include=all_periods is requested.
 	TotalPeriods *V1TotalHistoryPeriods `json:"total_periods,omitempty"`
+	Meta         *V1LineHistoryMeta     `json:"meta,omitempty"`
 }
 
 // V1TeamTotal is the V1 total history row for a specific team. All V1 total fields are retained.
