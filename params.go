@@ -929,8 +929,8 @@ type OddsDislocationsParams struct {
 	// Minimum positive probability dislocation in basis points (non-negative integer). Defaults to
 	// 50.
 	MinEdgeBps *int64
-	// Minimum top-of-book USD liquidity for exchange quotes (non-negative number). Suppresses thin
-	// exchange noise. Defaults to 100.
+	// Minimum liquidity_usd for exchange rows. With a value above 0, exchange rows below it or
+	// without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
 	MinLiquidityUSD *float64
 	// Ranking order for returned dislocations. Defaults to edge (dislocation_bps descending).
 	Sort DislocationSort
@@ -968,7 +968,8 @@ type OddsDislocationsForEventParams struct {
 	VenueType VenueType
 	// Minimum positive probability dislocation in basis points. Defaults to 50.
 	MinEdgeBps *int64
-	// Minimum top-of-book USD liquidity for exchange quotes. Defaults to 100.
+	// Minimum liquidity_usd for exchange rows. With a value above 0, exchange rows below it or
+	// without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
 	MinLiquidityUSD *float64
 	// Ranking order for returned dislocations (edge, ev, profit). Defaults to edge.
 	Sort DislocationSort
@@ -1011,7 +1012,8 @@ type OddsDislocationsByDateParams struct {
 	VenueType VenueType
 	// Minimum positive probability dislocation in basis points. Defaults to 50.
 	MinEdgeBps *int64
-	// Minimum top-of-book USD liquidity for exchange quotes. Defaults to 100.
+	// Minimum liquidity_usd for exchange rows. With a value above 0, exchange rows below it or
+	// without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
 	MinLiquidityUSD *float64
 	// Ranking order for returned dislocations (edge, ev, profit). Defaults to edge.
 	Sort DislocationSort
