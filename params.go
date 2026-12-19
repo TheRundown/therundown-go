@@ -915,11 +915,14 @@ type OddsDislocationsParams struct {
 	// Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
 	// are rejected with 400.
 	PeriodID *int64
-	// Exact stored line string to match, after whitespace trimming.
+	// Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
+	// the other side has another line. Positive spreads need their plus sign, such as +3.5. If you
+	// write the URL yourself, send that as %2B3.5.
 	Line string
 	// Consider alternate/extended lines when no exact line is specified. Default: false.
 	IncludeAlternates *bool
-	// Positive affiliate IDs to filter participating quotes.
+	// Positive affiliate IDs. Keeps only the rows of these venues. Fair value is still priced from
+	// every eligible sportsbook, so one exchange alone returns its rows.
 	AffiliateIDs []int64
 	// Target venue class to score against sportsbook fair consensus. Defaults to exchange.
 	VenueType VenueType
@@ -936,8 +939,8 @@ type OddsDislocationsParams struct {
 	// Minimum independent books required for consensus. Missing/invalid/below 3 uses 3; values above
 	// 20 are capped at 20. Default: 3.
 	MinBooks *int64
-	// Maximum dislocation rows to return. Missing/invalid/below 1 uses 250; capped at 1000. Default:
-	// 250.
+	// Maximum dislocation rows to return. Missing/invalid/below 1 uses 250; capped at 1000.
+	// meta.as_of is the newest of all matching rows, also the ones past the limit. Default: 250.
 	Limit *int64
 }
 
@@ -952,11 +955,14 @@ type OddsDislocationsForEventParams struct {
 	// Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
 	// return 400.
 	PeriodID *int64
-	// Exact stored line string to match, after whitespace trimming.
+	// Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
+	// the other side has another line. Positive spreads need their plus sign, such as +3.5. If you
+	// write the URL yourself, send that as %2B3.5.
 	Line string
 	// Consider alternate/extended lines when no exact line is specified. Default: false.
 	IncludeAlternates *bool
-	// Positive affiliate IDs to filter participating quotes.
+	// Positive affiliate IDs. Keeps only the rows of these venues. Fair value is still priced from
+	// every eligible sportsbook, so one exchange alone returns its rows.
 	AffiliateIDs []int64
 	// Target venue class to score against sportsbook fair consensus. Defaults to exchange.
 	VenueType VenueType
@@ -970,7 +976,8 @@ type OddsDislocationsForEventParams struct {
 	Devig DevigMethod
 	// Minimum independent books required for consensus (3..20). Defaults to 3.
 	MinBooks *int64
-	// Maximum dislocation rows to return (1..1000). Defaults to 250.
+	// Maximum dislocation rows to return (1..1000). Defaults to 250. meta.as_of is the newest of all
+	// matching rows, also the ones past the limit.
 	Limit *int64
 }
 
@@ -991,11 +998,14 @@ type OddsDislocationsByDateParams struct {
 	// Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
 	// return 400.
 	PeriodID *int64
-	// Exact stored line string to match, after whitespace trimming.
+	// Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
+	// the other side has another line. Positive spreads need their plus sign, such as +3.5. If you
+	// write the URL yourself, send that as %2B3.5.
 	Line string
 	// Consider alternate/extended lines when no exact line is specified. Default: false.
 	IncludeAlternates *bool
-	// Positive affiliate IDs to filter participating quotes.
+	// Positive affiliate IDs. Keeps only the rows of these venues. Fair value is still priced from
+	// every eligible sportsbook, so one exchange alone returns its rows.
 	AffiliateIDs []int64
 	// Target venue class to score against sportsbook fair consensus. Defaults to exchange.
 	VenueType VenueType
@@ -1011,7 +1021,8 @@ type OddsDislocationsByDateParams struct {
 	MinBooks *int64
 	// Raw candidate read cap. Missing/invalid/below 1 uses 10000; capped at 20000. Default: 10000.
 	SampleLimit *int64
-	// Maximum dislocation rows to return (1..1000). Defaults to 250.
+	// Maximum dislocation rows to return (1..1000). Defaults to 250. meta.as_of is the newest of all
+	// matching rows, also the ones past the limit.
 	Limit *int64
 }
 
