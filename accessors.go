@@ -2581,6 +2581,14 @@ func (a *AvailableMarket) GetOpenEventCount() int64 {
 	return *a.OpenEventCount
 }
 
+// GetBookCount returns BookCount, or the zero value when it is not set.
+func (a *AvailableMarket) GetBookCount() int64 {
+	if a == nil || a.BookCount == nil {
+		return 0
+	}
+	return *a.BookCount
+}
+
 // GetID returns ID, or the zero value when it is not set.
 func (e *EventMarket) GetID() int64 {
 	if e == nil || e.ID == nil {

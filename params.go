@@ -71,7 +71,7 @@ type EventsListParams struct {
 	AffiliateIDs []int64
 	// Only return main lines (primary odds, not alternates). On opening and closing endpoints, this
 	// selects main lines in the snapshot. Use history to follow which line was main at each
-	// timestamp. Default: false.
+	// timestamp. A live moneyline with only one side on offer is not a main line. Default: false.
 	MainLine *bool
 	// Exclude currently closed lines when true. Omit or set false to retrieve completed historical
 	// snapshots; an event can remain when no prices match. Default: false.
@@ -129,7 +129,7 @@ type EventsListByDateParams struct {
 	AffiliateIDs []int64
 	// Only literal true enables main-line-only prices. Uses the same event snapshot logic as the
 	// single-sport route; main_line=true takes precedence over line_scope and returns open main
-	// lines. Default: false.
+	// lines. A live moneyline with only one side on offer is not a main line. Default: false.
 	MainLine *bool
 	// Exclude currently closed lines when true. Omit or set false to retrieve completed historical
 	// snapshots; an event can remain when no prices match. Default: false.
@@ -177,7 +177,7 @@ type EventsGetParams struct {
 	AffiliateIDs []int64
 	// Only return main lines (primary odds, not alternates). On opening and closing endpoints, this
 	// selects main lines in the snapshot. Use history to follow which line was main at each
-	// timestamp. Default: false.
+	// timestamp. A live moneyline with only one side on offer is not a main line. Default: false.
 	MainLine *bool
 	// Exclude currently closed lines when true. Omit or set false to retrieve completed historical
 	// snapshots; an event can remain when no prices match. Default: false.
@@ -341,7 +341,7 @@ type EventsPlaysParams struct {
 	// Catch-up cursor: returns plays with sequence higher than this value, oldest first, up to
 	// limit. Pass the highest sequence you already have to fetch newer plays; if a page returns
 	// limit plays, repeat with the new highest sequence. Cannot be combined with before_sequence
-	// (HTTP 400). 0 or a non-numeric value is ignored.
+	// (HTTP 400). 0 or a non-numeric value is ignored, and you get the newest plays.
 	AfterSequence *int64
 }
 
@@ -406,8 +406,8 @@ type MarketsAvailableParams struct {
 	// Set to 1 to omit definitions without matching open prices; omitted or other values include
 	// closed-market definitions.
 	HideClosedMarkets *bool
-	// Set to 1 to add event_count and open_event_count to each market definition. Omitted and all
-	// other values keep the legacy response shape.
+	// Set to 1 to add event_count, open_event_count and book_count to each market definition.
+	// Omitted and all other values keep the legacy response shape.
 	IncludeCounts *bool
 	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
 	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
@@ -434,8 +434,8 @@ type MarketsAvailableByDateParams struct {
 	// Set to 1 to omit definitions without matching open prices; omitted or other values include
 	// closed-market definitions.
 	HideClosedMarkets *bool
-	// Set to 1 to add event_count and open_event_count to each market definition. Omitted and all
-	// other values keep the legacy response shape.
+	// Set to 1 to add event_count, open_event_count and book_count to each market definition.
+	// Omitted and all other values keep the legacy response shape.
 	IncludeCounts *bool
 	// Minutes behind UTC for the date boundary. Positive in the United States, negative for time
 	// zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
@@ -556,7 +556,8 @@ type MarketsLineHistoryParams struct {
 	// BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
 	// Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
 	AffiliateIDs []int64
-	// Filter by line value.
+	// Exact line to match. Positive spreads need their plus sign, such as +3.5. If you write the URL
+	// yourself, send that as %2B3.5.
 	Line string
 	// Inclusive lower timestamp bound in RFC3339. Invalid timestamps are ignored by the current
 	// handler; plan history/data-delay limits still apply.
@@ -636,7 +637,7 @@ type MarketsDeltaParams struct {
 	MarketIDs []int64
 	// Filter by event ID.
 	EventID string
-	// Maximum returned delta rows. Default1000; invalid or nonpositive values use 1000 and values
+	// Maximum returned delta rows. Default 1000; invalid or nonpositive values use 1000 and values
 	// above 5000 are capped.
 	Limit *int64
 	// The meta.affiliate_visibility_token from the response that gave you your starting cursor. Send
@@ -668,7 +669,8 @@ type OddsBestLineParams struct {
 	MarketParticipantID *int64
 	// Use over or under to rank total-style markets by bettor-favorable line before price.
 	Side TotalSide
-	// Exact line to match. Omit to allow main-line ranking.
+	// Exact line to match. Positive spreads need their plus sign, such as +3.5. If you write the URL
+	// yourself, send that as %2B3.5. Omit to allow main-line ranking.
 	Line string
 	// Include alternate and extended lines. Default: false.
 	IncludeAlternates *bool
@@ -706,7 +708,8 @@ type OddsBestLineForEventParams struct {
 	MarketParticipantID *int64
 	// Use over or under to rank total-style markets by bettor-favorable line before price.
 	Side TotalSide
-	// Exact line to match. Omit to allow main-line ranking.
+	// Exact line to match. Positive spreads need their plus sign, such as +3.5. If you write the URL
+	// yourself, send that as %2B3.5. Omit to allow main-line ranking.
 	Line string
 	// Include alternate and extended lines. Default: false.
 	IncludeAlternates *bool
@@ -740,7 +743,8 @@ type OddsBestLinesParams struct {
 	MarketParticipantID *int64
 	// Use over or under to rank total-style markets by bettor-favorable line before price.
 	Side TotalSide
-	// Exact line to match. Omit to rank main lines by bettor-favorable line, then price.
+	// Exact line to match. Positive spreads need their plus sign, such as +3.5. If you write the URL
+	// yourself, send that as %2B3.5. Omit to rank main lines by bettor-favorable line, then price.
 	Line string
 	// Include alternate and extended lines in the ranking pool. Default: false.
 	IncludeAlternates *bool
@@ -774,7 +778,8 @@ type OddsConsensusParams struct {
 	MarketID *int64
 	// Period ID; omitted or malformed uses 0 (full game). Default: 0.
 	PeriodID *int64
-	// Exact stored line string to match, after whitespace trimming.
+	// Exact line to match. Positive spreads need their plus sign, such as +3.5. If you write the URL
+	// yourself, send that as %2B3.5.
 	Line string
 	// Consider alternate/extended lines when no exact line is specified; malformed values use false.
 	// Default: false.
@@ -818,7 +823,8 @@ type OddsConsensusForEventParams struct {
 	MarketID *int64
 	// Period ID; omitted or malformed uses 0 (full game). Default: 0.
 	PeriodID *int64
-	// Exact stored line string to match, after whitespace trimming.
+	// Exact line to match. Positive spreads need their plus sign, such as +3.5. If you write the URL
+	// yourself, send that as %2B3.5.
 	Line string
 	// Consider alternate/extended lines when no exact line is specified; malformed values use false.
 	// Default: false.
@@ -868,7 +874,8 @@ type OddsConsensusByDateParams struct {
 	MarketID *int64
 	// Period ID; omitted or malformed uses 0 (full game). Default: 0.
 	PeriodID *int64
-	// Exact stored line string to match, after whitespace trimming.
+	// Exact line to match. Positive spreads need their plus sign, such as +3.5. If you write the URL
+	// yourself, send that as %2B3.5.
 	Line string
 	// Consider alternate/extended lines when no exact line is specified; malformed values use false.
 	// Default: false.
@@ -1113,8 +1120,8 @@ type OddsOutliersParams struct {
 	// Use over or under to rank total lines from the bettor's perspective; omit for price-only
 	// selection. Applied only when market_id is supplied.
 	Side TotalSide
-	// Exact stored line string to match, after whitespace trimming. Applied only when market_id is
-	// supplied.
+	// Exact line to match. Positive spreads need their plus sign, such as +3.5. If you write the URL
+	// yourself, send that as %2B3.5. Applied only when market_id is supplied.
 	Line string
 	// Consider alternate/extended lines when no exact line is specified; malformed values use false.
 	// Applied only when market_id is supplied. Default: false.
@@ -1163,8 +1170,8 @@ type OddsOutliersByDateParams struct {
 	// Use over or under to rank total lines from the bettor's perspective; omit for price-only
 	// selection. Applied only when market_id is supplied.
 	Side TotalSide
-	// Exact stored line string to match, after whitespace trimming. Applied only when market_id is
-	// supplied.
+	// Exact line to match. Positive spreads need their plus sign, such as +3.5. If you write the URL
+	// yourself, send that as %2B3.5. Applied only when market_id is supplied.
 	Line string
 	// Consider alternate/extended lines when no exact line is specified; malformed values use false.
 	// Applied only when market_id is supplied. Default: false.
@@ -1227,8 +1234,9 @@ type FuturesListParams struct {
 	// reachable: add explicit from/to bounds to scope it.
 	IncludeSettled *bool
 	// Market IDs, intersected with the future-class market set (1141 = Tournament Winner on every
-	// futures sport; golf adds 1392 to 1396). When omitted, all future-class markets are returned.
-	// Game-market IDs match no markets here (events still return, with empty markets arrays).
+	// futures sport). GET /api/v2/markets?class=future lists the whole set. When omitted, all
+	// future-class markets are returned. Game-market IDs match no markets here (events still return,
+	// with empty markets arrays).
 	MarketIDs []int64
 	// Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
 	// BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
@@ -1306,11 +1314,13 @@ type TeamsStatsParams struct {
 	// Statistic definition IDs, in requested order; only the first 12 nonempty IDs are used. Takes
 	// precedence over the legacy stat_ids alias.
 	StatsIDs []int64
-	// Season year as an integer. Omit for the key policy's current league season (legacy policy:
-	// current calendar year). Invalid integers return 400 text/plain: Invalid year parameter.
+	// Season year, such as 2027 for the 2026-27 NBA season. Send it with every request. Without it,
+	// accounts created before September 7, 2026 get the current calendar year, and newer accounts
+	// get the current season of the sport. Invalid integers return 400 text/plain: Invalid year
+	// parameter.
 	Year *int64
-	// Season type ID, default 2 (regular season). Use the season_types reference to discover
-	// source-specific values.
+	// Season type ID. Default 2, the regular season in most sports; 3 is the postseason. Send 1 for
+	// the career record of a UFC fighter.
 	SeasonType string
 	// Legacy alias of stats_ids. Used only when stats_ids is absent; at most 12 nonempty IDs.
 	StatIDs []int64
@@ -1323,11 +1333,14 @@ type TeamsPlayerStatsParams struct {
 	StatsIDs []int64
 	// Player IDs. Only the first six nonempty IDs are used; omit to include all matching players.
 	PlayerIDs []int64
-	// Season year as an integer. Omit for the key policy's current league season (legacy policy:
-	// current calendar year). Invalid integers return 400 text/plain: Invalid year parameter.
+	// Season year, such as 2027 for the 2026-27 NBA season. Send it with every request. Without it,
+	// accounts created before September 7, 2026 get the current calendar year, and newer accounts
+	// get the current season of the sport. Invalid integers return 400 text/plain: Invalid year
+	// parameter.
 	Year *int64
-	// Season type ID, default 2 (regular season). Use the season_types reference to discover
-	// source-specific values.
+	// Season type ID. Default 2, the regular season in most sports and the season so far in soccer;
+	// 3 is the postseason. For one stage of a soccer competition, send its ID from GET
+	// /api/v2/season_types.
 	SeasonType string
 	// Legacy alias of stats_ids. Used only when stats_ids is absent; at most 12 nonempty IDs.
 	StatIDs []int64

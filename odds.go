@@ -463,11 +463,9 @@ func (s *OddsService) DislocationsByDate(ctx context.Context, sportID int64, dat
 // Sample gets a fixed V2 odds showcase sample.
 //
 // Returns a fixed, marked single-event V2 odds showcase for schema and coverage evaluation.
-// Authenticate with X-TheRundown-Key (recommended) or key=. Returns X-Datapoints: 0 and consumes
-// zero data points. Accessible even after a Free API key reaches its daily or monthly data-point
-// cap. Demonstrates sharp and US sportsbooks (including Pinnacle), prediction exchanges (Kalshi,
-// Polymarket, Polymarket US, Novig, ProphetX), player props, openers and closing snapshots,
-// fair-value consensus, and cross-venue dislocations.
+// Authenticate with X-TheRundown-Key (recommended) or key=. Consumes zero data points, so the
+// response has no X-Datapoints header. Accessible even after a Free API key reaches its daily or
+// monthly data-point cap.
 //
 // GET /api/v2/odds/sample
 func (s *OddsService) Sample(ctx context.Context, opts ...Option) (*OddsSampleResponse, *Response, error) {

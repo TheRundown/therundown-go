@@ -270,7 +270,8 @@ type Pitcher struct {
 type MarketLinePriceResponse struct {
 	// Identifier of this book line-price record.
 	ID *string `json:"id,omitempty"`
-	// American odds price. Value of 0.0001 means "off the board".
+	// American odds price. If closed_at is set, the line is closed and this is the last price before
+	// the close.
 	Price *NumberOrString `json:"price,omitempty"`
 	// Change from previous price.
 	PriceDelta *float64 `json:"price_delta,omitempty"`
@@ -350,7 +351,7 @@ type MarketResponse struct {
 	Participants []*MarketParticipantResponse `json:"participants,omitempty"`
 }
 
-// PlayParticipant is the player or team participating in a play.
+// PlayParticipant is the player or team that took part in the play.
 type PlayParticipant struct {
 	// Normalized player ID: joins to the players endpoints.
 	PlayerID *int64 `json:"player_id,omitempty"`
@@ -358,9 +359,9 @@ type PlayParticipant struct {
 	Name *string `json:"name,omitempty"`
 	// Team identifier returned by the team and roster endpoints.
 	TeamID *int64 `json:"team_id,omitempty"`
-	// Role of this participant in the play.
+	// Role of this participant in the play, such as scorer, passer or batter. Tennis omits it.
 	Role *string `json:"role,omitempty"`
-	// Full position name.
+	// Position abbreviation, such as G, QB or LW.
 	Position *string `json:"position,omitempty"`
 }
 
@@ -375,7 +376,7 @@ type LastPlayRef struct {
 	Sequence *int64 `json:"sequence,omitempty"`
 	// Sport-specific play type.
 	Type *string `json:"type,omitempty"`
-	// Recorded outcome of the play.
+	// Outcome of the play, where it has one, such as saved for a soccer shot.
 	Result *string `json:"result,omitempty"`
 	// Human-readable explanation of the play.
 	Description *string `json:"description,omitempty"`
@@ -387,7 +388,7 @@ type LastPlayRef struct {
 	ScoreValue *int64 `json:"score_value,omitempty"`
 	// Timestamp at which this play occurred, in UTC.
 	OccurredAt *string `json:"occurred_at,omitempty"`
-	// Participants represented in this market.
+	// Players involved in the play. Omitted when the play names no player.
 	Participants []*PlayParticipant `json:"participants,omitempty"`
 }
 
@@ -409,11 +410,14 @@ type LiveGameStateMLB struct {
 	Strikes *int64 `json:"strikes,omitempty"`
 	// Outs in the current half-inning.
 	Outs *int64 `json:"outs,omitempty"`
-	// Whether first base is occupied.
+	// Runner on first base. Omitted when the base is empty. When the runner is not identified,
+	// player_id is 0 and name is empty.
 	OnFirst *PlayPlayerSummary `json:"on_first,omitempty"`
-	// Whether second base is occupied.
+	// Runner on second base. Omitted when the base is empty. When the runner is not identified,
+	// player_id is 0 and name is empty.
 	OnSecond *PlayPlayerSummary `json:"on_second,omitempty"`
-	// Whether third base is occupied.
+	// Runner on third base. Omitted when the base is empty. When the runner is not identified,
+	// player_id is 0 and name is empty.
 	OnThird *PlayPlayerSummary `json:"on_third,omitempty"`
 	// Current batter profile, when supplied.
 	CurrentBatter *PlayPlayerSummary `json:"current_batter,omitempty"`
@@ -449,13 +453,13 @@ type LiveGameStateFootball struct {
 type LiveGameStateBasketball struct {
 	// Team identifier currently recorded in possession.
 	PossessionTeamID *int64 `json:"possession_team_id,omitempty"`
-	// Remaining home-team timeouts.
+	// Remaining home-team timeouts. Not sent yet.
 	HomeTimeouts *int64 `json:"home_timeouts,omitempty"`
-	// Remaining away-team timeouts.
+	// Remaining away-team timeouts. Not sent yet.
 	AwayTimeouts *int64 `json:"away_timeouts,omitempty"`
-	// Whether the home team is currently in the bonus.
+	// Whether the home team is currently in the bonus. Not sent yet.
 	HomeInBonus *bool `json:"home_in_bonus,omitempty"`
-	// Whether the away team is currently in the bonus.
+	// Whether the away team is currently in the bonus. Not sent yet.
 	AwayInBonus *bool `json:"away_in_bonus,omitempty"`
 }
 
@@ -463,17 +467,17 @@ type LiveGameStateBasketball struct {
 type LiveGameStateHockey struct {
 	// Team identifier currently recorded in possession.
 	PossessionTeamID *int64 `json:"possession_team_id,omitempty"`
-	// Skater strength situation (e.g. even strength, power play).
+	// Skater strength situation (e.g. even strength, power play). Not sent yet.
 	Strength *string `json:"strength,omitempty"`
-	// Team identifier currently on a power play, when applicable.
+	// Team identifier currently on a power play, when applicable. Not sent yet.
 	PowerPlayTeamID *int64 `json:"power_play_team_id,omitempty"`
 	// Recorded home shots on goal.
 	HomeShotsOnGoal *int64 `json:"home_shots_on_goal,omitempty"`
 	// Recorded away shots on goal.
 	AwayShotsOnGoal *int64 `json:"away_shots_on_goal,omitempty"`
-	// Whether the home goalie is currently pulled.
+	// Whether the home goalie is currently pulled. Not sent yet.
 	HomeGoaliePulled *bool `json:"home_goalie_pulled,omitempty"`
-	// Whether the away goalie is currently pulled.
+	// Whether the away goalie is currently pulled. Not sent yet.
 	AwayGoaliePulled *bool `json:"away_goalie_pulled,omitempty"`
 }
 
@@ -538,17 +542,18 @@ type LiveGameState struct {
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
-	// Sport slug: mlb, nba, nba-summer, ncaab, nfl, ncaaf, nhl, wnba, soccer, or tennis.
+	// Sport slug: mlb, nba, nba-summer, ncaab, nfl, ncaaf, nhl, wnba, soccer, tennis, or ufc.
 	Sport *string `json:"sport,omitempty"`
 	// Current period/inning/quarter number.
 	Period *int64 `json:"period,omitempty"`
-	// Half within the period where applicable (top or bot for MLB innings).
+	// top or bot in baseball, and half at halftime in basketball. Omitted otherwise.
 	HalfIndicator *string `json:"half_indicator,omitempty"`
 	// Clock display string. Omitted when inapplicable or not yet known.
 	DisplayClock *string `json:"display_clock,omitempty"`
 	// The same clock in seconds. Omitted when inapplicable or not yet known.
 	ClockSeconds *int64 `json:"clock_seconds,omitempty"`
-	// Whether the clock has been observed running. Omitted when inapplicable or not yet known.
+	// Whether the clock has been observed running. Sent for football and soccer. Basketball and
+	// hockey games usually omit it until the game is over, when it is false.
 	ClockRunning *bool `json:"clock_running,omitempty"`
 	// When this clock value was observed, separate from the state row's updated_at.
 	ClockAsOf *string `json:"clock_as_of,omitempty"`
@@ -716,11 +721,11 @@ type PlayMLB struct {
 	Scorer *PlayPlayerSummary `json:"scorer,omitempty"`
 	// Pitch velocity in miles per hour, when supplied.
 	PitchSpeedMph *float64 `json:"pitch_speed_mph,omitempty"`
-	// Batted-ball exit velocity in miles per hour, when supplied.
+	// Batted-ball exit velocity in miles per hour. Not sent yet.
 	ExitVelocityMph *float64 `json:"exit_velocity_mph,omitempty"`
-	// Batted-ball travel distance in feet, when supplied.
+	// Batted-ball travel distance in feet. Not sent yet.
 	HitDistanceFt *float64 `json:"hit_distance_ft,omitempty"`
-	// Batted-ball launch angle in degrees, when supplied.
+	// Batted-ball launch angle in degrees. Not sent yet.
 	LaunchAngleDeg *float64 `json:"launch_angle_deg,omitempty"`
 }
 
@@ -749,23 +754,24 @@ type PlayFootball struct {
 type Play struct {
 	// Identifier of the play within the event.
 	PlayID *int64 `json:"play_id,omitempty"`
-	// Monotonic ordering key within the event. Use with before_sequence to page backwards or
-	// after_sequence to fetch newer plays.
+	// Position of the play in the timeline. Use with before_sequence to page backwards or
+	// after_sequence to fetch newer plays. Key stored plays by play_id, because a confirmed basket
+	// or goal can move to a higher sequence.
 	Sequence *int64 `json:"sequence,omitempty"`
-	// Possession/acting team. May be omitted while per-play attribution rolls out.
+	// Team the play belongs to. Omitted on plays without a team, such as the end of a period.
 	TeamID *int64 `json:"team_id,omitempty"`
-	// Quarter, half, inning or period in which the play occurred.
+	// Quarter, half, inning, set, round or period of the play. Omitted on plays outside a period.
 	Period *int64 `json:"period,omitempty"`
 	// Baseball half-inning indicator, such as top or bottom.
 	HalfIndicator *string `json:"half_indicator,omitempty"`
 	// Play type slug from the source feed (e.g. pitch or play_result for MLB, jump_shot or
 	// defensive_rebound for NBA, shot or face_off for NHL, rush or pass_reception for NFL).
 	Type *string `json:"type,omitempty"`
-	// Recorded outcome of the play.
+	// Outcome of the play, where it has one, such as saved for a soccer shot.
 	Result *string `json:"result,omitempty"`
 	// Human-readable explanation of the play.
 	Description *string `json:"description,omitempty"`
-	// Whether this play scored. May be omitted while per-play attribution rolls out.
+	// Whether this play scored.
 	ScoringPlay *bool `json:"scoring_play,omitempty"`
 	// Points/runs/goals credited by this play.
 	ScoreValue *int64 `json:"score_value,omitempty"`
@@ -773,20 +779,20 @@ type Play struct {
 	ScoreAwayAfter *int64 `json:"score_away_after,omitempty"`
 	// Home score after this play.
 	ScoreHomeAfter *int64 `json:"score_home_after,omitempty"`
-	// Game clock display at the time of the play, where applicable.
+	// Clock at the moment of the play. Football and basketball send the time left in the period,
+	// hockey the time played, soccer the match minute. Baseball omits it.
 	DisplayClock *string `json:"display_clock,omitempty"`
 	// Timestamp at which this play occurred, in UTC.
 	OccurredAt *string `json:"occurred_at,omitempty"`
-	// Players involved in the play. May be omitted while per-play attribution rolls out; not
-	// available for NFL/NCAAF live plays.
+	// Players involved in the play. Omitted when the play names no player.
 	Participants []*PlayParticipant `json:"participants,omitempty"`
 	// Baseball-only play details.
 	MLB *PlayMLB `json:"mlb,omitempty"`
 	// NFL/NCAAF-only play details.
 	Football *PlayFootball `json:"football,omitempty"`
-	// Present and true when a basket or goal is provisional and has not yet been officially
-	// confirmed. The same play retains its identity on confirmation; this member is then omitted.
-	// Clients should upsert by play_id rather than append a second copy.
+	// Present and true while a basket or goal waits for confirmation. The confirmed play keeps its
+	// play_id and omits this field, but it can move to a higher sequence. Update by play_id rather
+	// than append a second copy.
 	Provisional *bool `json:"provisional,omitempty"`
 }
 
@@ -925,6 +931,9 @@ type AvailableMarket struct {
 	// Present only with include_counts=1. Number of those games with at least one currently open
 	// price after the request's filters.
 	OpenEventCount *int64 `json:"open_event_count,omitempty"`
+	// Present only with include_counts=1. Number of distinct sportsbooks with at least one price for
+	// this market after the request's filters.
+	BookCount *int64 `json:"book_count,omitempty"`
 }
 
 // EventMarket is a market definition with the number of sportsbooks that price it for the event.
@@ -995,9 +1004,10 @@ type MarketLinePriceHistory struct {
 	// Line or threshold associated with the price, such as -3.5 or 224.5; empty for markets without
 	// a numeric line.
 	Line *string `json:"line,omitempty"`
-	// Quoted odds in the response odds format; 0.0001 is the off-board sentinel.
+	// Quoted odds in the response odds format. Rows from before February 2026 can have 0.0001 for a
+	// withdrawn line.
 	Price *string `json:"price,omitempty"`
-	// Price recorded immediately before this history update.
+	// Price before this change. Omitted on open rows, which have none.
 	PreviousPrice *string `json:"previous_price,omitempty"`
 	// Closing timestamp for this history row; omitted if no recorded closure.
 	ClosedAt *string `json:"closed_at,omitempty"`
@@ -1037,7 +1047,8 @@ type OpeningPricesMeta struct {
 
 // OpeningPricesPrice is the first price one sportsbook recorded for a line.
 type OpeningPricesPrice struct {
-	// Quoted odds in the response odds format; 0.0001 is the off-board sentinel.
+	// Quoted odds in the response odds format. Rows from before February 2026 can have 0.0001 for a
+	// withdrawn line.
 	Price *string `json:"price,omitempty"`
 	// Time at which this opening price was recorded, in UTC.
 	Timestamp *string `json:"timestamp,omitempty"`
@@ -1186,7 +1197,7 @@ type MarketDeltaEntry struct {
 	Line *string `json:"line,omitempty"`
 	// American odds price as a string (e.g., "-110", "150").
 	Price *string `json:"price,omitempty"`
-	// Previous price before this change.
+	// Price before this change. Omitted on open rows, which have none.
 	PreviousPrice *string `json:"previous_price,omitempty"`
 	// Type of change: price, open, close, reopen, main_line (main-line flag changed at the same
 	// odds), or liquidity (size changed at the same odds; price equals previous_price). This delta
@@ -2022,9 +2033,9 @@ type PlayerNormalized struct {
 	BirthPlaceCountry *string `json:"birth_place_country,omitempty"`
 	// Number of recorded seasons of player experience.
 	ExperienceYears *int64 `json:"experience_years,omitempty"`
-	// Whether the player profile currently reports an active player.
+	// true for a current player. Use this field, not status, to pick the current roster.
 	Active *bool `json:"active,omitempty"`
-	// Current status text for the player.
+	// Status text. Former players can still have Active here: use active to pick current players.
 	Status *string `json:"status,omitempty"`
 	// MLB only: batting side.
 	Bats *string `json:"bats,omitempty"`
@@ -3023,7 +3034,8 @@ type V1LineHistoryMeta struct {
 
 // MoneylineHistoryResponse is the moneyline history for one V1 line.
 type MoneylineHistoryResponse struct {
-	// Full-game history rows, omitted when there are none or a grouped response is requested.
+	// Full-game history rows. An empty array when no row matches, for example when affiliate_ids
+	// leaves out the line's sportsbook. Left out when a grouped response is requested.
 	Moneylines []*V1Moneyline `json:"moneylines,omitempty"`
 	// History grouped by period when include=all_periods is requested.
 	MoneylinePeriods *V1MoneylineHistoryPeriods `json:"moneyline_periods,omitempty"`
@@ -3053,7 +3065,8 @@ type V1SpreadHistoryPeriods struct {
 
 // SpreadHistoryResponse is the spread history for one V1 line.
 type SpreadHistoryResponse struct {
-	// Full-game history rows, omitted when there are none or a grouped response is requested.
+	// Full-game history rows. An empty array when no row matches, for example when affiliate_ids
+	// leaves out the line's sportsbook. Left out when a grouped response is requested.
 	Spreads []*V1Spread `json:"spreads,omitempty"`
 	// History grouped by period when include=all_periods is requested.
 	SpreadPeriods *V1SpreadHistoryPeriods `json:"spread_periods,omitempty"`
@@ -3083,7 +3096,8 @@ type V1TotalHistoryPeriods struct {
 
 // TotalHistoryResponse is the total history for one V1 line.
 type TotalHistoryResponse struct {
-	// Full-game history rows, omitted when there are none or a grouped response is requested.
+	// Full-game history rows. An empty array when no row matches, for example when affiliate_ids
+	// leaves out the line's sportsbook. Left out when a grouped response is requested.
 	Totals []*V1Total `json:"totals,omitempty"`
 	// History grouped by period when include=all_periods is requested.
 	TotalPeriods *V1TotalHistoryPeriods `json:"total_periods,omitempty"`
