@@ -9,12 +9,14 @@ All notable changes to this package are recorded in this file. The format follow
 - `client.Markets.HistoryAll` reads an event's whole price history page by page, and `MarketsHistoryParams` has a `Cursor`.
 - `client.Odds.Dislocations`, `client.Odds.DislocationsForEvent` and `client.Odds.DislocationsByDate` for price differences between sportsbooks and exchanges, and `client.Odds.Sample` for the free sample.
 - `client.V1.Lines.Moneyline`, `Spread` and `Total` read a line's history page by page: their params have `Limit` and `Cursor`, and the responses have `Meta`. While `Meta.HasMore` is true, send the same request again with `Cursor` set to `Meta.NextCursor`.
+- `AvailableMarket` has `BookCount`: with `IncludeCounts`, the number of sportsbooks that price the market, from `client.Markets.Available` and `AvailableByDate`.
 
 ### Changed
 
 - The descriptions of `Offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
 - Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
 - `MarketHistoryMeta` has no `MarketID`. The API never sent it.
+- The API description is the published one at docs `c18eb57`. About 100 descriptions change. Among them: responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more.
 
 ## 1.0.0 - 2026-12-06
 

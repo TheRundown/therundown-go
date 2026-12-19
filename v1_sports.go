@@ -14,8 +14,8 @@ type V1SportsService service
 // List lists all sports.
 //
 // Lists the sport IDs and names used by the API. Use these IDs in sport-scoped paths. No API key
-// is required. This metadata response reports X-Datapoints: 0; authenticated requests still
-// follow account and request-rate limits.
+// is required. This metadata response uses no data points, so it has no X-Datapoints header.
+// Authenticated requests still follow account and request-rate limits.
 //
 // GET /api/v1/sports (no API key needed)
 func (s *V1SportsService) List(ctx context.Context, opts ...Option) (*SportsResponse, *Response, error) {
@@ -38,7 +38,8 @@ func (s *V1SportsService) List(ctx context.Context, opts ...Option) (*SportsResp
 // local date while any of its events is unfinished. Use these date values to choose a dated
 // events request. Canceled events count unless explicitly excluded. Authenticate with
 // X-TheRundown-Key (recommended) or the key query parameter. Available to API plans within their
-// allowed sportsbooks, periods, live-odds access and data-delay settings.
+// allowed sportsbooks, periods, live-odds access and data-delay settings. This metadata response
+// uses no data points, so it has no X-Datapoints header.
 //
 // Arguments:
 //
@@ -73,7 +74,8 @@ func (s *V1SportsService) Dates(ctx context.Context, sportID int64, params *V1Sp
 // conference/division metadata. An unknown sport returns an empty teams list. Authenticate with
 // X-TheRundown-Key (recommended) or the key query parameter. Available to API plans within their
 // allowed sportsbooks, periods, live-odds access and data-delay settings. This metadata response
-// reports X-Datapoints: 0; authenticated requests still follow account and request-rate limits.
+// uses no data points, so it has no X-Datapoints header. Authenticated requests still follow
+// account and request-rate limits.
 //
 // Arguments:
 //
@@ -100,7 +102,8 @@ func (s *V1SportsService) Teams(ctx context.Context, sportID int64, opts ...Opti
 // schedules and dated event listings. Unknown sports return an empty list. Authenticate with
 // X-TheRundown-Key (recommended) or the key query parameter. Available to API plans within their
 // allowed sportsbooks, periods, live-odds access and data-delay settings. This metadata response
-// reports X-Datapoints: 0; authenticated requests still follow account and request-rate limits.
+// uses no data points, so it has no X-Datapoints header. Authenticated requests still follow
+// account and request-rate limits.
 //
 // Arguments:
 //
@@ -127,7 +130,8 @@ func (s *V1SportsService) Divisions(ctx context.Context, sportID int64, opts ...
 // schedules and dated event listings. Unknown sports return an empty list. Authenticate with
 // X-TheRundown-Key (recommended) or the key query parameter. Available to API plans within their
 // allowed sportsbooks, periods, live-odds access and data-delay settings. This metadata response
-// reports X-Datapoints: 0; authenticated requests still follow account and request-rate limits.
+// uses no data points, so it has no X-Datapoints header. Authenticated requests still follow
+// account and request-rate limits.
 //
 // Arguments:
 //

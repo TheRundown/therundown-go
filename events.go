@@ -62,11 +62,11 @@ func (s *EventsService) List(ctx context.Context, sportID int64, date string, pa
 // ListByDate gets event snapshots across sports for a date.
 //
 // Returns event snapshots across the requested sports for one date, including scores, teams and
-// matching market prices. Omit sport_ids to select all game sports in the one-day window;
+// matching market prices. Name the sports, markets and books you need with sport_ids, market_ids
+// and affiliate_ids: without these filters a busy day can return several megabytes and take more
+// than 10 seconds. Omit sport_ids to select all game sports in the one-day window;
 // futures/competition events use the futures endpoints. The normal plan event cap applies
-// independently per sport. When truncation occurs, X-Total-Events is the combined pre-cap count
-// and X-Events-Limit is the per-sport cap. Authenticate with X-TheRundown-Key (recommended) or
-// key=.
+// independently per sport.
 //
 // Arguments:
 //
@@ -364,10 +364,11 @@ func (s *EventsService) BestLine(ctx context.Context, eventID string, params *Ev
 // Plays gets play-by-play for an event.
 //
 // Returns the play-by-play timeline for a live or completed event: one entry per play with
-// description, period, game clock, running score, and (as attribution rolls out) the players
-// involved. Live game state and play-by-play require an Ultra plan or higher; keys on lower tiers
-// receive a 403. The companion live_game_state snapshot (current inning/quarter, count, base
-// runners, possession, and more) is embedded on live event payloads for entitled keys.
+// description, period, game clock, running score and the players involved. Live game state and
+// play-by-play require an Ultra plan or higher; keys on lower tiers receive a 403. The companion
+// live_game_state snapshot (current inning/quarter, count, base runners, possession, and more) is
+// embedded on live event payloads for entitled keys. Also available for streaming via the plays
+// channel on the V2 WebSocket.
 //
 // Arguments:
 //

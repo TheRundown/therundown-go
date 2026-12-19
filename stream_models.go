@@ -136,23 +136,24 @@ type ScoreUpdate struct {
 type PlayUpdate struct {
 	// Identifier of the play within the event.
 	PlayID *int64 `json:"play_id,omitempty"`
-	// Monotonic ordering key within the event. Use with before_sequence to page backwards or
-	// after_sequence to fetch newer plays.
+	// Position of the play in the timeline. Use with before_sequence to page backwards or
+	// after_sequence to fetch newer plays. Key stored plays by play_id, because a confirmed basket
+	// or goal can move to a higher sequence.
 	Sequence *int64 `json:"sequence,omitempty"`
-	// Possession/acting team. May be omitted while per-play attribution rolls out.
+	// Team the play belongs to. Omitted on plays without a team, such as the end of a period.
 	TeamID *int64 `json:"team_id,omitempty"`
-	// Quarter, half, inning or period in which the play occurred.
+	// Quarter, half, inning, set, round or period of the play. Omitted on plays outside a period.
 	Period *int64 `json:"period,omitempty"`
 	// Baseball half-inning indicator, such as top or bottom.
 	HalfIndicator *string `json:"half_indicator,omitempty"`
 	// Play type slug from the source feed (e.g. pitch or play_result for MLB, jump_shot or
 	// defensive_rebound for NBA, shot or face_off for NHL, rush or pass_reception for NFL).
 	Type *string `json:"type,omitempty"`
-	// Recorded outcome of the play.
+	// Outcome of the play, where it has one, such as saved for a soccer shot.
 	Result *string `json:"result,omitempty"`
 	// Human-readable explanation of the play.
 	Description *string `json:"description,omitempty"`
-	// Whether this play scored. May be omitted while per-play attribution rolls out.
+	// Whether this play scored.
 	ScoringPlay *bool `json:"scoring_play,omitempty"`
 	// Points/runs/goals credited by this play.
 	ScoreValue *int64 `json:"score_value,omitempty"`
@@ -160,20 +161,20 @@ type PlayUpdate struct {
 	ScoreAwayAfter *int64 `json:"score_away_after,omitempty"`
 	// Home score after this play.
 	ScoreHomeAfter *int64 `json:"score_home_after,omitempty"`
-	// Game clock display at the time of the play, where applicable.
+	// Clock at the moment of the play. Football and basketball send the time left in the period,
+	// hockey the time played, soccer the match minute. Baseball omits it.
 	DisplayClock *string `json:"display_clock,omitempty"`
 	// Timestamp at which this play occurred, in UTC.
 	OccurredAt *string `json:"occurred_at,omitempty"`
-	// Players involved in the play. May be omitted while per-play attribution rolls out; not
-	// available for NFL/NCAAF live plays.
+	// Players involved in the play. Omitted when the play names no player.
 	Participants []*PlayParticipant `json:"participants,omitempty"`
 	// Baseball-only play details.
 	MLB *PlayMLB `json:"mlb,omitempty"`
 	// NFL/NCAAF-only play details.
 	Football *PlayFootball `json:"football,omitempty"`
-	// Present and true when a basket or goal is provisional and has not yet been officially
-	// confirmed. The same play retains its identity on confirmation; this member is then omitted.
-	// Clients should upsert by play_id rather than append a second copy.
+	// Present and true while a basket or goal waits for confirmation. The confirmed play keeps its
+	// play_id and omits this field, but it can move to a higher sequence. Update by play_id rather
+	// than append a second copy.
 	Provisional *bool `json:"provisional,omitempty"`
 	// Canonical V2 event ID.
 	EventID *string `json:"event_id,omitempty"`

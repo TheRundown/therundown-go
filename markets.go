@@ -47,10 +47,10 @@ func (s *MarketsService) List(ctx context.Context, params *MarketsListParams, op
 // Available gets available markets for a sport and date.
 //
 // Lists available market definitions for one sport and caller-local date. With include_counts=1
-// each definition also reports the number of distinct matching sportsbooks; filters constrain the
-// count. Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
-// Availability, bookmaker/period filters, history depth and data delay follow the API key's plan.
-// This endpoint consumes zero data points.
+// each definition also has the number of matching games and sportsbooks. Your filters apply to
+// these counts. Authenticate server-side using X-TheRundown-Key, or the legacy key query
+// parameter. Availability, bookmaker/period filters, history depth and data delay follow the API
+// key's plan. This endpoint consumes zero data points.
 //
 // Arguments:
 //
@@ -91,8 +91,8 @@ func (s *MarketsService) Available(ctx context.Context, sportID int64, date stri
 // AvailableByDate gets available markets by date.
 //
 // Lists available market definitions for events on a caller-local date, grouped by sport. Use
-// include_counts=1 to add distinct sportsbook coverage counts without returning the full
-// event-price tree. Authenticate server-side using X-TheRundown-Key, or the legacy key query
+// include_counts=1 to add the number of games and sportsbooks per market without returning the
+// full event-price tree. Authenticate server-side using X-TheRundown-Key, or the legacy key query
 // parameter. Availability, bookmaker/period filters, history depth and data delay follow the API
 // key's plan. This endpoint consumes zero data points.
 //
