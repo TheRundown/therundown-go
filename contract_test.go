@@ -235,14 +235,14 @@ var contractCases = []contractCase{
 	{"v1GetBestLineMulti", `GET /api/v1/lines/best?event_ids=STATUS_FINAL,STATUS_IN_PROGRESS&odds_format=probability&period=period_live_fourth_period&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
 		return c.V1.Lines.Best(background, []string{"STATUS_FINAL", "STATUS_IN_PROGRESS"}, &V1LinesBestParams{OddsFormat: "probability", Period: "period_live_fourth_period", AffiliateIDs: []int64{19, 23}})
 	}},
-	{"v1GetMoneylines", `GET /api/v1/lines/19689726/moneyline?odds_format=probability&include=all_periods&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
-		return c.V1.Lines.Moneyline(background, 19689726, &V1LinesMoneylineParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
+	{"v1GetMoneylines", `GET /api/v1/lines/19689726/moneyline?odds_format=probability&include=all_periods&limit=25&cursor=abc123&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Lines.Moneyline(background, 19689726, &V1LinesMoneylineParams{OddsFormat: "probability", Include: "all_periods", Limit: Int64(25), Cursor: "abc123", AffiliateIDs: []int64{19, 23}})
 	}},
-	{"v1GetSpreads", `GET /api/v1/lines/19689726/spread?odds_format=probability&include=all_periods&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
-		return c.V1.Lines.Spread(background, 19689726, &V1LinesSpreadParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
+	{"v1GetSpreads", `GET /api/v1/lines/19689726/spread?odds_format=probability&include=all_periods&limit=25&cursor=abc123&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Lines.Spread(background, 19689726, &V1LinesSpreadParams{OddsFormat: "probability", Include: "all_periods", Limit: Int64(25), Cursor: "abc123", AffiliateIDs: []int64{19, 23}})
 	}},
-	{"v1GetTotals", `GET /api/v1/lines/19689726/total?odds_format=probability&include=all_periods&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
-		return c.V1.Lines.Total(background, 19689726, &V1LinesTotalParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})
+	{"v1GetTotals", `GET /api/v1/lines/19689726/total?odds_format=probability&include=all_periods&limit=25&cursor=abc123&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
+		return c.V1.Lines.Total(background, 19689726, &V1LinesTotalParams{OddsFormat: "probability", Include: "all_periods", Limit: Int64(25), Cursor: "abc123", AffiliateIDs: []int64{19, 23}})
 	}},
 	{"v1GetTeamTotals", `GET /api/v1/lines/19689726/team_total?odds_format=probability&include=all_periods&affiliate_ids=19,23`, func(c *Client) (any, *Response, error) {
 		return c.V1.Lines.TeamTotal(background, 19689726, &V1LinesTeamTotalParams{OddsFormat: "probability", Include: "all_periods", AffiliateIDs: []int64{19, 23}})

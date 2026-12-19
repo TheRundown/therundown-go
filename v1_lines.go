@@ -50,10 +50,10 @@ func (s *V1LinesService) Best(ctx context.Context, eventIDs []string, params *V1
 // Moneyline gets moneyline price history for a line.
 //
 // Returns recorded moneyline price changes for one sportsbook line, newest first. Without
-// include, the response contains full-game pregame history. Each returned period is capped at the
-// newest 1,000 eligible rows after the plan delay is applied; this V1 route has no pagination.
-// Authenticate with X-TheRundown-Key (recommended) or the key query parameter. Available to API
-// plans within their allowed sportsbooks, periods, live-odds access and data-delay settings.
+// include, the response contains full-game pregame history. Each page has up to limit rows per
+// period, 1,000 by default. While meta.has_more is true, older rows are left: send the same
+// request again with cursor set to meta.next_cursor. Authenticate with X-TheRundown-Key
+// (recommended) or the key query parameter.
 //
 // Arguments:
 //
@@ -68,6 +68,8 @@ func (s *V1LinesService) Moneyline(ctx context.Context, lineID int64, params *V1
 	var q query
 	q.str("odds_format", string(params.OddsFormat))
 	q.str("include", string(params.Include))
+	q.int("limit", params.Limit)
+	q.str("cursor", params.Cursor)
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "GET",
@@ -85,11 +87,10 @@ func (s *V1LinesService) Moneyline(ctx context.Context, lineID int64, params *V1
 // Spread gets spread price history for a line.
 //
 // Returns recorded spread and handicap price changes for one sportsbook line, newest first.
-// Without include, the response contains full-game pregame history. Each returned period is
-// capped at the newest 1,000 eligible rows after the plan delay is applied; this V1 route has no
-// pagination. Authenticate with X-TheRundown-Key (recommended) or the key query parameter.
-// Available to API plans within their allowed sportsbooks, periods, live-odds access and
-// data-delay settings.
+// Without include, the response contains full-game pregame history. Each page has up to limit
+// rows per period, 1,000 by default. While meta.has_more is true, older rows are left: send the
+// same request again with cursor set to meta.next_cursor. Authenticate with X-TheRundown-Key
+// (recommended) or the key query parameter.
 //
 // Arguments:
 //
@@ -104,6 +105,8 @@ func (s *V1LinesService) Spread(ctx context.Context, lineID int64, params *V1Lin
 	var q query
 	q.str("odds_format", string(params.OddsFormat))
 	q.str("include", string(params.Include))
+	q.int("limit", params.Limit)
+	q.str("cursor", params.Cursor)
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "GET",
@@ -121,10 +124,10 @@ func (s *V1LinesService) Spread(ctx context.Context, lineID int64, params *V1Lin
 // Total gets total (over/under) price history for a line.
 //
 // Returns recorded over/under total price changes for one sportsbook line, newest first. Without
-// include, the response contains full-game pregame history. Each returned period is capped at the
-// newest 1,000 eligible rows after the plan delay is applied; this V1 route has no pagination.
-// Authenticate with X-TheRundown-Key (recommended) or the key query parameter. Available to API
-// plans within their allowed sportsbooks, periods, live-odds access and data-delay settings.
+// include, the response contains full-game pregame history. Each page has up to limit rows per
+// period, 1,000 by default. While meta.has_more is true, older rows are left: send the same
+// request again with cursor set to meta.next_cursor. Authenticate with X-TheRundown-Key
+// (recommended) or the key query parameter.
 //
 // Arguments:
 //
@@ -139,6 +142,8 @@ func (s *V1LinesService) Total(ctx context.Context, lineID int64, params *V1Line
 	var q query
 	q.str("odds_format", string(params.OddsFormat))
 	q.str("include", string(params.Include))
+	q.int("limit", params.Limit)
+	q.str("cursor", params.Cursor)
 	q.ints("affiliate_ids", params.AffiliateIDs)
 	op := &operation{
 		method: "GET",

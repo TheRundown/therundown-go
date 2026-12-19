@@ -1709,6 +1709,13 @@ type V1LinesMoneylineParams struct {
 	// quarters/periods together; tell them apart by period_id and period_description). Live rows
 	// require a subscription with live odds access.
 	Include LineInclude
+	// Rows per period on one page, newest first. A value above 5000 returns up to 5000 rows; zero, a
+	// negative number, or a non-numeric value uses 1000. Default: 1000.
+	Limit *int64
+	// Page token. Leave it out for the first page. While meta.has_more is true, send the same
+	// request again with cursor set to meta.next_cursor. A token works only on the same endpoint and
+	// with the same include setting; any other token returns HTTP 400.
+	Cursor string
 	// Optional comma-separated sportsbook IDs, intersected with the plan's allowed books. Since a
 	// line belongs to one sportsbook, excluding that book yields no eligible prices. Omit for the
 	// plan's eligible sportsbooks.
@@ -1728,6 +1735,13 @@ type V1LinesSpreadParams struct {
 	// quarters/periods together; tell them apart by period_id and period_description). Live rows
 	// require a subscription with live odds access.
 	Include LineInclude
+	// Rows per period on one page, newest first. A value above 5000 returns up to 5000 rows; zero, a
+	// negative number, or a non-numeric value uses 1000. Default: 1000.
+	Limit *int64
+	// Page token. Leave it out for the first page. While meta.has_more is true, send the same
+	// request again with cursor set to meta.next_cursor. A token works only on the same endpoint and
+	// with the same include setting; any other token returns HTTP 400.
+	Cursor string
 	// Optional comma-separated sportsbook IDs, intersected with the plan's allowed books. Since a
 	// line belongs to one sportsbook, excluding that book yields no eligible prices. Omit for the
 	// plan's eligible sportsbooks.
@@ -1747,6 +1761,13 @@ type V1LinesTotalParams struct {
 	// quarters/periods together; tell them apart by period_id and period_description). Live rows
 	// require a subscription with live odds access.
 	Include LineInclude
+	// Rows per period on one page, newest first. A value above 5000 returns up to 5000 rows; zero, a
+	// negative number, or a non-numeric value uses 1000. Default: 1000.
+	Limit *int64
+	// Page token. Leave it out for the first page. While meta.has_more is true, send the same
+	// request again with cursor set to meta.next_cursor. A token works only on the same endpoint and
+	// with the same include setting; any other token returns HTTP 400.
+	Cursor string
 	// Optional comma-separated sportsbook IDs, intersected with the plan's allowed books. Since a
 	// line belongs to one sportsbook, excluding that book yields no eligible prices. Omit for the
 	// plan's eligible sportsbooks.

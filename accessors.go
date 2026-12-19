@@ -8469,6 +8469,22 @@ func (v *V1MoneylineHistoryPeriods) GetPeriodLiveFullGame() []*V1Moneyline {
 	return v.PeriodLiveFullGame
 }
 
+// GetHasMore returns HasMore, or the zero value when it is not set.
+func (v *V1LineHistoryMeta) GetHasMore() bool {
+	if v == nil || v.HasMore == nil {
+		return false
+	}
+	return *v.HasMore
+}
+
+// GetNextCursor returns NextCursor, or the zero value when it is not set.
+func (v *V1LineHistoryMeta) GetNextCursor() string {
+	if v == nil || v.NextCursor == nil {
+		return ""
+	}
+	return *v.NextCursor
+}
+
 // GetMoneylines returns Moneylines, or the zero value when it is not set.
 func (m *MoneylineHistoryResponse) GetMoneylines() []*V1Moneyline {
 	if m == nil {
@@ -8483,6 +8499,14 @@ func (m *MoneylineHistoryResponse) GetMoneylinePeriods() *V1MoneylineHistoryPeri
 		return nil
 	}
 	return m.MoneylinePeriods
+}
+
+// GetMeta returns Meta, or the zero value when it is not set.
+func (m *MoneylineHistoryResponse) GetMeta() *V1LineHistoryMeta {
+	if m == nil {
+		return nil
+	}
+	return m.Meta
 }
 
 // GetPeriodFullGame returns PeriodFullGame, or the zero value when it is not set.
@@ -8565,6 +8589,14 @@ func (s *SpreadHistoryResponse) GetSpreadPeriods() *V1SpreadHistoryPeriods {
 	return s.SpreadPeriods
 }
 
+// GetMeta returns Meta, or the zero value when it is not set.
+func (s *SpreadHistoryResponse) GetMeta() *V1LineHistoryMeta {
+	if s == nil {
+		return nil
+	}
+	return s.Meta
+}
+
 // GetPeriodFullGame returns PeriodFullGame, or the zero value when it is not set.
 func (v *V1TotalHistoryPeriods) GetPeriodFullGame() []*V1Total {
 	if v == nil {
@@ -8643,6 +8675,14 @@ func (t *TotalHistoryResponse) GetTotalPeriods() *V1TotalHistoryPeriods {
 		return nil
 	}
 	return t.TotalPeriods
+}
+
+// GetMeta returns Meta, or the zero value when it is not set.
+func (t *TotalHistoryResponse) GetMeta() *V1LineHistoryMeta {
+	if t == nil {
+		return nil
+	}
+	return t.Meta
 }
 
 // GetLineID returns LineID, or the zero value when it is not set.
