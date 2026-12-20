@@ -341,7 +341,8 @@ type EventsPlaysParams struct {
 	// Catch-up cursor: returns plays with sequence higher than this value, oldest first, up to
 	// limit. Pass the highest sequence you already have to fetch newer plays; if a page returns
 	// limit plays, repeat with the new highest sequence. Cannot be combined with before_sequence
-	// (HTTP 400). 0 or a non-numeric value is ignored, and you get the newest plays.
+	// (HTTP 400). 0 or a non-numeric value is ignored, and you get the newest plays. It does not
+	// return corrections to plays you already have.
 	AfterSequence *int64
 }
 
