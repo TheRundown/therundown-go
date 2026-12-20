@@ -16,6 +16,9 @@ import (
 //		fmt.Println(m.Data.GetRemaining(), "data points left")
 //	}
 //
+// A *ResyncHintFrame (multiplexed stream) or *ResyncHintMessage (markets stream) says the server
+// may have missed some price updates.
+//
 // A message of a type this version of the package does not know arrives as an *UnknownFrame,
 // never as an error.
 type StreamMessage interface {
@@ -102,6 +105,28 @@ type HeartbeatMessage struct {
 
 // MessageType returns "heartbeat".
 func (*HeartbeatMessage) MessageType() string { return "heartbeat" }
+
+// A ResyncHintMessage says the server may have missed some price updates on the markets stream.
+// The connection stays open. Load the current prices over REST. To get every change, read
+// client.Markets.Delta from your checkpoint; this stream carries no cursor.
+type ResyncHintMessage struct {
+	frameBase
+	Meta StreamMeta
+	Data *StreamResyncHint
+}
+
+// MessageType returns "resync_hint".
+func (*ResyncHintMessage) MessageType() string { return "resync_hint" }
+
+// StreamResyncHint is the payload of a ResyncHintMessage.
+type StreamResyncHint struct {
+	// Code is a machine-readable code.
+	Code string `json:"code"`
+	// Reason says why updates may have been missed, such as queue_overflow.
+	Reason string `json:"reason"`
+	// Message is the server's note.
+	Message string `json:"message"`
+}
 
 // A UsageMessage reports data point usage for the key. It is never billed.
 type UsageMessage struct {
@@ -214,7 +239,9 @@ type EventsSnapshotFrame struct {
 	Sequence int64
 	// Channel is the subscription's channel.
 	Channel Channel
-	// DeltaLastID is a position in the market delta feed taken before the snapshot was read.
+	// DeltaLastID is a position in the market delta feed taken before the snapshot was read, the
+	// lowest of the parts sent so far. A later part can lower it, so take your checkpoint from
+	// snapshot_complete.
 	DeltaLastID string
 	// Scope holds the filters the server applied.
 	Scope map[string]any
@@ -242,7 +269,9 @@ type PlaysSnapshotFrame struct {
 	Sequence int64
 	// Channel is the subscription's channel.
 	Channel Channel
-	// DeltaLastID is a position in the market delta feed taken before the snapshot was read.
+	// DeltaLastID is a position in the market delta feed taken before the snapshot was read, the
+	// lowest of the parts sent so far. A later part can lower it, so take your checkpoint from
+	// snapshot_complete.
 	DeltaLastID string
 	// Scope holds the filters the server applied.
 	Scope map[string]any
@@ -265,7 +294,9 @@ type FuturesSnapshotFrame struct {
 	Sequence int64
 	// Channel is the subscription's channel.
 	Channel Channel
-	// DeltaLastID is a position in the market delta feed taken before the snapshot was read.
+	// DeltaLastID is a position in the market delta feed taken before the snapshot was read, the
+	// lowest of the parts sent so far. A later part can lower it, so take your checkpoint from
+	// snapshot_complete.
 	DeltaLastID string
 	// Scope holds the filters the server applied.
 	Scope map[string]any
@@ -286,7 +317,8 @@ type SnapshotCompleteFrame struct {
 	Sequence int64
 	// Channel is the subscription's channel.
 	Channel Channel
-	// DeltaLastID is a position in the market delta feed taken before the snapshot was read.
+	// DeltaLastID is the lowest position in the market delta feed taken before the snapshot was
+	// read. Once you have applied the whole snapshot, it is a checkpoint for Markets.Delta.
 	DeltaLastID string
 	// Message is the server's note.
 	Message string
@@ -327,6 +359,25 @@ type ResyncAckFrame struct {
 // MessageType returns "resync_ack".
 func (*ResyncAckFrame) MessageType() string { return "resync_ack" }
 
+// A ResyncHintFrame says the server may have missed some price updates on a markets or futures
+// subscription. The connection stays open. Call Resync for its current prices, or load them over
+// REST if the server refuses with resync_cooldown. To get every change, read client.Markets.Delta
+// from your checkpoint. This is not a skipped sub_sequence, which OnStreamGap reports.
+type ResyncHintFrame struct {
+	frameBase
+	// ID is the subscription.
+	ID string
+	// Code is a machine-readable code.
+	Code string
+	// Message is the server's note.
+	Message string
+	// Sequence is the connection-wide counter of the frame.
+	Sequence int64
+}
+
+// MessageType returns "resync_hint".
+func (*ResyncHintFrame) MessageType() string { return "resync_hint" }
+
 // A ResumeCompleteFrame says a play replay requested with ResumePlays has caught up. Live plays
 // follow.
 type ResumeCompleteFrame struct {
@@ -352,8 +403,9 @@ type MarketPriceDelta struct {
 	Sequence int64
 	// SubSequence is a counter for this subscription that goes up by one per update, from 1.
 	SubSequence int64
-	// DeltaLastID is a position in the market delta feed, for catching up over REST with
-	// client.Markets.Delta.
+	// DeltaLastID is a recent position in the market delta feed when this update was sent. It is
+	// not this update's own position and can be past changes you have not received, so do not
+	// resume Markets.Delta from it: keep a checkpoint instead.
 	DeltaLastID string
 	// Meta is the meta object of the update.
 	Meta StreamMeta
@@ -374,7 +426,11 @@ type ScoreDelta struct {
 	Sequence int64
 	// SubSequence is a counter for this subscription that goes up by one per update, from 1.
 	SubSequence int64
-	// DeltaLastID is a position in the market delta feed.
+	// DeltaLastID is a recent position in the market delta feed when this update was sent. It is
+	// not this update's own position and can be past changes you have not received, so do not
+	// resume Markets.Delta from it: keep a checkpoint instead.
+	// On score, play and game_stats deltas it is still a markets delta position, not a play or
+	// stat cursor.
 	DeltaLastID string
 	// Meta is the meta object of the update.
 	Meta StreamMeta
@@ -395,7 +451,11 @@ type PlayDelta struct {
 	Sequence int64
 	// SubSequence is a counter for this subscription that goes up by one per update, from 1.
 	SubSequence int64
-	// DeltaLastID is a position in the market delta feed.
+	// DeltaLastID is a recent position in the market delta feed when this update was sent. It is
+	// not this update's own position and can be past changes you have not received, so do not
+	// resume Markets.Delta from it: keep a checkpoint instead.
+	// On score, play and game_stats deltas it is still a markets delta position, not a play or
+	// stat cursor.
 	DeltaLastID string
 	// Meta is the meta object of the update.
 	Meta StreamMeta
@@ -417,7 +477,11 @@ type GameStatsDelta struct {
 	Sequence int64
 	// SubSequence is a counter for this subscription that goes up by one per update, from 1.
 	SubSequence int64
-	// DeltaLastID is a position in the market delta feed.
+	// DeltaLastID is a recent position in the market delta feed when this update was sent. It is
+	// not this update's own position and can be past changes you have not received, so do not
+	// resume Markets.Delta from it: keep a checkpoint instead.
+	// On score, play and game_stats deltas it is still a markets delta position, not a play or
+	// stat cursor.
 	DeltaLastID string
 	// Meta is the meta object of the update.
 	Meta StreamMeta
@@ -517,6 +581,12 @@ func (h *frameHead) message(base frameBase, v1 bool) (StreamMessage, error) {
 		return &SnapshotCompleteFrame{frameBase: base, ID: h.ID, Sequence: h.Sequence, Channel: Channel(h.Channel), DeltaLastID: deltaLastID, Message: h.Message}, nil
 	case "snapshot_error":
 		return &SnapshotErrorFrame{frameBase: base, ID: h.ID, Code: h.Code, Message: h.Message, Sequence: h.Sequence}, nil
+	case "resync_hint":
+		if h.Type == "" {
+			data, err := payload[StreamResyncHint](h.Data)
+			return &ResyncHintMessage{frameBase: base, Meta: h.Meta, Data: data}, err
+		}
+		return &ResyncHintFrame{frameBase: base, ID: h.ID, Code: h.Code, Message: h.Message, Sequence: h.Sequence}, nil
 	case "resync_ack":
 		return &ResyncAckFrame{frameBase: base, ID: h.ID, Message: h.Message, Sequence: h.Sequence}, nil
 	case "resume_complete":

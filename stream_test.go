@@ -521,3 +521,15 @@ func TestTooManyUnreadMessagesEndTheStream(t *testing.T) {
 		t.Errorf("Next = %v, want ErrStreamBufferOverflow", err)
 	}
 }
+
+func TestResyncHintOnTheMarketsStream(t *testing.T) {
+	stream, conn, _ := newWSServer(t, nil).open()
+	conn.send(`{"meta":{"type":"resync_hint","version":"v2","timestamp":1797440000,"timestamp_ms":1797440000123},"data":{"code":"history_tail_gap","reason":"queue_overflow","message":"history tail dropped rows; fetch REST snapshot/delta to catch up"}}`)
+	hint, ok := next(t, stream).(*ResyncHintMessage)
+	if !ok {
+		t.Fatal("the hint is not a *ResyncHintMessage")
+	}
+	if hint.Data.Code != "history_tail_gap" || hint.Data.Reason != "queue_overflow" || hint.Data.Message == "" {
+		t.Errorf("data = %+v", hint.Data)
+	}
+}

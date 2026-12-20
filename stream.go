@@ -305,8 +305,8 @@ type V1StreamParams struct {
 // Markets returns once the stream is connected. ctx bounds that wait and nothing after it: to
 // end the stream, call Close. If the connection is lost later, the stream reconnects by itself.
 //
-// The stream delivers *MarketPriceMessage, *UsageMessage, *StreamErrorFrame and, when asked
-// for, *HeartbeatMessage.
+// The stream delivers *MarketPriceMessage, *UsageMessage, *StreamErrorFrame, *ResyncHintMessage
+// and, when asked for, *HeartbeatMessage.
 //
 //	stream, err := client.Stream.Markets(ctx, &therundown.MarketsStreamParams{
 //		SportIDs:  []int64{4},
