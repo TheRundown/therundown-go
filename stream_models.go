@@ -138,7 +138,8 @@ type PlayUpdate struct {
 	PlayID *int64 `json:"play_id,omitempty"`
 	// Position of the play in the timeline. Use with before_sequence to page backwards or
 	// after_sequence to fetch newer plays. Key stored plays by play_id, because a confirmed basket
-	// or goal can move to a higher sequence.
+	// or goal can move to a higher sequence. A football play keeps its sequence when it is
+	// confirmed.
 	Sequence *int64 `json:"sequence,omitempty"`
 	// Team the play belongs to. Omitted on plays without a team, such as the end of a period.
 	TeamID *int64 `json:"team_id,omitempty"`
@@ -157,9 +158,13 @@ type PlayUpdate struct {
 	ScoringPlay *bool `json:"scoring_play,omitempty"`
 	// Points/runs/goals credited by this play.
 	ScoreValue *int64 `json:"score_value,omitempty"`
-	// Away score after this play.
+	// Away score after this play. Omitted on provisional college football plays. On a provisional
+	// NFL play it is the game score when the play arrived, so a touchdown can show 6 points before
+	// the extra point is added.
 	ScoreAwayAfter *int64 `json:"score_away_after,omitempty"`
-	// Home score after this play.
+	// Home score after this play. Omitted on provisional college football plays. On a provisional
+	// NFL play it is the game score when the play arrived, so a touchdown can show 6 points before
+	// the extra point is added.
 	ScoreHomeAfter *int64 `json:"score_home_after,omitempty"`
 	// Clock at the moment of the play. Football and basketball send the time left in the period,
 	// hockey the time played, soccer the match minute. Baseball omits it.
@@ -172,9 +177,10 @@ type PlayUpdate struct {
 	MLB *PlayMLB `json:"mlb,omitempty"`
 	// NFL/NCAAF-only play details.
 	Football *PlayFootball `json:"football,omitempty"`
-	// Present and true while a basket or goal waits for confirmation. The confirmed play keeps its
-	// play_id and omits this field, but it can move to a higher sequence. Update by play_id rather
-	// than append a second copy.
+	// true while a play waits for confirmation. In football that is most runs, passes, kickoffs and
+	// punts. In basketball, hockey and soccer it is a basket or a goal. The confirmed play keeps its
+	// play_id and omits this field, but a basketball, hockey or soccer play can move to a higher
+	// sequence. Update by play_id rather than append a second copy.
 	Provisional *bool `json:"provisional,omitempty"`
 	// Canonical V2 event ID.
 	EventID *string `json:"event_id,omitempty"`

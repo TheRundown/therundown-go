@@ -365,9 +365,11 @@ type PlayParticipant struct {
 	Position *string `json:"position,omitempty"`
 }
 
-// LastPlayRef is the reference to the most recent play, mirrored from the play-by-play timeline.
+// LastPlayRef is the short form of the latest confirmed play. While a newer play is provisional,
+// this still shows the play before it. It does not include the score after the play.
 type LastPlayRef struct {
-	// Game clock at the moment of the play, frozen thereafter. The live clock is display_clock on
+	// Clock when the play happened. It does not run with the game clock, but it can be corrected,
+	// usually by a few seconds, when the play is confirmed. The live clock is display_clock on
 	// live_game_state.
 	DisplayClock *string `json:"display_clock,omitempty"`
 	// Identifier of the play within the event.
@@ -731,9 +733,10 @@ type PlayMLB struct {
 
 // PlayFootball holds NFL/NCAAF-only play details.
 type PlayFootball struct {
-	// Field position at the start of the play.
+	// Field position at the start of the play, 0 to 100 from the home team's goal line.
 	StartYardLine *int64 `json:"start_yard_line,omitempty"`
-	// Field position at the end of the play.
+	// Field position at the end of the play, 0 to 100 from the home team's goal line. Omitted while
+	// the play is provisional.
 	EndYardLine *int64 `json:"end_yard_line,omitempty"`
 	// Yardage credited in the play statistics, when supplied.
 	StatYardage *int64 `json:"stat_yardage,omitempty"`
@@ -742,8 +745,9 @@ type PlayFootball struct {
 	// Down at the start of the football play, when the source supplies a valid value from 1 through
 	// 4. Omitted when missing or invalid.
 	StartDown *int64 `json:"start_down,omitempty"`
-	// Distance to gain at the start of the football play, when supplied. Zero represents goal-to-go.
-	// Omitted when missing, negative or outside the supported range.
+	// Distance to gain at the start of the football play, when supplied. On goal-to-go this is the
+	// distance to the goal line. Zero means there is no down, as on a kickoff or a timeout. Omitted
+	// when missing, negative or outside the supported range.
 	StartDistance *int64 `json:"start_distance,omitempty"`
 	// Source-provided starting down-and-distance label, such as 2nd & Goal. Omitted when absent or
 	// blank.
@@ -756,7 +760,8 @@ type Play struct {
 	PlayID *int64 `json:"play_id,omitempty"`
 	// Position of the play in the timeline. Use with before_sequence to page backwards or
 	// after_sequence to fetch newer plays. Key stored plays by play_id, because a confirmed basket
-	// or goal can move to a higher sequence.
+	// or goal can move to a higher sequence. A football play keeps its sequence when it is
+	// confirmed.
 	Sequence *int64 `json:"sequence,omitempty"`
 	// Team the play belongs to. Omitted on plays without a team, such as the end of a period.
 	TeamID *int64 `json:"team_id,omitempty"`
@@ -775,9 +780,13 @@ type Play struct {
 	ScoringPlay *bool `json:"scoring_play,omitempty"`
 	// Points/runs/goals credited by this play.
 	ScoreValue *int64 `json:"score_value,omitempty"`
-	// Away score after this play.
+	// Away score after this play. Omitted on provisional college football plays. On a provisional
+	// NFL play it is the game score when the play arrived, so a touchdown can show 6 points before
+	// the extra point is added.
 	ScoreAwayAfter *int64 `json:"score_away_after,omitempty"`
-	// Home score after this play.
+	// Home score after this play. Omitted on provisional college football plays. On a provisional
+	// NFL play it is the game score when the play arrived, so a touchdown can show 6 points before
+	// the extra point is added.
 	ScoreHomeAfter *int64 `json:"score_home_after,omitempty"`
 	// Clock at the moment of the play. Football and basketball send the time left in the period,
 	// hockey the time played, soccer the match minute. Baseball omits it.
@@ -790,9 +799,10 @@ type Play struct {
 	MLB *PlayMLB `json:"mlb,omitempty"`
 	// NFL/NCAAF-only play details.
 	Football *PlayFootball `json:"football,omitempty"`
-	// Present and true while a basket or goal waits for confirmation. The confirmed play keeps its
-	// play_id and omits this field, but it can move to a higher sequence. Update by play_id rather
-	// than append a second copy.
+	// true while a play waits for confirmation. In football that is most runs, passes, kickoffs and
+	// punts. In basketball, hockey and soccer it is a basket or a goal. The confirmed play keeps its
+	// play_id and omits this field, but a basketball, hockey or soccer play can move to a higher
+	// sequence. Update by play_id rather than append a second copy.
 	Provisional *bool `json:"provisional,omitempty"`
 }
 
