@@ -256,10 +256,10 @@ func (m *MultiplexedStream) Close() error { return m.stream.Close() }
 // State returns where the stream is in its life.
 func (m *MultiplexedStream) State() StreamState { return m.stream.State() }
 
-// LastDeltaID returns the newest market delta position the stream has seen on any message. It is
-// not a record of what reached you, so do not resume client.Markets.Delta from it. Resume from
-// your own checkpoint: the delta_last_id of the last delta page you fully applied, or of a
-// snapshot_complete once you applied the whole snapshot.
+// LastDeltaID returns the newest market delta position the stream has seen on any message, such
+// as a delta, snapshot_complete or resume_complete. It is only a recent position in the feed and
+// can be past changes you have not received, so do not resume client.Markets.Delta from it. Keep
+// your own checkpoint: https://docs.therundown.io/api-reference/v2/websocket#catch-up-on-every-change
 func (m *MultiplexedStream) LastDeltaID() string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
