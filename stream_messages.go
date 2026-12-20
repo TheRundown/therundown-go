@@ -16,6 +16,9 @@ import (
 //		fmt.Println(m.Data.GetRemaining(), "data points left")
 //	}
 //
+// A *ResyncHintFrame (multiplexed stream) or *ResyncHintMessage (markets stream) says the server
+// may have missed some price updates.
+//
 // A message of a type this version of the package does not know arrives as an *UnknownFrame,
 // never as an error.
 type StreamMessage interface {
@@ -102,6 +105,28 @@ type HeartbeatMessage struct {
 
 // MessageType returns "heartbeat".
 func (*HeartbeatMessage) MessageType() string { return "heartbeat" }
+
+// A ResyncHintMessage says the server may have missed some price updates on the markets stream.
+// The connection stays open and the updates continue. Load current prices over REST, or resume
+// client.Markets.Delta from your own checkpoint.
+type ResyncHintMessage struct {
+	frameBase
+	Meta StreamMeta
+	Data *StreamResyncHint
+}
+
+// MessageType returns "resync_hint".
+func (*ResyncHintMessage) MessageType() string { return "resync_hint" }
+
+// StreamResyncHint is the payload of a ResyncHintMessage.
+type StreamResyncHint struct {
+	// Code is a machine-readable code.
+	Code string `json:"code"`
+	// Reason says why updates may have been missed, such as queue_overflow.
+	Reason string `json:"reason"`
+	// Message is the server's note.
+	Message string `json:"message"`
+}
 
 // A UsageMessage reports data point usage for the key. It is never billed.
 type UsageMessage struct {
@@ -287,6 +312,7 @@ type SnapshotCompleteFrame struct {
 	// Channel is the subscription's channel.
 	Channel Channel
 	// DeltaLastID is a position in the market delta feed taken before the snapshot was read.
+	// Once you have applied the whole snapshot, you can resume Markets.Delta from it.
 	DeltaLastID string
 	// Message is the server's note.
 	Message string
@@ -327,6 +353,25 @@ type ResyncAckFrame struct {
 // MessageType returns "resync_ack".
 func (*ResyncAckFrame) MessageType() string { return "resync_ack" }
 
+// A ResyncHintFrame says the server may have missed some price updates on a markets or futures
+// subscription. The connection stays open and the updates continue. For current prices, call
+// Resync for the subscription or load them over REST. For every change, resume
+// client.Markets.Delta from your own checkpoint.
+type ResyncHintFrame struct {
+	frameBase
+	// ID is the subscription.
+	ID string
+	// Code is a machine-readable code.
+	Code string
+	// Message is the server's note.
+	Message string
+	// Sequence is the connection-wide counter of the frame.
+	Sequence int64
+}
+
+// MessageType returns "resync_hint".
+func (*ResyncHintFrame) MessageType() string { return "resync_hint" }
+
 // A ResumeCompleteFrame says a play replay requested with ResumePlays has caught up. Live plays
 // follow.
 type ResumeCompleteFrame struct {
@@ -352,8 +397,8 @@ type MarketPriceDelta struct {
 	Sequence int64
 	// SubSequence is a counter for this subscription that goes up by one per update, from 1.
 	SubSequence int64
-	// DeltaLastID is a position in the market delta feed, for catching up over REST with
-	// client.Markets.Delta.
+	// DeltaLastID is a recent position in the market delta feed when this update was sent. It
+	// is not this update's own position, so do not resume Markets.Delta from it.
 	DeltaLastID string
 	// Meta is the meta object of the update.
 	Meta StreamMeta
@@ -517,6 +562,12 @@ func (h *frameHead) message(base frameBase, v1 bool) (StreamMessage, error) {
 		return &SnapshotCompleteFrame{frameBase: base, ID: h.ID, Sequence: h.Sequence, Channel: Channel(h.Channel), DeltaLastID: deltaLastID, Message: h.Message}, nil
 	case "snapshot_error":
 		return &SnapshotErrorFrame{frameBase: base, ID: h.ID, Code: h.Code, Message: h.Message, Sequence: h.Sequence}, nil
+	case "resync_hint":
+		if h.Type == "" {
+			data, err := payload[StreamResyncHint](h.Data)
+			return &ResyncHintMessage{frameBase: base, Meta: h.Meta, Data: data}, err
+		}
+		return &ResyncHintFrame{frameBase: base, ID: h.ID, Code: h.Code, Message: h.Message, Sequence: h.Sequence}, nil
 	case "resync_ack":
 		return &ResyncAckFrame{frameBase: base, ID: h.ID, Message: h.Message, Sequence: h.Sequence}, nil
 	case "resume_complete":

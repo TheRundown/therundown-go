@@ -21,6 +21,8 @@ var decodedAs = map[string]StreamMessage{
 	"snapshot_error":     &SnapshotErrorFrame{},
 	"resync_ack":         &ResyncAckFrame{},
 	"resume_complete":    &ResumeCompleteFrame{},
+	"resync_hint":        &ResyncHintFrame{},
+	"resync_hint.meta":   &ResyncHintMessage{},
 	"error":              &StreamErrorFrame{},
 	"usage":              &UsageMessage{},
 	"heartbeat":          &HeartbeatMessage{},
@@ -164,5 +166,48 @@ func TestFramesWithoutData(t *testing.T) {
 				t.Errorf("%s: Meta = %+v, want only the type", kind, meta)
 			}
 		}
+	}
+}
+
+// A resync_hint has two shapes, told apart by where the type is: a top-level type on the
+// multiplexed stream, and meta.type in an envelope on the markets stream. Fields the package does
+// not know are ignored.
+func TestResyncHintDecoding(t *testing.T) {
+	const (
+		mux      = `{"type":"resync_hint","id":"nba-markets","code":"history_tail_gap","message":"history tail dropped rows (queue_overflow); send resync or fetch REST snapshot/delta to catch up","sequence":812}`
+		markets  = `{"meta":{"type":"resync_hint","version":"v2","timestamp":1797440000,"timestamp_ms":1797440000123},"data":{"code":"history_tail_gap","reason":"queue_overflow","message":"history tail dropped rows; fetch REST snapshot/delta to catch up"}}`
+		extra    = `{"type":"resync_hint","id":"nba-markets","code":"history_tail_gap","message":"m","sequence":812,"delta_last_id":"10202586100","cursor":{"a":1}}`
+		extraEnv = `{"meta":{"type":"resync_hint","version":"v2","extra":true},"data":{"code":"c","reason":"r","message":"m","delta_last_id":"7"},"more":1}`
+	)
+	for _, frame := range []string{mux, extra} {
+		_, message := decodeFrame([]byte(frame), false)
+		hint, ok := message.(*ResyncHintFrame)
+		if !ok {
+			t.Fatalf("%s became a %T, want a *ResyncHintFrame", frame, message)
+		}
+		if hint.ID != "nba-markets" || hint.Code != "history_tail_gap" || hint.Sequence != 812 || hint.Message == "" || hint.MessageType() != "resync_hint" || string(hint.Raw()) != frame {
+			t.Errorf("hint = %+v", hint)
+		}
+	}
+	for _, frame := range []string{markets, extraEnv} {
+		for _, v1 := range []bool{false, true} {
+			_, message := decodeFrame([]byte(frame), v1)
+			hint, ok := message.(*ResyncHintMessage)
+			if !ok {
+				t.Fatalf("%s became a %T, want a *ResyncHintMessage", frame, message)
+			}
+			if hint.Meta.Type != "resync_hint" || hint.Data == nil || hint.Data.Code == "" || hint.Data.Reason == "" || hint.Data.Message == "" || hint.MessageType() != "resync_hint" || string(hint.Raw()) != frame {
+				t.Errorf("hint = %+v", hint)
+			}
+		}
+	}
+	_, message := decodeFrame([]byte(markets), false)
+	if hint := message.(*ResyncHintMessage); hint.Data.Code != "history_tail_gap" || hint.Data.Reason != "queue_overflow" {
+		t.Errorf("data = %+v", hint.Data)
+	}
+	// A wrongly typed field is kept as an unknown frame, as for every other type.
+	_, message = decodeFrame([]byte(`{"type":"resync_hint","id":7}`), false)
+	if _, ok := message.(*UnknownFrame); !ok {
+		t.Errorf("a bad frame became a %T", message)
 	}
 }

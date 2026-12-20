@@ -10,9 +10,11 @@ All notable changes to this package are recorded in this file. The format follow
 - `client.Odds.Dislocations`, `client.Odds.DislocationsForEvent` and `client.Odds.DislocationsByDate` for price differences between sportsbooks and exchanges, and `client.Odds.Sample` for the free sample.
 - `client.V1.Lines.Moneyline`, `Spread` and `Total` read a line's history page by page: their params have `Limit` and `Cursor`, and the responses have `Meta`. While `Meta.HasMore` is true, send the same request again with `Cursor` set to `Meta.NextCursor`.
 - `AvailableMarket` has `BookCount`: with `IncludeCounts`, the number of sportsbooks that price the market, from `client.Markets.Available` and `AvailableByDate`.
+- `resync_hint` is now typed: `ResyncHintFrame` on the multiplexed stream and `ResyncHintMessage` on the markets stream. Before, it arrived as `*UnknownFrame`.
 
 ### Changed
 
+- The docs of `LastDeltaID` and of `DeltaLastID` on deltas now say not to resume `Markets.Delta` from them. Resume from the `delta_last_id` of the last delta page you applied, or of a `snapshot_complete` once you applied the whole snapshot.
 - The descriptions of `Offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
 - Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
 - `MarketHistoryMeta` has no `MarketID`. The API never sent it.

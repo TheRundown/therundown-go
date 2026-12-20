@@ -256,9 +256,10 @@ func (m *MultiplexedStream) Close() error { return m.stream.Close() }
 // State returns where the stream is in its life.
 func (m *MultiplexedStream) State() StreamState { return m.stream.State() }
 
-// LastDeltaID returns the newest position in the market delta feed that the stream has seen,
-// or "" before the first one. After a reconnect, pass it to client.Markets.Delta to fetch the
-// price changes you missed.
+// LastDeltaID returns the newest market delta position the stream has seen on any message. It is
+// not a record of what reached you, so do not resume client.Markets.Delta from it. Resume from
+// your own checkpoint: the delta_last_id of the last delta page you fully applied, or of a
+// snapshot_complete once you applied the whole snapshot.
 func (m *MultiplexedStream) LastDeltaID() string {
 	m.mu.Lock()
 	defer m.mu.Unlock()

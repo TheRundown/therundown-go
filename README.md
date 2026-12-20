@@ -348,6 +348,8 @@ One message per price change, filtered by sport, event, market and sportsbook:
 	}
 ```
 
+On this stream, when the server may have missed some price updates, the hint arrives as a `*therundown.ResyncHintMessage`: load current prices over REST, or resume `client.Markets.Delta` from your checkpoint.
+
 ### Multiplexed stream
 
 One connection that carries several subscriptions: `markets`, `scores`, `plays`, `stats`, `live` and `futures`. Ask for a snapshot to receive the current state first, then live updates. Each kind of message is its own Go type, so a type switch tells them apart:
@@ -404,8 +406,8 @@ One connection that carries several subscriptions: `markets`, `scores`, `plays`,
 Good to know:
 
 - **Contexts.** The context you pass to `client.Stream.Markets` or `client.Stream.Multiplexed` bounds the wait for the first connection and nothing after it. The stream lives until you call `Close`. The context you pass to `Next` or `Messages` bounds that read.
-- **Reconnects.** After a reconnect the stream sends every subscription again. A `plays` subscription with `EventIDs` resumes from the last play it delivered, so no play is lost. For prices, `stream.LastDeltaID()` is the position to pass to `client.Markets.Delta` to fetch what you missed.
-- **Gaps.** Pass `therundown.OnStreamGap` to learn when a subscription skipped updates, then call `stream.Resync(id, nil)`.
+- **Reconnects.** After a reconnect the stream sends every subscription again. A `plays` subscription with `EventIDs` resumes from the last play it delivered, so no play is lost. For prices, resume `client.Markets.Delta` from your own checkpoint: the `delta_last_id` of the last delta page you fully applied, or of a `snapshot_complete` once you applied the whole snapshot (see [Polling for changes](#polling-for-changes), which pages `Markets.Delta` with `delta_last_id`, `has_more` and `reset_required`). Do not resume from `stream.LastDeltaID()`: it is the newest position the stream has seen, not a record of what reached you.
+- **Missed updates.** When the server may have missed some price updates, a `markets` or `futures` subscription gets a `*therundown.ResyncHintFrame` with its `ID`, and the connection stays open. For current prices, call `stream.Resync(id, nil)`; if the server refuses with `resync_cooldown`, load them over REST. For every change, resume `client.Markets.Delta` from your checkpoint, as after a reconnect. `therundown.OnStreamGap` reports a skipped `sub_sequence`, which is a different signal.
 - **When a stream ends.** `Next` and the `Messages` loop return an error when the stream cannot go on: `ErrAuthentication` or `ErrPermissionDenied` for a refused key or plan, `ErrRateLimit` when the plan's connection limit is reached, and a `*therundown.StreamClosedError` when the server says not to reconnect. A lost connection is not an error. The stream reconnects and the loop keeps waiting.
 - **Slow consumers.** Messages wait in a buffer while your loop is busy. If more than 65,536 pile up (`therundown.WithStreamBuffer` changes the number), the stream ends with `ErrStreamBufferOverflow`.
 - **Usage.** Pass `therundown.WithUsageInterval(60*time.Second)` to receive a usage message with your data point totals every 60 seconds.

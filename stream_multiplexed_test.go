@@ -500,3 +500,36 @@ func TestMultiplexedStreamFromManyGoroutines(t *testing.T) {
 		t.Errorf("the reader ended with %v, want ErrStreamClosed", err)
 	}
 }
+
+func resyncHintDelta(sub string, seq, subSeq int, deltaLastID string) string {
+	return fmt.Sprintf(`{"type":"delta","id":%q,"sequence":%d,"sub_sequence":%d,"delta_last_id":%q,"data":{"meta":{"type":"market_price"},"data":{}}}`, sub, seq, subSeq, deltaLastID)
+}
+
+// A resync_hint is a typed message. It is not a gap: the sub_sequence of the next delta is still
+// the next number.
+func TestResyncHintOnTheMultiplexedStream(t *testing.T) {
+	var gaps []StreamGap
+	m, conn, _ := newWSServer(t, nil).openMux(OnStreamGap(func(gap StreamGap) { gaps = append(gaps, gap) }))
+	conn.subscribe(m, "nba-markets", ChannelMarkets, nil)
+	next(t, m) // subscribed
+
+	conn.send(resyncHintDelta("nba-markets", 10, 1, "10202586100"))
+	next(t, m)
+	conn.send(resyncHintDelta("nba-markets", 11, 2, "10202586105"))
+	next(t, m)
+	conn.send(`{"type":"resync_hint","id":"nba-markets","code":"history_tail_gap","message":"history tail dropped rows (queue_overflow); send resync or fetch REST snapshot/delta to catch up","sequence":812}`)
+	hint, ok := next(t, m).(*ResyncHintFrame)
+	if !ok {
+		t.Fatal("the hint is not a *ResyncHintFrame")
+	}
+	if hint.ID != "nba-markets" || hint.Code != "history_tail_gap" || hint.Sequence != 812 || !strings.Contains(hint.Message, "queue_overflow") || hint.MessageType() != "resync_hint" {
+		t.Errorf("hint = %+v", hint)
+	}
+	conn.send(resyncHintDelta("nba-markets", 813, 3, "10202586112"))
+	if _, ok := next(t, m).(*MarketPriceDelta); !ok {
+		t.Error("the delta after the hint is not a *MarketPriceDelta")
+	}
+	if len(gaps) != 0 {
+		t.Errorf("OnStreamGap was called: %+v", gaps)
+	}
+}
