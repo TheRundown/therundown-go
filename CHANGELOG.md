@@ -6,7 +6,7 @@ All notable changes to this package are recorded in this file. The format follow
 
 ### Added
 
-- `OnResumeFailed` and `ResumeFailure`: the multiplexed stream tells you when it gave up on replaying the plays a plays subscription missed, with the subscription's ID and the positions the replay started from.
+- `OnResumeFailed` and `ResumeFailure`: the multiplexed stream tells you when it gave up on replaying the plays a plays subscription missed, with the subscription's ID and the positions the replay started from. The function is called once the subscription is live again, so a catch-up from REST can start then.
 - `client.Markets.HistoryAll` reads an event's whole price history page by page, and `MarketsHistoryParams` has a `Cursor`.
 - `client.Odds.Dislocations`, `client.Odds.DislocationsForEvent` and `client.Odds.DislocationsByDate` for price differences between sportsbooks and exchanges, and `client.Odds.Sample` for the free sample.
 - `client.V1.Lines.Moneyline`, `Spread` and `Total` read a line's history page by page: their params have `Limit` and `Cursor`, and the responses have `Meta`. While `Meta.HasMore` is true, send the same request again with `Cursor` set to `Meta.NextCursor`.

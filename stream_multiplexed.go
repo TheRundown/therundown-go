@@ -170,6 +170,8 @@ type registration struct {
 	resuming map[string]int64
 	// resumeFailures counts resume_failed closes in a row while a replay was under way.
 	resumeFailures int
+	// failure is a replay given up on, reported when the subscription is live again.
+	failure *ResumeFailure
 }
 
 // played moves the play cursor of an event forward, never back.
@@ -203,7 +205,8 @@ func (r *registration) settle(err error) {
 //
 // After a reconnect the stream subscribes again by itself. A plays subscription resumes from the
 // last play it delivered for each of its events. When the server cannot replay the plays it
-// missed, the stream gives up on that replay and calls the function set with OnResumeFailed.
+// missed, the stream gives up on that replay and calls the function set with OnResumeFailed once
+// the subscription is live again.
 //
 // A MultiplexedStream is safe for use by several goroutines.
 type MultiplexedStream struct {
@@ -493,13 +496,15 @@ func (m *MultiplexedStream) onConnected(conn *websocket.Conn, reconnected bool) 
 }
 
 // onDisconnected counts a failed replay against every plays subscription whose replay was under
-// way, since the close names none, and gives up on a replay that failed too often.
+// way, since the close names none, and gives up on a replay that failed too often. The failure
+// is reported once the subscription is live again, so that a catch-up from REST misses nothing
+// that the new subscription does not deliver.
 func (m *MultiplexedStream) onDisconnected(reason string) {
 	if !strings.HasPrefix(reason, "resume_failed") {
 		return
 	}
-	var failures []ResumeFailure
 	m.mu.Lock()
+	defer m.mu.Unlock()
 	for _, id := range m.order {
 		registered := m.subscriptions[id]
 		if registered.resuming == nil {
@@ -507,14 +512,9 @@ func (m *MultiplexedStream) onDisconnected(reason string) {
 		}
 		registered.resumeFailures++
 		if registered.resumeFailures >= maxResumeFailures {
-			failures = append(failures, ResumeFailure{ID: id, Cursors: registered.resuming})
+			failure := &ResumeFailure{ID: id, Cursors: registered.resuming}
 			registered.giveUpResume()
-		}
-	}
-	m.mu.Unlock()
-	if fn := m.stream.opt.onResumeFailed; fn != nil {
-		for _, failure := range failures {
-			fn(failure)
+			registered.failure = failure
 		}
 	}
 }
@@ -535,13 +535,18 @@ func (m *MultiplexedStream) onEnded(err error) {
 
 // onFrame follows the subscriptions through the frames the server sends.
 func (m *MultiplexedStream) onFrame(head *frameHead, message StreamMessage) {
-	if gap := m.follow(head, message); gap != nil && m.stream.opt.onGap != nil {
+	gap, failure := m.follow(head, message)
+	if gap != nil && m.stream.opt.onGap != nil {
 		m.stream.opt.onGap(*gap)
+	}
+	if failure != nil && m.stream.opt.onResumeFailed != nil {
+		m.stream.opt.onResumeFailed(*failure)
 	}
 }
 
-// follow keeps the books for one frame. It returns the gap when updates were missed.
-func (m *MultiplexedStream) follow(head *frameHead, message StreamMessage) *StreamGap {
+// follow keeps the books for one frame. It returns the gap when updates were missed, and a
+// given-up replay to report once its subscription is live again.
+func (m *MultiplexedStream) follow(head *frameHead, message StreamMessage) (*StreamGap, *ResumeFailure) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if id := string(head.DeltaLastID); id != "" {
@@ -549,7 +554,7 @@ func (m *MultiplexedStream) follow(head *frameHead, message StreamMessage) *Stre
 	}
 	registered := m.subscriptions[head.ID]
 	if registered == nil {
-		return nil
+		return nil, nil
 	}
 	switch head.kind {
 	case "delta":
@@ -560,11 +565,14 @@ func (m *MultiplexedStream) follow(head *frameHead, message StreamMessage) *Stre
 			last := registered.lastSubSequence
 			registered.lastSubSequence = head.SubSequence
 			if last > 0 && head.SubSequence != last+1 {
-				return &StreamGap{ID: registered.id, Expected: last + 1, Received: head.SubSequence}
+				return &StreamGap{ID: registered.id, Expected: last + 1, Received: head.SubSequence}, nil
 			}
 		}
 	case "subscribed":
 		registered.settle(nil)
+		failure := registered.failure
+		registered.failure = nil
+		return nil, failure
 	case "error":
 		// An error about a subscription the server has accepted does not end it.
 		if !registered.answered {
@@ -579,5 +587,5 @@ func (m *MultiplexedStream) follow(head *frameHead, message StreamMessage) *Stre
 			registered.played(event, sequence)
 		}
 	}
-	return nil
+	return nil, nil
 }
