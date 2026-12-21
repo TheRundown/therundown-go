@@ -587,6 +587,36 @@ func TestAReplayCountsAsFailedHoweverTheConnectionEnds(t *testing.T) {
 	}
 }
 
+func TestAReplayCutShortResumesFromTheNewerPositionOfEachEvent(t *testing.T) {
+	failures := make(chan ResumeFailure, 8)
+	server := newWSServer(t, nil)
+	m, conn, _ := server.openMux(OnResumeFailed(func(f ResumeFailure) { failures <- f }))
+	conn.subscribe(m, "p", ChannelPlays, &SubscriptionParams{ResumePlays: map[string]int64{"a": 7, "b": 11}})
+	next(t, m)
+	// The replay delivers a play of a, then the connection ends before b and resume_complete.
+	conn.send(delta("p", 1, "play", `{"event_id":"a","sequence":8}`))
+	next(t, m)
+	conn.CloseNow()
+	// That was progress. Then two ends in a row without a new play give the replay up.
+	for range 2 {
+		conn = server.next()
+		if got, want := conn.next(), `{"action":"subscribe","id":"p","channel":"plays","params":{"resume":{"plays":{"a":8,"b":11}}}}`; got != want {
+			t.Errorf("the client sent %s\n        want %s", got, want)
+		}
+		conn.CloseNow()
+	}
+	conn = server.next()
+	if got, want := conn.next(), `{"action":"subscribe","id":"p","channel":"plays","params":{"event_ids":["a","b"]}}`; got != want {
+		t.Errorf("after the give-up the client sent %s\n        want %s", got, want)
+	}
+	conn.send(`{"type":"subscribed","id":"p"}`)
+	next(t, m)
+	want := []ResumeFailure{{ID: "p", Cursors: map[string]int64{"a": 8, "b": 11}}}
+	if got := drain(failures); !reflect.DeepEqual(got, want) {
+		t.Errorf("OnResumeFailed got %+v, want %+v", got, want)
+	}
+}
+
 func TestClosingInOnResumeFailedEndsTheStream(t *testing.T) {
 	var m *MultiplexedStream
 	server := newWSServer(t, nil)
