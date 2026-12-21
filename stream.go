@@ -275,9 +275,9 @@ func OnStreamGap(fn func(StreamGap)) StreamOption {
 // multiplexed stream missed could not be replayed: twice in a row the connection ended before
 // the subscription's resume_complete, with no replayed play. The server closes such a connection
 // with resume_failed:reconnect_and_retry, but that reason does not always arrive, so any end
-// counts except the closes the server plans (server_draining, ...:reconnect_normally). The stream
-// then subscribes it again without ResumePlays, with its events in EventIDs, and calls the
-// function once that subscribe's subscribed arrives. Plays after Cursors may be missing: read
+// counts except the closes the server plans (server_draining, server_shutdown,
+// ...:reconnect_normally). The stream then subscribes it again without ResumePlays, with its
+// events in EventIDs, and calls the function once that subscribe's subscribed arrives. Plays after Cursors may be missing: read
 // them then, as https://docs.therundown.io/api-reference/v2/websocket#when-a-plays-resume-fails
 // describes. The function runs on the stream's own goroutine, so it must not block.
 func OnResumeFailed(fn func(ResumeFailure)) StreamOption {
