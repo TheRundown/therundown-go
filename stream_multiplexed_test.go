@@ -526,6 +526,66 @@ func TestOnlyReplaysUnderWayCount(t *testing.T) {
 	}
 }
 
+func TestAReplayCountsAsFailedHoweverTheConnectionEnds(t *testing.T) {
+	failures := make(chan ResumeFailure, 8)
+	server := newWSServer(t, func(n int, w http.ResponseWriter, r *http.Request) bool {
+		// The attempt after the first end with no reason is refused.
+		if n == 4 {
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			return true
+		}
+		return false
+	})
+	m, conn, _ := server.openMux(OnResumeFailed(func(f ResumeFailure) { failures <- f }))
+	_, sent := conn.subscribe(m, "p", ChannelPlays, &SubscriptionParams{ResumePlays: map[string]int64{"e1": 5}})
+	next(t, m)
+	resumed := `{"action":"subscribe","id":"p","channel":"plays","params":{"resume":{"plays":{"e1":7}}}}`
+	// Each step ends the connection, then checks what the next one sends.
+	for i, step := range []struct {
+		end  func()
+		want string
+	}{
+		// Closes the server plans do not count.
+		{func() { conn.end(websocket.StatusNormalClosure, "max_lifetime:reconnect_normally") }, sent},
+		{func() { conn.end(websocket.StatusGoingAway, "server_draining") }, sent},
+		// A connection that ends with no reason counts, because the reason can be lost. The
+		// attempt after it is refused, and that does not count a second time.
+		{func() { conn.CloseNow() }, sent},
+		// A replayed play is progress, so the count starts again from the new position.
+		{func() {
+			conn.send(delta("p", 1, "play", `{"event_id":"e1","sequence":7}`))
+			next(t, m)
+			conn.CloseNow()
+		}, resumed},
+		{func() { conn.CloseNow() }, resumed},
+	} {
+		step.end()
+		conn = server.next()
+		if got := conn.next(); got != step.want {
+			t.Errorf("step %d: the client sent %s\n        want %s", i+1, got, step.want)
+		}
+	}
+	if got := drain(failures); len(got) != 0 {
+		t.Errorf("OnResumeFailed got %+v too early", got)
+	}
+	// A second end in a row with no progress gives the replay up.
+	conn.CloseNow()
+	conn = server.next()
+	if got, want := conn.next(), `{"action":"subscribe","id":"p","channel":"plays","params":{"event_ids":["e1"]}}`; got != want {
+		t.Errorf("after the give-up the client sent %s\n        want %s", got, want)
+	}
+	conn.send(`{"type":"subscribed","id":"p"}`)
+	next(t, m)
+	want := []ResumeFailure{{ID: "p", Cursors: map[string]int64{"e1": 7}}}
+	if got := drain(failures); !reflect.DeepEqual(got, want) {
+		t.Errorf("OnResumeFailed got %+v, want %+v", got, want)
+	}
+	// Seven connections and the refused attempt.
+	if n := server.requests.Load(); n != 8 {
+		t.Errorf("%d connection requests, want 8", n)
+	}
+}
+
 func TestClosingInOnResumeFailedEndsTheStream(t *testing.T) {
 	var m *MultiplexedStream
 	server := newWSServer(t, nil)

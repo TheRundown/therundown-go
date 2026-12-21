@@ -271,13 +271,15 @@ func OnStreamGap(fn func(StreamGap)) StreamOption {
 	return func(c *streamConfig) { c.onGap = fn }
 }
 
-// OnResumeFailed sets a function to call when the server could not replay the plays that a plays
-// subscription on the multiplexed stream missed: twice in a row it closed the stream with
-// resume_failed:reconnect_and_retry before the subscription's resume_complete. The stream then
-// subscribes it again without ResumePlays, with its events in EventIDs, and calls the function
-// once that subscribe's subscribed arrives. Plays after Cursors may be missing: read them then,
-// as https://docs.therundown.io/api-reference/v2/websocket#when-a-plays-resume-fails describes.
-// The function runs on the stream's own goroutine, so it must not block.
+// OnResumeFailed sets a function to call when the plays that a plays subscription on the
+// multiplexed stream missed could not be replayed: twice in a row the connection ended before
+// the subscription's resume_complete, with no replayed play. The server closes such a connection
+// with resume_failed:reconnect_and_retry, but that reason does not always arrive, so any end
+// counts except the closes the server plans (server_draining, ...:reconnect_normally). The stream
+// then subscribes it again without ResumePlays, with its events in EventIDs, and calls the
+// function once that subscribe's subscribed arrives. Plays after Cursors may be missing: read
+// them then, as https://docs.therundown.io/api-reference/v2/websocket#when-a-plays-resume-fails
+// describes. The function runs on the stream's own goroutine, so it must not block.
 func OnResumeFailed(fn func(ResumeFailure)) StreamOption {
 	return func(c *streamConfig) { c.onResumeFailed = fn }
 }
