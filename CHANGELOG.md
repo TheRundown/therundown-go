@@ -23,7 +23,7 @@ All notable changes to this package are recorded in this file. The format follow
 
 ### Fixed
 
-- When the server cannot replay the plays a plays subscription missed, it closes the stream with `resume_failed:reconnect_and_retry`. The stream asked for the same replay on every reconnect, without end, and each time it sent the other subscriptions again, with snapshots that are billed again. It now gives up after two such closes in a row, subscribes again without `ResumePlays` and calls the function set with `OnResumeFailed`.
+- When the server cannot replay the plays a plays subscription missed, it closes the stream with `resume_failed:reconnect_and_retry`. The stream asked for the same replay on every reconnect, without end, and each time it sent the other subscriptions again, whose snapshots cost their data points again. It now gives up after two such closes in a row, subscribes again without `ResumePlays`, with the events in `EventIDs`, and calls the function set with `OnResumeFailed`.
 - A plays subscription made with `ResumePlays` and no `EventIDs` asked for the positions you passed on every reconnect, so plays came again. It now resumes from the last play it delivered.
 
 ## 1.0.0 - 2026-12-06
