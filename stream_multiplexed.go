@@ -468,13 +468,19 @@ func (m *MultiplexedStream) sendSubscribeLocked(registered *registration, afterR
 		// Without EventIDs, the events of the caller's ResumePlays are the subscription's.
 		events = slices.Sorted(maps.Keys(params.ResumePlays))
 	}
-	// Replay without loss needs a position for every subscribed event.
-	unknown := func(event string) bool { return registered.playCursors[event] == 0 }
-	if afterReconnect && registered.channel == ChannelPlays && len(events) > 0 && len(events) <= maxResumeEvents && !slices.ContainsFunc(events, unknown) {
+	// A replay needs a position for every subscribed event: for each, the later of the one the
+	// caller passed and the last play delivered, so that a replay cut short resumes from where it
+	// got to. Before any play, the caller's own parameters go as they are.
+	position := func(event string) int64 {
+		return max(registered.playCursors[event], registered.params.ResumePlays[event])
+	}
+	unknown := func(event string) bool { return position(event) == 0 }
+	if afterReconnect && registered.channel == ChannelPlays && len(registered.playCursors) > 0 &&
+		len(events) > 0 && len(events) <= maxResumeEvents && !slices.ContainsFunc(events, unknown) {
 		params.Snapshot, params.BeforeSequence, params.AfterSequence = false, nil, nil
 		params.ResumePlays = map[string]int64{}
 		for _, event := range events {
-			params.ResumePlays[event] = registered.playCursors[event]
+			params.ResumePlays[event] = position(event)
 		}
 	}
 	registered.resuming = nil
