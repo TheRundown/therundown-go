@@ -530,7 +530,7 @@ func TestAReplayCountsAsFailedHoweverTheConnectionEnds(t *testing.T) {
 	failures := make(chan ResumeFailure, 8)
 	server := newWSServer(t, func(n int, w http.ResponseWriter, r *http.Request) bool {
 		// The attempt after the first end with no reason is refused.
-		if n == 4 {
+		if n == 5 {
 			http.Error(w, "unavailable", http.StatusServiceUnavailable)
 			return true
 		}
@@ -548,6 +548,7 @@ func TestAReplayCountsAsFailedHoweverTheConnectionEnds(t *testing.T) {
 		// Closes the server plans do not count.
 		{func() { conn.end(websocket.StatusNormalClosure, "max_lifetime:reconnect_normally") }, sent},
 		{func() { conn.end(websocket.StatusGoingAway, "server_draining") }, sent},
+		{func() { conn.end(websocket.StatusGoingAway, "server_shutdown:retry_with_backoff") }, sent},
 		// A connection that ends with no reason counts, because the reason can be lost. The
 		// attempt after it is refused, and that does not count a second time.
 		{func() { conn.CloseNow() }, sent},
@@ -580,9 +581,9 @@ func TestAReplayCountsAsFailedHoweverTheConnectionEnds(t *testing.T) {
 	if got := drain(failures); !reflect.DeepEqual(got, want) {
 		t.Errorf("OnResumeFailed got %+v, want %+v", got, want)
 	}
-	// Seven connections and the refused attempt.
-	if n := server.requests.Load(); n != 8 {
-		t.Errorf("%d connection requests, want 8", n)
+	// Eight connections and the refused attempt.
+	if n := server.requests.Load(); n != 9 {
+		t.Errorf("%d connection requests, want 9", n)
 	}
 }
 

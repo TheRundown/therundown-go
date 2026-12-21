@@ -502,7 +502,8 @@ func (m *MultiplexedStream) onConnected(conn *websocket.Conn, reconnected bool) 
 // once the subscription is live again, so that a catch-up from REST misses nothing that the new
 // subscription does not deliver.
 func (m *MultiplexedStream) onDisconnected(reason string) {
-	planned := strings.HasSuffix(reason, ":reconnect_normally") || strings.HasPrefix(reason, "server_draining")
+	planned := strings.HasSuffix(reason, ":reconnect_normally") ||
+		strings.HasPrefix(reason, "server_draining") || strings.HasPrefix(reason, "server_shutdown")
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, id := range m.order {
