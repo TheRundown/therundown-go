@@ -6,6 +6,7 @@ All notable changes to this package are recorded in this file. The format follow
 
 ### Added
 
+- `OnResumeFailed` and `ResumeFailure`: the multiplexed stream tells you when it gave up on replaying the plays a plays subscription missed, with the subscription's ID and the positions the replay started from.
 - `client.Markets.HistoryAll` reads an event's whole price history page by page, and `MarketsHistoryParams` has a `Cursor`.
 - `client.Odds.Dislocations`, `client.Odds.DislocationsForEvent` and `client.Odds.DislocationsByDate` for price differences between sportsbooks and exchanges, and `client.Odds.Sample` for the free sample.
 - `client.V1.Lines.Moneyline`, `Spread` and `Total` read a line's history page by page: their params have `Limit` and `Cursor`, and the responses have `Meta`. While `Meta.HasMore` is true, send the same request again with `Cursor` set to `Meta.NextCursor`.
@@ -19,6 +20,11 @@ All notable changes to this package are recorded in this file. The format follow
 - Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
 - `MarketHistoryMeta` has no `MarketID`. The API never sent it.
 - The API description is the published one at docs `c18eb57`. About 100 descriptions change. Among them: responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more.
+
+### Fixed
+
+- When the server cannot replay the plays a plays subscription missed, it closes the stream with `resume_failed:reconnect_and_retry`. The stream asked for the same replay on every reconnect, without end, and each time it sent the other subscriptions again, with snapshots that are billed again. It now gives up after two such closes in a row, subscribes again without `ResumePlays` and calls the function set with `OnResumeFailed`.
+- A plays subscription made with `ResumePlays` and no `EventIDs` asked for the positions you passed on every reconnect, so plays came again. It now resumes from the last play it delivered.
 
 ## 1.0.0 - 2026-12-06
 

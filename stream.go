@@ -131,6 +131,15 @@ type StreamGap struct {
 	Received int64
 }
 
+// A ResumeFailure reports a plays subscription whose missed plays the server could not replay.
+// See OnResumeFailed.
+type ResumeFailure struct {
+	// ID is the subscription.
+	ID string
+	// Cursors holds the last play sequence per event that the replay started from.
+	Cursors map[string]int64
+}
+
 // A ReconnectConfig tunes how a stream reconnects after an unexpected close. A zero field keeps
 // its default.
 type ReconnectConfig struct {
@@ -158,6 +167,7 @@ type streamConfig struct {
 	onOpen           func(reconnected bool)
 	onClose          func(StreamCloseInfo)
 	onGap            func(StreamGap)
+	onResumeFailed   func(ResumeFailure)
 	// random returns a value in [0, 1) for jitter. It is a field so tests can replace it.
 	random func() float64
 	optionError
@@ -259,6 +269,16 @@ func OnStreamClose(fn func(StreamCloseInfo)) StreamOption {
 // snapshot. The function runs on the stream's own goroutine, so it must not block.
 func OnStreamGap(fn func(StreamGap)) StreamOption {
 	return func(c *streamConfig) { c.onGap = fn }
+}
+
+// OnResumeFailed sets a function to call when the server could not replay the plays that a plays
+// subscription on the multiplexed stream missed: twice in a row it closed the stream with
+// resume_failed:reconnect_and_retry before the subscription's resume_complete. The stream then
+// subscribes it again without ResumePlays, so plays after Cursors may be missing. Read them with
+// client.Events.Plays and AfterSequence. The function runs on the stream's own goroutine, so it
+// must not block.
+func OnResumeFailed(fn func(ResumeFailure)) StreamOption {
+	return func(c *streamConfig) { c.onResumeFailed = fn }
 }
 
 // MarketsStreamParams filters the markets stream. Leave every field unset to receive every game
@@ -622,6 +642,13 @@ func (s *Stream) run() {
 		s.mu.Unlock()
 		if ended {
 			return
+		}
+		if ending == nil && s.mux != nil {
+			s.mux.onDisconnected(event.reason)
+			// A callback that ran for the close can have closed the stream.
+			if s.ctx.Err() != nil {
+				return
+			}
 		}
 		if s.opt.onClose != nil {
 			s.opt.onClose(StreamCloseInfo{Code: event.code, Reason: event.reason, WillReconnect: ending == nil, RetryIn: delay})
