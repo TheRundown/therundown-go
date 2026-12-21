@@ -416,23 +416,36 @@ func TestAReplayTheServerCannotSendIsGivenUp(t *testing.T) {
 	conn.send(delta("p", 1, "play", `{"event_id":"e1","sequence":12}`))
 	next(t, m)
 	conn.CloseNow()
-	resumed := `{"action":"subscribe","id":"p","channel":"plays","params":{"event_ids":["e1"],"resume":{"plays":{"e1":12}}}}`
-	// After two failures it subscribes as at first, and a later reconnect asks for no replay.
-	for i, want := range []string{resumed, resumed, plays, plays} {
+	expect := func(want string) {
+		t.Helper()
 		conn = server.next()
 		// The other subscriptions come back each time.
 		if got := []string{conn.next(), conn.next()}; !slices.Equal(got, []string{markets, want}) {
-			t.Errorf("connection %d: the client sent %s\n        want %s", i+2, got, []string{markets, want})
-		}
-		if want == resumed {
-			conn.end(websocket.StatusNormalClosure, resumeFailed)
-		} else {
-			conn.CloseNow()
+			t.Errorf("the client sent %s\n        want %s", got, []string{markets, want})
 		}
 	}
+	for range 2 {
+		expect(`{"action":"subscribe","id":"p","channel":"plays","params":{"event_ids":["e1"],"resume":{"plays":{"e1":12}}}}`)
+		conn.end(websocket.StatusNormalClosure, resumeFailed)
+	}
+	// It subscribes as at first, and reports the failure once that subscription is live.
+	expect(plays)
+	if got := drain(failures); len(got) != 0 {
+		t.Errorf("OnResumeFailed got %+v before the subscription was live", got)
+	}
+	conn.send(`{"type":"subscribed","id":"p"}`)
+	next(t, m)
 	want := []ResumeFailure{{ID: "p", Cursors: map[string]int64{"e1": 12}}}
 	if got := drain(failures); !reflect.DeepEqual(got, want) {
 		t.Errorf("OnResumeFailed got %+v, want %+v", got, want)
+	}
+	// A later reconnect asks for no replay and reports nothing more.
+	conn.CloseNow()
+	expect(plays)
+	conn.send(`{"type":"subscribed","id":"p"}`)
+	next(t, m)
+	if got := drain(failures); len(got) != 0 {
+		t.Errorf("OnResumeFailed got %+v again", got)
 	}
 }
 
@@ -441,6 +454,7 @@ func TestAResumeYouPassedIsGivenUpTheSameWay(t *testing.T) {
 	server := newWSServer(t, nil)
 	m, conn, _ := server.openMux(OnResumeFailed(func(f ResumeFailure) { failures <- f }))
 	_, sent := conn.subscribe(m, "p", ChannelPlays, &SubscriptionParams{Limit: Int64(50), ResumePlays: map[string]int64{"e1": 5, "e2": 9}})
+	next(t, m)
 	conn.end(websocket.StatusNormalClosure, resumeFailed)
 	conn = server.next()
 	if got := conn.next(); got != sent {
@@ -452,6 +466,11 @@ func TestAResumeYouPassedIsGivenUpTheSameWay(t *testing.T) {
 	if got, want := conn.next(), `{"action":"subscribe","id":"p","channel":"plays","params":{"event_ids":["e1","e2"],"limit":50}}`; got != want {
 		t.Errorf("after two failures the client sent %s\n        want %s", got, want)
 	}
+	if got := drain(failures); len(got) != 0 {
+		t.Errorf("OnResumeFailed got %+v before the subscription was live", got)
+	}
+	conn.send(`{"type":"subscribed","id":"p"}`)
+	next(t, m)
 	want := []ResumeFailure{{ID: "p", Cursors: map[string]int64{"e1": 5, "e2": 9}}}
 	if got := drain(failures); !reflect.DeepEqual(got, want) {
 		t.Errorf("OnResumeFailed got %+v, want %+v", got, want)
@@ -490,8 +509,13 @@ func TestOnlyReplaysUnderWayCount(t *testing.T) {
 		if got := []string{conn.next(), conn.next()}; !slices.Equal(got, round.want) {
 			t.Errorf("connection %d: the client sent %s\n        want %s", i+2, got, round.want)
 		}
+		// The server accepts both, and completes the replays listed, before it fails the resume.
+		frames := []string{`{"type":"subscribed","id":"a"}`, `{"type":"subscribed","id":"b"}`}
 		for _, id := range round.completed {
-			conn.send(fmt.Sprintf(`{"type":"resume_complete","id":%q,"cursors":{}}`, id))
+			frames = append(frames, fmt.Sprintf(`{"type":"resume_complete","id":%q,"cursors":{}}`, id))
+		}
+		conn.send(frames...)
+		for range frames {
 			next(t, m)
 		}
 		conn.end(websocket.StatusNormalClosure, resumeFailed)
@@ -505,18 +529,17 @@ func TestOnlyReplaysUnderWayCount(t *testing.T) {
 func TestClosingInOnResumeFailedEndsTheStream(t *testing.T) {
 	var m *MultiplexedStream
 	server := newWSServer(t, nil)
-	m, conn, closes := server.openMux(OnResumeFailed(func(ResumeFailure) { m.Close() }))
+	m, conn, _ := server.openMux(OnResumeFailed(func(ResumeFailure) { m.Close() }))
 	conn.subscribe(m, "p", ChannelPlays, &SubscriptionParams{ResumePlays: map[string]int64{"e1": 5}})
-	conn.end(websocket.StatusNormalClosure, resumeFailed)
-	conn = server.next()
-	conn.next()
-	conn.end(websocket.StatusNormalClosure, resumeFailed)
-	receive(t, m.stream.finished, "the end of the stream")
-	if got := drain(closes); len(got) != 1 || got[0].Reason != resumeFailed || !got[0].WillReconnect {
-		t.Errorf("OnStreamClose got %+v, want only the first failure, which reconnects", got)
+	for range 2 {
+		conn.end(websocket.StatusNormalClosure, resumeFailed)
+		conn = server.next()
+		conn.next()
 	}
-	if n := server.requests.Load(); n != 2 {
-		t.Errorf("%d connection requests, want 2", n)
+	conn.send(`{"type":"subscribed","id":"p"}`)
+	receive(t, m.stream.finished, "the end of the stream")
+	if n := server.requests.Load(); n != 3 {
+		t.Errorf("%d connection requests, want 3", n)
 	}
 }
 
