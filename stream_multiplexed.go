@@ -20,6 +20,9 @@ import (
 // The most events a play subscription can resume in one request.
 const maxResumeEvents = 256
 
+// A replay that the server fails this many times in a row is given up.
+const maxResumeFailures = 2
+
 // SubscriptionParams holds the filters and options of a subscription on the multiplexed stream.
 // Each field notes the channels that read it. A channel ignores the rest.
 type SubscriptionParams struct {
@@ -75,10 +78,11 @@ type SubscriptionParams struct {
 	// AfterSequence returns plays after this sequence in a play snapshot. Channels: plays and
 	// live.
 	AfterSequence *int64
-	// ResumePlays replays the plays missed since a known position, without loss: a map of event
-	// ID to the last play sequence you processed. Channel: plays. It cannot be combined with
-	// Snapshot, BeforeSequence or AfterSequence. After a reconnect the stream fills this in by
-	// itself.
+	// ResumePlays replays the plays missed since a known position: a map of event ID to the last
+	// play sequence you processed. Channel: plays. It cannot be combined with Snapshot,
+	// BeforeSequence or AfterSequence. Without EventIDs, these events are the subscription's
+	// events. After a reconnect the stream fills this in by itself, and it gives up on a replay
+	// that the server cannot send: see OnResumeFailed.
 	ResumePlays map[string]int64
 }
 
@@ -161,6 +165,11 @@ type registration struct {
 	lastSubSequence int64
 	// playCursors holds the last play sequence seen per event, for replay after a reconnect.
 	playCursors map[string]int64
+	// resuming holds the positions of the replay asked for on this connection, until its
+	// resume_complete. It is nil when no replay is under way.
+	resuming map[string]int64
+	// resumeFailures counts resume_failed closes in a row while a replay was under way.
+	resumeFailures int
 }
 
 // played moves the play cursor of an event forward, never back.
@@ -168,6 +177,17 @@ func (r *registration) played(event string, sequence int64) {
 	if event != "" && sequence > r.playCursors[event] {
 		r.playCursors[event] = sequence
 	}
+}
+
+// giveUpResume stops asking for a replay. A ResumePlays from the caller goes, and its events stay
+// the filter. The positions go too, so that a later reconnect does not ask for the same replay.
+func (r *registration) giveUpResume() {
+	if r.params.ResumePlays != nil && len(r.params.EventIDs) == 0 {
+		r.params.EventIDs = slices.Sorted(maps.Keys(r.params.ResumePlays))
+	}
+	r.params.ResumePlays = nil
+	clear(r.playCursors)
+	r.resuming, r.resumeFailures = nil, 0
 }
 
 // settle gives a waiting Subscribe its result.
@@ -181,8 +201,9 @@ func (r *registration) settle(err error) {
 // A MultiplexedStream is the multiplexed stream (/api/v2/ws): several subscriptions over one
 // connection, with snapshots. Open it with client.Stream.Multiplexed.
 //
-// After a reconnect the stream subscribes again by itself. A plays subscription with EventIDs
-// resumes from the last play it delivered, so no play is lost.
+// After a reconnect the stream subscribes again by itself. A plays subscription resumes from the
+// last play it delivered for each of its events. When the server cannot replay the plays it
+// missed, the stream gives up on that replay and calls the function set with OnResumeFailed.
 //
 // A MultiplexedStream is safe for use by several goroutines.
 type MultiplexedStream struct {
@@ -440,6 +461,10 @@ func (m *MultiplexedStream) removeLocked(registered *registration, reason error)
 func (m *MultiplexedStream) sendSubscribeLocked(registered *registration, afterReconnect bool) {
 	params := registered.params
 	events := params.EventIDs
+	if len(events) == 0 {
+		// Without EventIDs, the events of the caller's ResumePlays are the subscription's.
+		events = slices.Sorted(maps.Keys(params.ResumePlays))
+	}
 	// Replay without loss needs a position for every subscribed event.
 	unknown := func(event string) bool { return registered.playCursors[event] == 0 }
 	if afterReconnect && registered.channel == ChannelPlays && len(events) > 0 && len(events) <= maxResumeEvents && !slices.ContainsFunc(events, unknown) {
@@ -448,6 +473,10 @@ func (m *MultiplexedStream) sendSubscribeLocked(registered *registration, afterR
 		for _, event := range events {
 			params.ResumePlays[event] = registered.playCursors[event]
 		}
+	}
+	registered.resuming = nil
+	if registered.channel == ChannelPlays && params.ResumePlays != nil {
+		registered.resuming = maps.Clone(params.ResumePlays)
 	}
 	registered.lastSubSequence = 0
 	send(m.conn, streamAction{Action: "subscribe", ID: registered.id, Channel: registered.channel, Params: params.wire()})
@@ -460,6 +489,33 @@ func (m *MultiplexedStream) onConnected(conn *websocket.Conn, reconnected bool) 
 	m.conn = conn
 	for _, id := range m.order {
 		m.sendSubscribeLocked(m.subscriptions[id], reconnected)
+	}
+}
+
+// onDisconnected counts a failed replay against every plays subscription whose replay was under
+// way, since the close names none, and gives up on a replay that failed too often.
+func (m *MultiplexedStream) onDisconnected(reason string) {
+	if !strings.HasPrefix(reason, "resume_failed") {
+		return
+	}
+	var failures []ResumeFailure
+	m.mu.Lock()
+	for _, id := range m.order {
+		registered := m.subscriptions[id]
+		if registered.resuming == nil {
+			continue
+		}
+		registered.resumeFailures++
+		if registered.resumeFailures >= maxResumeFailures {
+			failures = append(failures, ResumeFailure{ID: id, Cursors: registered.resuming})
+			registered.giveUpResume()
+		}
+	}
+	m.mu.Unlock()
+	if fn := m.stream.opt.onResumeFailed; fn != nil {
+		for _, failure := range failures {
+			fn(failure)
+		}
 	}
 }
 
@@ -518,6 +574,7 @@ func (m *MultiplexedStream) follow(head *frameHead, message StreamMessage) *Stre
 		// The server removed it, for example after a failed first snapshot.
 		m.removeLocked(registered, &StreamActionError{ID: registered.id, Message: cmp.Or(head.Message, "the server removed the subscription")})
 	case "resume_complete":
+		registered.resuming, registered.resumeFailures = nil, 0
 		for event, sequence := range head.Cursors {
 			registered.played(event, sequence)
 		}
