@@ -20,7 +20,7 @@ import (
 // The most events a play subscription can resume in one request.
 const maxResumeEvents = 256
 
-// A replay that the server fails this many times in a row is given up.
+// A replay that does not complete this many times in a row is given up.
 const maxResumeFailures = 2
 
 // SubscriptionParams holds the filters and options of a subscription on the multiplexed stream.
@@ -165,10 +165,10 @@ type registration struct {
 	lastSubSequence int64
 	// playCursors holds the last play sequence seen per event, for replay after a reconnect.
 	playCursors map[string]int64
-	// resuming holds the positions of the replay asked for on this connection, until its
-	// resume_complete. It is nil when no replay is under way.
+	// resuming holds the positions of the replay asked for on this connection, until it
+	// completes or the connection ends. It is nil when no replay is under way.
 	resuming map[string]int64
-	// resumeFailures counts resume_failed closes in a row while a replay was under way.
+	// resumeFailures counts replays in a row that ended without completing or progressing.
 	resumeFailures int
 	// failure is a replay given up on, reported when the subscription is live again.
 	failure *ResumeFailure
@@ -496,25 +496,39 @@ func (m *MultiplexedStream) onConnected(conn *websocket.Conn, reconnected bool) 
 }
 
 // onDisconnected counts a failed replay against every plays subscription whose replay was under
-// way, since the close names none, and gives up on a replay that failed too often. The failure
-// is reported once the subscription is live again, so that a catch-up from REST misses nothing
-// that the new subscription does not deliver.
+// way, and gives up on a replay that failed too often. A close the server plans says nothing
+// about a replay. Any other end counts: the close names no subscription, and its reason
+// (resume_failed:reconnect_and_retry) does not always reach the client. The failure is reported
+// once the subscription is live again, so that a catch-up from REST misses nothing that the new
+// subscription does not deliver.
 func (m *MultiplexedStream) onDisconnected(reason string) {
-	if !strings.HasPrefix(reason, "resume_failed") {
-		return
-	}
+	planned := strings.HasSuffix(reason, ":reconnect_normally") || strings.HasPrefix(reason, "server_draining")
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, id := range m.order {
 		registered := m.subscriptions[id]
-		if registered.resuming == nil {
+		cursors := registered.resuming
+		if cursors == nil {
 			continue
 		}
-		registered.resumeFailures++
+		// The replay ended with the connection, so an attempt that does not connect cannot count.
+		registered.resuming = nil
+		if planned {
+			continue
+		}
+		// A replay that delivered plays made progress, and the next one starts from there.
+		progressed := false
+		for event, sequence := range cursors {
+			progressed = progressed || registered.playCursors[event] > sequence
+		}
+		if progressed {
+			registered.resumeFailures = 0
+		} else {
+			registered.resumeFailures++
+		}
 		if registered.resumeFailures >= maxResumeFailures {
-			failure := &ResumeFailure{ID: id, Cursors: registered.resuming}
 			registered.giveUpResume()
-			registered.failure = failure
+			registered.failure = &ResumeFailure{ID: id, Cursors: cursors}
 		}
 	}
 }
