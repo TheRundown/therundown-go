@@ -126,14 +126,14 @@ var contractCases = []contractCase{
 	{"v2GetOutliersBySportAndDate", `GET /api/v2/sports/4/odds/outliers/2026-12-06?affiliate_id=25&odds_format=probability&offset=25&market_id=25&period_id=25&participant_id=25&participant_type=25&market_participant_id=25&side=under&line=2026&include_alternates=true&affiliate_ids=19,23&min_peers=25&sample_limit=25&limit=25`, func(c *Client) (any, *Response, error) {
 		return c.Odds.OutliersByDate(background, 4, "2026-12-06", 25, &OddsOutliersByDateParams{OddsFormat: "probability", Offset: Int64(25), MarketID: Int64(25), PeriodID: Int64(25), ParticipantID: Int64(25), ParticipantType: Int64(25), MarketParticipantID: Int64(25), Side: "under", Line: "2026", IncludeAlternates: Bool(true), AffiliateIDs: []int64{19, 23}, MinPeers: Int64(25), SampleLimit: Int64(25), Limit: Int64(25)})
 	}},
-	{"v2GetParlayBook", `POST /api/v2/odds/parlay-book?affiliate_ids=19,23 {"legs":[{"event_id":"evt-0","market_id":1},{"event_id":"evt-1","market_id":1}]}`, func(c *Client) (any, *Response, error) {
+	{"v2GetParlayBook", `POST /api/v2/odds/parlay-book?affiliate_ids=19,23 {"legs":[{"event_id":"6432d60d4acf36d10f0a5ed865b68d28","market_id":1,"participant_id":15,"period_id":0},{"event_id":"6432d60d4acf36d10f0a5ed865b68d28","line":"221.5","market_id":3,"participant_id":9,"period_id":0}],"limit":2}`, func(c *Client) (any, *Response, error) {
 		body := new(ParlayBookRequest)
-		mustDecode(`{"legs":[{"event_id":"evt-0","market_id":1},{"event_id":"evt-1","market_id":1}]}`, body)
+		mustDecode(`{"legs":[{"event_id":"6432d60d4acf36d10f0a5ed865b68d28","market_id":1,"participant_id":15,"period_id":0},{"event_id":"6432d60d4acf36d10f0a5ed865b68d28","line":"221.5","market_id":3,"participant_id":9,"period_id":0}],"limit":2}`, body)
 		return c.Odds.ParlayBook(background, body, &OddsParlayBookParams{AffiliateIDs: []int64{19, 23}})
 	}},
-	{"v2GetBestParlayBook", `POST /api/v2/parlays/best-book?affiliate_ids=19,23 {"legs":[{"event_id":"evt-0","market_id":1},{"event_id":"evt-1","market_id":1}]}`, func(c *Client) (any, *Response, error) {
+	{"v2GetBestParlayBook", `POST /api/v2/parlays/best-book?affiliate_ids=19,23 {"legs":[{"event_id":"6432d60d4acf36d10f0a5ed865b68d28","market_id":1,"participant_id":15,"period_id":0},{"event_id":"6432d60d4acf36d10f0a5ed865b68d28","line":"221.5","market_id":3,"participant_id":9,"period_id":0}],"limit":2}`, func(c *Client) (any, *Response, error) {
 		body := new(ParlayBookRequest)
-		mustDecode(`{"legs":[{"event_id":"evt-0","market_id":1},{"event_id":"evt-1","market_id":1}]}`, body)
+		mustDecode(`{"legs":[{"event_id":"6432d60d4acf36d10f0a5ed865b68d28","market_id":1,"participant_id":15,"period_id":0},{"event_id":"6432d60d4acf36d10f0a5ed865b68d28","line":"221.5","market_id":3,"participant_id":9,"period_id":0}],"limit":2}`, body)
 		return c.Odds.BestParlayBook(background, body, &OddsBestParlayBookParams{AffiliateIDs: []int64{19, 23}})
 	}},
 	{"v2GetFuturesForSport", `GET /api/v2/sports/4/futures?odds_format=probability&from=abc123&to=abc123&offset=25&limit=25&cursor=abc123&include_settled=true&market_ids=19,23&affiliate_ids=19,23&line_scope=main&include_live=true&hide_closed=true`, func(c *Client) (any, *Response, error) {

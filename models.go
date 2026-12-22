@@ -838,20 +838,20 @@ type DeltaMeta struct {
 	ResetRequired *bool `json:"reset_required,omitempty"`
 }
 
-// EventDeltaMeta holds response metadata, including continuation or snapshot information when
-// available.
+// EventDeltaMeta names the kind of change.
 type EventDeltaMeta struct {
-	// Kind of change, for example moneyline, spread, total or score, with period and live variants
-	// such as spread_live or moneyline_first_half.
+	// What changed: a line (moneyline, spread or total, with live and period variants such as
+	// moneyline_live or spread_first_half), a score, or an event (a game's start time or teams
+	// changed).
 	Type *string `json:"type,omitempty"`
 }
 
-// EventDelta is the raw delta producer envelope. Its object members vary by meta.type.
+// EventDelta is one change. The members of data depend on meta.type.
 type EventDelta struct {
-	// Response metadata, including continuation or snapshot information when available.
+	// Names the kind of change.
 	Meta *EventDeltaMeta `json:"meta,omitempty"`
-	// The change payload as structured JSON, not a JSON-encoded string. Its members vary by
-	// meta.type.
+	// The current values as structured JSON, not a JSON-encoded string. The members depend on
+	// meta.type. In a line entry, 0.0001 means that the sportsbook has no open line.
 	Data map[string]any `json:"data,omitempty"`
 }
 
@@ -1276,7 +1276,7 @@ type OddsPrice struct {
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
 	// Identifier of the team, player or other selection participant.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
-	// Numeric participant-kind identifier, when supplied.
+	// Numeric participant type, when supplied: 1 team, 2 player, 3 result (such as Over or Under).
 	ParticipantType *int64 `json:"participant_type,omitempty"`
 	// Market period identifier; 0 is full game.
 	PeriodID *int64 `json:"period_id,omitempty"`
@@ -1328,7 +1328,7 @@ type BestPricesRow struct {
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
 	// Identifier of the team, player or other selection participant.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
-	// Numeric participant-kind identifier, when supplied.
+	// Numeric participant type, when supplied: 1 team, 2 player, 3 result (such as Over or Under).
 	ParticipantType *int64 `json:"participant_type,omitempty"`
 	// Market period identifier; 0 is full game.
 	PeriodID *int64 `json:"period_id,omitempty"`
@@ -1356,7 +1356,7 @@ type BestPricesResponse struct {
 type ConsensusSide struct {
 	// Identifier of the team, player or other selection participant.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
-	// Numeric participant-kind identifier, when supplied.
+	// Numeric participant type, when supplied: 1 team, 2 player, 3 result (such as Over or Under).
 	ParticipantType *int64 `json:"participant_type,omitempty"`
 	// Identifier of the event-market participant row.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
@@ -1526,7 +1526,7 @@ type DislocationRow struct {
 	Side *string `json:"side,omitempty"`
 	// Participant identifier for the dislocated side.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
-	// Participant type identifier when present.
+	// Numeric participant type, when present: 1 team, 2 player, 3 result (such as Over or Under).
 	ParticipantType *int64 `json:"participant_type,omitempty"`
 	// Market participant identifier when present.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
@@ -1651,7 +1651,7 @@ type OutlierPrice struct {
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
 	// Identifier of the team, player or other selection participant.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
-	// Numeric participant-kind identifier, when supplied.
+	// Numeric participant type, when supplied: 1 team, 2 player, 3 result (such as Over or Under).
 	ParticipantType *int64 `json:"participant_type,omitempty"`
 	// Market period identifier; 0 is full game.
 	PeriodID *int64 `json:"period_id,omitempty"`
@@ -1733,9 +1733,11 @@ type ParlayLegRequest struct {
 	MarketID int64 `json:"market_id"`
 	// Optional market period identifier; defaults to 0 (full game) when omitted.
 	PeriodID *int64 `json:"period_id,omitempty"`
-	// Identifier of the team, player or other selection participant.
+	// The team, the player, or the Over or Under participant of a total. Send it with every leg.
+	// Without it, the API picks the participant that ranks best, usually the underdog on a
+	// moneyline.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
-	// Numeric participant-kind identifier, when supplied.
+	// Numeric participant type, when supplied: 1 team, 2 player, 3 result (such as Over or Under).
 	ParticipantType *int64 `json:"participant_type,omitempty"`
 	// Identifier of the event-market participant row.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
@@ -1851,10 +1853,11 @@ type FuturesProgressPhase struct {
 	Status *string `json:"status,omitempty"`
 	// Human-readable phase label, synthesized for display (never raw upstream text).
 	Label *string `json:"label,omitempty"`
-	// The unit current/total are counted in (e.g. round for golf).
+	// The unit current/total are counted in: round for golf, race for Formula 1, an empty string for
+	// league standings.
 	Unit *string `json:"unit,omitempty"`
-	// Current position within unit. null when there is no meaningful "current", for example a
-	// standings table between games.
+	// Current position within unit. null when there is no meaningful "current", for example in
+	// league standings.
 	Current *int64 `json:"current,omitempty"`
 	// Total unit count for the competition, when known; null otherwise.
 	Total *int64 `json:"total,omitempty"`
@@ -1867,22 +1870,27 @@ type FuturesProgressPhase struct {
 // (https://docs.therundown.io/guides/futures#competition-stats-progress) for the full field list
 // per kind.
 type FuturesProgress struct {
-	// Which document shape context/entries follow. Live today: stroke_play_leaderboard (golf) and
-	// league_standings (team-sport championships).
+	// Which document shape context/entries follow. Live today: stroke_play_leaderboard (golf),
+	// league_standings (team-sport championships) and championship_points_table (Formula 1). More
+	// kinds can be added.
 	Kind *string `json:"kind,omitempty"`
 	// When the document was last refreshed.
 	AsOf *string `json:"as_of,omitempty"`
 	// Current competition phase or stage.
 	Phase *FuturesProgressPhase `json:"phase,omitempty"`
 	// Kind-specific competition-wide state. stroke_play_leaderboard: cut_score, cut_count, purse,
-	// round, round_state. league_standings: an empty object today; standings context lives on each
-	// entry, not the shared block.
+	// round, round_state. league_standings: games_played, the most games any team has played.
+	// championship_points_table: races_run, races_total, canceled_races, calendar_entries_total,
+	// standings_races_total, calendar_all_races_final.
 	Context map[string]any `json:"context,omitempty"`
 	// Kind-specific ranked rows. stroke_play_leaderboard: participant_id, name, position, tied,
-	// score_to_par, today, thru, movement, country, total_strokes, round_state. league_standings:
-	// participant_id, name, rank, wins, losses, ties, win_pct, points, plus sport-specific fields
-	// such as conference, division, seed, games_behind, streak, and (soccer) goal_difference. Every
-	// field beyond the core set is optional and omitted when the source doesn't provide it.
+	// score_to_par, today, thru (a string), status, rounds, total_strokes, movement (negative means
+	// the golfer moved up), country. league_standings: participant_id, name, rank, wins, losses,
+	// win_pct and group_rank, plus fields that not every league has, such as ties, points,
+	// conference, division, seed, games_behind, streak, and (soccer) goal_difference.
+	// championship_points_table: participant_id, name, rank, points, wins, points_behind_leader,
+	// plus poles, starts, top5s and nationality where available. participant_id can be null for an
+	// entrant we can't match.
 	Entries []map[string]any `json:"entries,omitempty"`
 }
 
@@ -2916,9 +2924,11 @@ type V1LineTeam struct {
 type V1Line struct {
 	// Legacy line identifier used by the V1 line-history routes.
 	LineID *int64 `json:"line_id,omitempty"`
-	// Moneyline quotes for this period.
+	// Moneyline quotes for this period. null when the API can't confirm which team a price belongs
+	// to. This can happen in college basketball games at a neutral site.
 	Moneyline *V1Moneyline `json:"moneyline,omitempty"`
-	// Spread quotes for this period.
+	// Spread quotes for this period. null when the API can't confirm which team a price belongs to.
+	// This can happen in college basketball games at a neutral site.
 	Spread *V1Spread `json:"spread,omitempty"`
 	// Total quotes for this period.
 	Total *V1Total `json:"total,omitempty"`

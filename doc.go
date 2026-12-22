@@ -1,5 +1,5 @@
 // Package therundown is the official Go SDK for TheRundown sports data API: real-time odds from
-// 25+ sportsbooks, scores, schedules, player props, futures and live WebSocket streams.
+// 30+ books, scores, schedules, player props, futures and live WebSocket streams.
 //
 // # Getting started
 //
