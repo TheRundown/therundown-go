@@ -62,8 +62,8 @@ type EventsListParams struct {
 	// Canonical participant IDs. An absent value leaves the participant filter unset; the listing
 	// parses at most 99 IDs.
 	ParticipantIDs []int64
-	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-	// type filter.
+	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+	// and result work too. Other values are treated as no type filter.
 	ParticipantType ParticipantType
 	// Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
 	// BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
@@ -84,13 +84,19 @@ type EventsListParams struct {
 	// Event status strings to exclude.
 	ExcludeStatus []string
 	// all returns every line. main returns main lines, including closed main lines. main_line=true
-	// takes precedence and returns only open main lines. Default: all.
+	// takes precedence and returns only open main lines. Spreads and totals of games before
+	// September 8, 2026, and moneylines of games before May 19, 2026, are not marked as main lines,
+	// so main leaves them out. Default: all.
 	LineScope LineScope
-	// Only literal false stops auto-adding live twins of requested market IDs. Explicit live IDs
-	// remain requested and plan live-odds access still applies. Default: true.
+	// The API adds the in-play IDs of some markets
+	// (https://docs.therundown.io/reference/markets#which-in-play-ids-are-added-for-you) to
+	// market_ids, for example 41,42,43 for 1,2,3. It does not add them for quarters and most player
+	// props: request those yourself. Only the literal value false turns this off. In-play IDs that
+	// you send are kept, and plan live-odds access still applies. Default: true.
 	IncludeLive *bool
-	// Compatibility expansion hint. Repeat include=teams and/or include=all_periods; V2 retains its
-	// canonical event/market response structure.
+	// Accepted for compatibility, but has no effect here. V2 always returns the teams. For other
+	// periods, send their market IDs in market_ids, for example 4,5,6 for the first half (Starter
+	// and above).
 	Include []EventInclude
 }
 
@@ -120,8 +126,8 @@ type EventsListByDateParams struct {
 	// Canonical participant IDs. An absent value leaves the participant filter unset; the listing
 	// parses at most 99 IDs.
 	ParticipantIDs []int64
-	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-	// type filter.
+	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+	// and result work too. Other values are treated as no type filter.
 	ParticipantType ParticipantType
 	// Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
 	// BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
@@ -143,13 +149,19 @@ type EventsListByDateParams struct {
 	// Event status strings to exclude.
 	ExcludeStatus []string
 	// all returns every line. main returns main lines, including closed main lines. main_line=true
-	// takes precedence and returns only open main lines. Default: all.
+	// takes precedence and returns only open main lines. Spreads and totals of games before
+	// September 8, 2026, and moneylines of games before May 19, 2026, are not marked as main lines,
+	// so main leaves them out. Default: all.
 	LineScope LineScope
-	// Only literal false stops auto-adding live twins of requested market IDs. Explicit live IDs
-	// remain requested and plan live-odds access still applies. Default: true.
+	// The API adds the in-play IDs of some markets
+	// (https://docs.therundown.io/reference/markets#which-in-play-ids-are-added-for-you) to
+	// market_ids, for example 41,42,43 for 1,2,3. It does not add them for quarters and most player
+	// props: request those yourself. Only the literal value false turns this off. In-play IDs that
+	// you send are kept, and plan live-odds access still applies. Default: true.
 	IncludeLive *bool
-	// Compatibility expansion hint. Repeat include=teams and/or include=all_periods; V2 retains its
-	// canonical event/market response structure.
+	// Accepted for compatibility, but has no effect here. V2 always returns the teams. For other
+	// periods, send their market IDs in market_ids, for example 4,5,6 for the first half (Starter
+	// and above).
 	Include []EventInclude
 }
 
@@ -168,8 +180,8 @@ type EventsGetParams struct {
 	// Canonical participant IDs. An absent value leaves the participant filter unset; the listing
 	// parses at most 99 IDs.
 	ParticipantIDs []int64
-	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-	// type filter.
+	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+	// and result work too. Other values are treated as no type filter.
 	ParticipantType ParticipantType
 	// Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
 	// BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
@@ -183,10 +195,15 @@ type EventsGetParams struct {
 	// snapshots; an event can remain when no prices match. Default: false.
 	HideClosed *bool
 	// all returns every line. main returns main lines, including closed main lines. main_line=true
-	// takes precedence and returns only open main lines. Default: all.
+	// takes precedence and returns only open main lines. Spreads and totals of games before
+	// September 8, 2026, and moneylines of games before May 19, 2026, are not marked as main lines,
+	// so main leaves them out. Default: all.
 	LineScope LineScope
-	// Only literal false stops auto-adding live twins of requested market IDs. Explicit live IDs
-	// remain requested and plan live-odds access still applies. Default: true.
+	// The API adds the in-play IDs of some markets
+	// (https://docs.therundown.io/reference/markets#which-in-play-ids-are-added-for-you) to
+	// market_ids, for example 41,42,43 for 1,2,3. It does not add them for quarters and most player
+	// props: request those yourself. Only the literal value false turns this off. In-play IDs that
+	// you send are kept, and plan live-odds access still applies. Default: true.
 	IncludeLive *bool
 }
 
@@ -401,11 +418,11 @@ type MarketsAvailableParams struct {
 	// Canonical participant IDs. An absent value leaves the participant filter unset; the listing
 	// parses at most 99 IDs.
 	ParticipantIDs []int64
-	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-	// type filter.
+	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+	// and result work too. Other values are treated as no type filter.
 	ParticipantType ParticipantType
-	// Set to 1 to omit definitions without matching open prices; omitted or other values include
-	// closed-market definitions.
+	// Set to 1 or true to omit definitions without matching open prices; omitted or other values
+	// include closed-market definitions.
 	HideClosedMarkets *bool
 	// Set to 1 to add event_count, open_event_count and book_count to each market definition.
 	// Omitted and all other values keep the legacy response shape.
@@ -429,11 +446,11 @@ type MarketsAvailableByDateParams struct {
 	// Canonical participant IDs. An absent value leaves the participant filter unset; the listing
 	// parses at most 99 IDs.
 	ParticipantIDs []int64
-	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-	// type filter.
+	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+	// and result work too. Other values are treated as no type filter.
 	ParticipantType ParticipantType
-	// Set to 1 to omit definitions without matching open prices; omitted or other values include
-	// closed-market definitions.
+	// Set to 1 or true to omit definitions without matching open prices; omitted or other values
+	// include closed-market definitions.
 	HideClosedMarkets *bool
 	// Set to 1 to add event_count, open_event_count and book_count to each market definition.
 	// Omitted and all other values keep the legacy response shape.
@@ -461,8 +478,8 @@ type MarketsForEventParams struct {
 	// Canonical participant IDs. An absent value leaves the participant filter unset; the listing
 	// parses at most 99 IDs.
 	ParticipantIDs []int64
-	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-	// type filter.
+	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+	// and result work too. Other values are treated as no type filter.
 	ParticipantType ParticipantType
 	// Optional comma-separated affiliate IDs used to filter the price rows that determine which
 	// market definitions are returned. On this endpoint, 0 is an ordinary filter value, not the
@@ -612,8 +629,8 @@ type MarketsParticipantsParams struct {
 	// Canonical participant IDs. An absent value leaves the participant filter unset; the listing
 	// parses at most 99 IDs.
 	ParticipantIDs []int64
-	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-	// type filter.
+	// Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+	// and result work too. Other values are treated as no type filter.
 	ParticipantType ParticipantType
 }
 
@@ -679,7 +696,8 @@ type OddsBestLineParams struct {
 	IncludeAlternates *bool
 	// Sportsbook affiliate IDs to include.
 	AffiliateIDs []int64
-	// Maximum ranked prices to return. Default: 25.
+	// Maximum ranked prices to return. Every side of the market counts, so the default of 25 can
+	// leave out sportsbooks. To rank one side, add participant_id. To get more rows, raise limit.
 	Limit *int64
 	// After the requested market/period yields no eligible prices, allow an automatic retry against
 	// its catalog-declared live market twin only when period_id is entirely absent. Only literal
@@ -720,7 +738,8 @@ type OddsBestLineForEventParams struct {
 	IncludeAlternates *bool
 	// Sportsbook affiliate IDs to include.
 	AffiliateIDs []int64
-	// Maximum ranked prices to return. Default: 25.
+	// Maximum ranked prices to return. Every side of the market counts, so the default of 25 can
+	// leave out sportsbooks. To rank one side, add participant_id. To get more rows, raise limit.
 	Limit *int64
 	// After the requested market/period yields no eligible prices, allow an automatic retry against
 	// its catalog-declared live market twin only when period_id is entirely absent. Only literal
@@ -943,7 +962,8 @@ type OddsDislocationsParams struct {
 	// 50.
 	MinEdgeBps *int64
 	// Minimum liquidity_usd for exchange rows. With a value above 0, exchange rows below it or
-	// without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
+	// without a size are left out. Matchbook (16) and Onyx Odds (38) send no size, so set 0 to get
+	// their rows. Sportsbook rows are not filtered. Defaults to 100.
 	MinLiquidityUSD *float64
 	// Ranking order for returned dislocations. Defaults to edge (dislocation_bps descending).
 	Sort DislocationSort
@@ -982,7 +1002,8 @@ type OddsDislocationsForEventParams struct {
 	// Minimum positive probability dislocation in basis points. Defaults to 50.
 	MinEdgeBps *int64
 	// Minimum liquidity_usd for exchange rows. With a value above 0, exchange rows below it or
-	// without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
+	// without a size are left out. Matchbook (16) and Onyx Odds (38) send no size, so set 0 to get
+	// their rows. Sportsbook rows are not filtered. Defaults to 100.
 	MinLiquidityUSD *float64
 	// Ranking order for returned dislocations (edge, ev, profit). Defaults to edge.
 	Sort DislocationSort
@@ -1026,7 +1047,8 @@ type OddsDislocationsByDateParams struct {
 	// Minimum positive probability dislocation in basis points. Defaults to 50.
 	MinEdgeBps *int64
 	// Minimum liquidity_usd for exchange rows. With a value above 0, exchange rows below it or
-	// without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
+	// without a size are left out. Matchbook (16) and Onyx Odds (38) send no size, so set 0 to get
+	// their rows. Sportsbook rows are not filtered. Defaults to 100.
 	MinLiquidityUSD *float64
 	// Ranking order for returned dislocations (edge, ev, profit). Defaults to edge.
 	Sort DislocationSort
@@ -1058,7 +1080,7 @@ type OddsSteamersParams struct {
 	// Default: 0.
 	Offset *int64
 	// Lookback in minutes. Omitted, malformed or below 1 uses 5; values above 120 are capped at 120.
-	// Default: 5.
+	// A busy sport reaches the limit of 5,000 prices sooner. Default: 5.
 	WindowMinutes *int64
 	// Positive affiliate IDs, intersected with the caller's allowed books. Invalid or blank list
 	// entries are ignored.
@@ -1083,7 +1105,7 @@ type OddsSteamersByDateParams struct {
 	// Default: 0.
 	Offset *int64
 	// Lookback in minutes. Omitted, malformed or below 1 uses 5; values above 120 are capped at 120.
-	// Default: 5.
+	// A busy sport reaches the limit of 5,000 prices sooner. Default: 5.
 	WindowMinutes *int64
 	// Positive affiliate IDs, intersected with the caller's allowed books. Invalid or blank list
 	// entries are ignored.

@@ -836,6 +836,10 @@ type DeltaMeta struct {
 	// (HTTP 200, changes included) or sent one that is out of date (HTTP 409, no changes). After a
 	// 409, replace retained state from a new snapshot.
 	ResetRequired *bool `json:"reset_required,omitempty"`
+	// Sent only by the event delta endpoints. true when the response reached its limit and more
+	// changes are waiting after delta_last_id: send the next request right away. false when you are
+	// caught up.
+	HasMore *bool `json:"has_more,omitempty"`
 }
 
 // EventDeltaMeta names the kind of change.
@@ -1300,9 +1304,10 @@ type OddsPrice struct {
 	ClosedAt *string `json:"closed_at,omitempty"`
 	// UTC time the price document was indexed for odds discovery, when supplied.
 	IndexedAt *string `json:"indexed_at,omitempty"`
-	// Approximate USD resting-order depth reported by the venue (exchange-style sources only:
-	// Kalshi, Polymarket). Omitted entirely, never explicit null, when the venue does not report
-	// liquidity, which is every traditional sportsbook today.
+	// USD size or maximum stake that the source sends with this price. What it measures depends on
+	// the source, as listed in Liquidity and max stake
+	// (https://docs.therundown.io/api-reference/v2/websocket#liquidity-and-max-stake). Left out when
+	// the source sends none.
 	LiquidityUSD *float64 `json:"liquidity_usd,omitempty"`
 }
 
@@ -1312,7 +1317,8 @@ type BestPriceResponse struct {
 	Meta *OddsDiscoveryMeta `json:"meta,omitempty"`
 	// Highest-ranked matching open price; omitted when no eligible price is available.
 	Best *OddsPrice `json:"best,omitempty"`
-	// Ranked matching open prices, bounded by the applicable limit parameter.
+	// Matching open prices, best first, up to limit. Every side of the market counts, so the default
+	// of 25 can leave out sportsbooks.
 	All []*OddsPrice `json:"all,omitempty"`
 }
 
@@ -1675,9 +1681,10 @@ type OutlierPrice struct {
 	ClosedAt *string `json:"closed_at,omitempty"`
 	// UTC time the price document was indexed for odds discovery, when supplied.
 	IndexedAt *string `json:"indexed_at,omitempty"`
-	// Approximate USD resting-order depth reported by the venue (exchange-style sources only:
-	// Kalshi, Polymarket). Omitted entirely, never explicit null, when the venue does not report
-	// liquidity, which is every traditional sportsbook today.
+	// USD size or maximum stake that the source sends with this price. What it measures depends on
+	// the source, as listed in Liquidity and max stake
+	// (https://docs.therundown.io/api-reference/v2/websocket#liquidity-and-max-stake). Left out when
+	// the source sends none.
 	LiquidityUSD *float64 `json:"liquidity_usd,omitempty"`
 	// Mean raw implied probability of matching prices at other eligible books; this outlier peer
 	// measure is not the de-vigged consensus endpoint.
@@ -1826,9 +1833,10 @@ type FuturesEvent struct {
 	EventDate *string `json:"event_date,omitempty"`
 	// Settlement horizon: when the competition must have graded (interval end).
 	SettleBy *string `json:"settle_by,omitempty"`
-	// Event status. Season-long team competitions currently remain STATUS_SCHEDULED for the life of
-	// the board (live in-progress status for team seasons is not yet populated); short competitions
-	// like golf tournaments do transition to STATUS_IN_PROGRESS and STATUS_FINAL.
+	// Event status. The champion boards of most leagues, golf tournaments and some regular-season
+	// team boards move to STATUS_IN_PROGRESS when the competition starts. Division, conference and
+	// award boards stay STATUS_SCHEDULED until they are settled. Do not use this field to find open
+	// boards: a price without closed_at is open.
 	EventStatus *string `json:"event_status,omitempty"`
 	// Per-market settlement state, keyed by market ID. Empty ({}) until grading begins: a market
 	// with no entry has not entered grading.
@@ -1931,9 +1939,10 @@ type FuturesEventDetail struct {
 	EventDate *string `json:"event_date,omitempty"`
 	// Settlement horizon: when the competition must have graded (interval end).
 	SettleBy *string `json:"settle_by,omitempty"`
-	// Event status. Season-long team competitions currently remain STATUS_SCHEDULED for the life of
-	// the board (live in-progress status for team seasons is not yet populated); short competitions
-	// like golf tournaments do transition to STATUS_IN_PROGRESS and STATUS_FINAL.
+	// Event status. The champion boards of most leagues, golf tournaments and some regular-season
+	// team boards move to STATUS_IN_PROGRESS when the competition starts. Division, conference and
+	// award boards stay STATUS_SCHEDULED until they are settled. Do not use this field to find open
+	// boards: a price without closed_at is open.
 	EventStatus *string `json:"event_status,omitempty"`
 	// Per-market settlement state, keyed by market ID. Empty ({}) until grading begins: a market
 	// with no entry has not entered grading.

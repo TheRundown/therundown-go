@@ -11,10 +11,9 @@ type EventsService service
 // List gets events with markets for a sport and date.
 //
 // Returns events with full market/odds data for the specified sport and date. This is the primary
-// endpoint for building odds screens. main_line=true also excludes closed prices while selecting
-// main lines. For known zero-delay access, this response's positive whole-integer
-// meta.delta_last_id can bootstrap /api/v2/markets/delta only when this response explicitly
-// reports X-Data-Delay-Seconds: 0.
+// endpoint for building odds screens. For several sports on one date, send one request to GET
+// /api/v2/sports/events/{date} with sport_ids and main_line=true instead of one request per
+// sport. Every plan limits the requests per second, and a Free key can send one.
 //
 // Arguments:
 //
@@ -64,9 +63,9 @@ func (s *EventsService) List(ctx context.Context, sportID int64, date string, pa
 // Returns event snapshots across the requested sports for one date, including scores, teams and
 // matching market prices. Name the sports, markets and books you need with sport_ids, market_ids
 // and affiliate_ids: without these filters a busy day can return several megabytes and take more
-// than 10 seconds. Omit sport_ids to select all game sports in the one-day window;
-// futures/competition events use the futures endpoints. The normal plan event cap applies
-// independently per sport.
+// than 10 seconds. Set main_line=true unless you need alternate lines, which can be most of the
+// data points. For a finished day, set line_scope=main and include_live=false instead, because
+// main_line=true leaves out closed prices.
 //
 // Arguments:
 //

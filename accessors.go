@@ -2325,6 +2325,14 @@ func (d *DeltaMeta) GetResetRequired() bool {
 	return *d.ResetRequired
 }
 
+// GetHasMore returns HasMore, or the zero value when it is not set.
+func (d *DeltaMeta) GetHasMore() bool {
+	if d == nil || d.HasMore == nil {
+		return false
+	}
+	return *d.HasMore
+}
+
 // GetType returns Type, or the zero value when it is not set.
 func (e *EventDeltaMeta) GetType() string {
 	if e == nil || e.Type == nil {

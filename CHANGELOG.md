@@ -12,6 +12,7 @@ All notable changes to this package are recorded in this file. The format follow
 - `client.V1.Lines.Moneyline`, `Spread` and `Total` read a line's history page by page: their params have `Limit` and `Cursor`, and the responses have `Meta`. While `Meta.HasMore` is true, send the same request again with `Cursor` set to `Meta.NextCursor`.
 - `AvailableMarket` has `BookCount`: with `IncludeCounts`, the number of sportsbooks that price the market, from `client.Markets.Available` and `AvailableByDate`.
 - `resync_hint` is now typed: `ResyncHintFrame` on the multiplexed stream and `ResyncHintMessage` on the markets stream. Before, it arrived as `*UnknownFrame`.
+- `DeltaMeta` has `HasMore`: while it is true on `client.Events.Delta`, `client.V1.Events.Delta` or `client.V1.Events.DeltaV2`, more changes are waiting. Send the next request right away.
 
 ### Changed
 
@@ -19,7 +20,7 @@ All notable changes to this package are recorded in this file. The format follow
 - The descriptions of `Offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
 - Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
 - `MarketHistoryMeta` has no `MarketID`. The API never sent it.
-- The API description is the published one at docs `a5bd589`. About 180 descriptions change. Among them: responses that use no data points have no `X-Datapoints` header, a V1 line history page can hold fewer rows than the limit and still have more, and `Moneyline` and `Spread` of a `V1Line` can be `nil` in college basketball games at a neutral site.
+- The API description is the published one at docs `ff7be73`. About 210 descriptions change. Among them: `line_scope=main` has spreads and totals only for games from September 8, 2026 on, responses that use no data points have no `X-Datapoints` header, a V1 line history page can hold fewer rows than the limit and still have more, and `Moneyline` and `Spread` of a `V1Line` can be `nil` in college basketball games at a neutral site.
 
 ### Fixed
 
