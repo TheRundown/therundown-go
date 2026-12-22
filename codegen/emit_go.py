@@ -141,7 +141,7 @@ ACCESSORS_DOC = """// Accessors for every field of every model. Each is safe to 
 # What ends the noun at the start of a description.
 _BOUNDARY = re.compile(r" (for|of|with|in|on|at|that|from|to|by|when|containing|used|associated)\b")
 # What goes between a type's name and a description that starts with one of these words.
-_LEADS = {"A": "is ", "An": "is ", "The": "is ", "One": "is ", "Describes": "", "Marks": "", "Where": "says "}
+_LEADS = {"A": "is ", "An": "is ", "The": "is ", "One": "is ", "Describes": "", "Marks": "", "Names": "", "Where": "says "}
 
 
 def type_doc(name: str, doc: str) -> str:

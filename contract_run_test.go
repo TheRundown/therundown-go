@@ -46,7 +46,14 @@ func TestContract(t *testing.T) {
 			}
 			sent, contentType := request.Method+" "+target, ""
 			if request.body != "" {
-				sent, contentType = sent+" "+request.body, "application/json"
+				// Sorted by key, like the body in tc.request.
+				var body any
+				mustDecode(request.body, &body)
+				sorted, err := json.Marshal(body)
+				if err != nil {
+					t.Fatal(err)
+				}
+				sent, contentType = sent+" "+string(sorted), "application/json"
 			}
 			if sent != tc.request {
 				t.Errorf("request = %s\n   want %s", sent, tc.request)

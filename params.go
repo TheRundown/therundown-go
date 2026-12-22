@@ -662,9 +662,11 @@ type OddsBestLineParams struct {
 	// is not literal false, and the fully filtered original result is empty may the handler retry a
 	// declared live-market twin.
 	PeriodID *int64
-	// Participant to price.
+	// Participant to price. Without it, all participants are ranked together, and best can be either
+	// side. On a moneyline that is usually the underdog.
 	ParticipantID *int64
-	// Participant type identifier.
+	// Numeric participant type: 1 team, 2 player, 3 result. 0 or omission does not restrict the
+	// type.
 	ParticipantType *int64
 	// Exact market participant row to price.
 	MarketParticipantID *int64
@@ -701,9 +703,11 @@ type OddsBestLineForEventParams struct {
 	// is not literal false, and the fully filtered original result is empty may the handler retry a
 	// declared live-market twin.
 	PeriodID *int64
-	// Participant to price.
+	// Participant to price. Without it, all participants are ranked together, and best can be either
+	// side. On a moneyline that is usually the underdog.
 	ParticipantID *int64
-	// Participant type identifier.
+	// Numeric participant type: 1 team, 2 player, 3 result. 0 or omission does not restrict the
+	// type.
 	ParticipantType *int64
 	// Exact market participant row to price.
 	MarketParticipantID *int64
@@ -738,7 +742,8 @@ type OddsBestLinesParams struct {
 	PeriodID *int64
 	// Optional participant to price across all events on the date.
 	ParticipantID *int64
-	// Participant type identifier.
+	// Numeric participant type: 1 team, 2 player, 3 result. 0 or omission does not restrict the
+	// type.
 	ParticipantType *int64
 	// Exact market participant row to price.
 	MarketParticipantID *int64
@@ -1029,7 +1034,7 @@ type OddsDislocationsByDateParams struct {
 	Devig DevigMethod
 	// Minimum independent books required for consensus (3..20). Defaults to 3.
 	MinBooks *int64
-	// Raw candidate read cap. Missing/invalid/below 1 uses 10000; capped at 20000. Default: 10000.
+	// Has no effect on this route. Use limit to cap the number of rows.
 	SampleLimit *int64
 	// Maximum dislocation rows to return (1..1000). Defaults to 250. meta.as_of is the newest of all
 	// matching rows, also the ones past the limit.
@@ -1113,8 +1118,8 @@ type OddsOutliersParams struct {
 	// Optional exact participant ID. 0 or omission does not restrict participant. Applied only when
 	// market_id is supplied.
 	ParticipantID *int64
-	// Optional numeric participant type. 0 or omission does not restrict type. Applied only when
-	// market_id is supplied.
+	// Numeric participant type: 1 team, 2 player, 3 result. 0 or omission does not restrict the
+	// type. Applied only when market_id is supplied.
 	ParticipantType *int64
 	// Optional exact market participant ID. Applied only when market_id is supplied.
 	MarketParticipantID *int64
@@ -1163,8 +1168,8 @@ type OddsOutliersByDateParams struct {
 	// Optional exact participant ID. 0 or omission does not restrict participant. Applied only when
 	// market_id is supplied.
 	ParticipantID *int64
-	// Optional numeric participant type. 0 or omission does not restrict type. Applied only when
-	// market_id is supplied.
+	// Numeric participant type: 1 team, 2 player, 3 result. 0 or omission does not restrict the
+	// type. Applied only when market_id is supplied.
 	ParticipantType *int64
 	// Optional exact market participant ID. Applied only when market_id is supplied.
 	MarketParticipantID *int64
