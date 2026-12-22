@@ -224,10 +224,11 @@ func (s *V1EventsService) Closing(ctx context.Context, sportID int64, date strin
 // Delta gets event deltas (V1 format).
 //
 // Returns current V1 event snapshots for events whose data changed after the supplied event-delta
-// cursor. Use it to keep a retained V1 event view current. The cursor must be known and newer
-// than 30 minutes; the all-zero bootstrap cursor is not accepted here. Bootstrap with
-// /api/v1/deltaV2, then pass each response's meta.delta_last_id. One response covers at most 75
-// changed events.
+// cursor. Use it to keep a retained V1 event view current. Games without a V1 line are left out.
+// With affiliate_ids, so are games without a line from those sportsbooks, even if their score
+// changed. The cursor must be known and newer than 30 minutes; the all-zero bootstrap cursor is
+// not accepted here. Bootstrap with /api/v1/deltaV2, then pass each response's
+// meta.delta_last_id.
 //
 // Arguments:
 //
@@ -269,9 +270,8 @@ func (s *V1EventsService) Delta(ctx context.Context, lastID string, params *V1Ev
 // Returns the same entries as /api/v2/delta through the V1 path, one per change. meta.type names
 // what changed: a line (moneyline, spread or total, with live and period variants such as
 // moneyline_live or spread_first_half), a score, or an event (a game's start time or teams
-// changed). This is an event-delta stream, not the integer-cursor market price delta feed. The
-// all-zero cursor returns the current cursor with an empty deltas array; subsequently pass each
-// response's meta.delta_last_id.
+// changed). This is an event-delta stream, not the integer-cursor market price delta feed.
+// affiliate_ids filters the line entries only: score and event entries always come.
 //
 // Arguments:
 //
