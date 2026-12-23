@@ -251,7 +251,11 @@ type MultiplexedStream struct {
 //		case *therundown.EventsSnapshotFrame:
 //			fmt.Println(len(m.Data.GetEvents()), "events")
 //		case *therundown.MarketPriceDelta:
-//			fmt.Println(m.Data.GetLine(), m.Data.GetPrice())
+//			shown := m.Data.GetPrice()
+//			if m.Data.GetClosedAt() != "" {
+//				shown = "closed" // a closed line keeps its last price
+//			}
+//			fmt.Println(m.Data.GetLine(), shown)
 //		}
 //	}
 func (s *StreamService) Multiplexed(ctx context.Context, opts ...StreamOption) (*MultiplexedStream, error) {

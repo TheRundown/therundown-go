@@ -35,7 +35,11 @@ func run(ctx context.Context) error {
 		}
 		if price, ok := message.(*therundown.MarketPriceMessage); ok {
 			update := price.Data
-			fmt.Println(update.GetEventID(), update.GetMarketID(), update.GetAffiliateID(), update.GetLine(), update.GetPrice())
+			shown := update.GetPrice()
+			if update.GetClosedAt() != "" {
+				shown = "closed" // a closed line keeps its last price
+			}
+			fmt.Println(update.GetEventID(), update.GetMarketID(), update.GetAffiliateID(), update.GetLine(), shown)
 			count++
 			if count == 10 {
 				break
