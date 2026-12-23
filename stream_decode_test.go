@@ -202,8 +202,8 @@ func TestResyncHintDecoding(t *testing.T) {
 		}
 	}
 	_, message := decodeFrame([]byte(markets), false)
-	if hint := message.(*ResyncHintMessage); hint.Data.Code != "history_tail_gap" || hint.Data.Reason != "queue_overflow" {
-		t.Errorf("data = %+v", hint.Data)
+	if hint := message.(*ResyncHintMessage); hint.Data.Code != "history_tail_gap" || hint.Data.Reason != "queue_overflow" || hint.Meta.TimestampMS != 1797440000123 {
+		t.Errorf("hint = %+v", hint)
 	}
 	// A wrongly typed field is kept as an unknown frame, as for every other type.
 	_, message = decodeFrame([]byte(`{"type":"resync_hint","id":7}`), false)

@@ -13,6 +13,7 @@ All notable changes to this package are recorded in this file. The format follow
 - `AvailableMarket` has `BookCount`: with `IncludeCounts`, the number of sportsbooks that price the market, from `client.Markets.Available` and `AvailableByDate`.
 - `resync_hint` is now typed: `ResyncHintFrame` on the multiplexed stream and `ResyncHintMessage` on the markets stream. Before, it arrived as `*UnknownFrame`.
 - `DeltaMeta` has `HasMore`: while it is true on `client.Events.Delta`, `client.V1.Events.Delta` or `client.V1.Events.DeltaV2`, more changes are waiting. Send the next request right away.
+- `StreamMeta` has `TimestampMS`: when the server published the message, in Unix milliseconds. Compare it with your clock to see whether your program keeps up.
 
 ### Changed
 

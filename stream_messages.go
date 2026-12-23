@@ -53,6 +53,9 @@ type StreamMeta struct {
 	Version string `json:"version,omitempty"`
 	// Timestamp is when the server produced the message, in Unix seconds.
 	Timestamp int64 `json:"timestamp,omitempty"`
+	// TimestampMS is the same in Unix milliseconds. Compare it with your clock to see whether your
+	// program keeps up. Heartbeat and usage messages leave it out.
+	TimestampMS int64 `json:"timestamp_ms,omitempty"`
 }
 
 // A MarketPriceMessage is one price change. The markets stream and the V1 stream deliver it.
