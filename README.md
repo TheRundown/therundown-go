@@ -231,10 +231,16 @@ Load prices once, then ask only for what changed since. The first call hands you
 		if i == 10 {
 			break
 		}
-		fmt.Println(change.GetParticipantName(), change.GetLine(), change.GetPreviousPrice(), "->", change.GetPrice())
+		shown := change.GetPrice()
+		if change.GetClosedAt() != "" {
+			shown = "closed" // a closed line keeps its last price
+		}
+		fmt.Println(change.GetParticipantName(), change.GetLine(), change.GetPreviousPrice(), "->", shown)
 	}
 	fmt.Println("more waiting:", changes.GetMeta().GetHasMore())
 ```
+
+A row with `closed_at` reports a line that closed. It still carries the last price.
 
 For the next call pass the `DeltaLastID` and the `AffiliateVisibilityToken` from `changes.GetMeta()`. While `HasMore` is true, more rows are waiting. If `ResetRequired` is true, load a fresh snapshot and start from its cursor. Start polling from a snapshot only when the snapshot's `resp.DataDelaySeconds()` is 0. To have changes pushed to you instead, use the [WebSocket streams](#websocket-streams).
 
@@ -339,7 +345,11 @@ One message per price change, filtered by sport, event, market and sportsbook:
 		}
 		if price, ok := message.(*therundown.MarketPriceMessage); ok {
 			update := price.Data
-			fmt.Println(update.GetEventID(), update.GetMarketID(), update.GetAffiliateID(), update.GetLine(), update.GetPrice())
+			shown := update.GetPrice()
+			if update.GetClosedAt() != "" {
+				shown = "closed" // a closed line keeps its last price
+			}
+			fmt.Println(update.GetEventID(), update.GetMarketID(), update.GetAffiliateID(), update.GetLine(), shown)
 			count++
 			if count == 10 {
 				break
@@ -347,6 +357,8 @@ One message per price change, filtered by sport, event, market and sportsbook:
 		}
 	}
 ```
+
+A closed line keeps its last price, so check `GetClosedAt()` first.
 
 When the server may have missed some price updates, this stream delivers a `*therundown.ResyncHintMessage` and stays open. Load the current prices over REST. To get every change you missed, read `client.Markets.Delta` from your checkpoint (see [Catch up on every change](#catch-up-on-every-change)). This stream carries no cursor, so start your checkpoint from a REST events snapshot.
 
@@ -392,7 +404,11 @@ One connection that carries several subscriptions: `markets`, `scores`, `plays`,
 		case *therundown.ScoreDelta:
 			fmt.Println("score:", m.Data.GetEventID(), m.Data.GetScoreAway(), m.Data.GetScoreHome(), m.Data.GetDisplayClock())
 		case *therundown.MarketPriceDelta:
-			fmt.Println("price:", m.Data.GetEventID(), m.Data.GetMarketID(), m.Data.GetLine(), m.Data.GetPrice())
+			shown := m.Data.GetPrice()
+			if m.Data.GetClosedAt() != "" {
+				shown = "closed" // a closed line keeps its last price
+			}
+			fmt.Println("price:", m.Data.GetEventID(), m.Data.GetMarketID(), m.Data.GetLine(), shown)
 			updates++
 			if updates == 10 {
 				return nil

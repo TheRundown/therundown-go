@@ -345,7 +345,11 @@ type V1StreamParams struct {
 //			return err
 //		}
 //		if price, ok := message.(*therundown.MarketPriceMessage); ok {
-//			fmt.Println(price.Data.GetEventID(), price.Data.GetLine(), price.Data.GetPrice())
+//			shown := price.Data.GetPrice()
+//			if price.Data.GetClosedAt() != "" {
+//				shown = "closed" // a closed line keeps its last price
+//			}
+//			fmt.Println(price.Data.GetEventID(), price.Data.GetLine(), shown)
 //		}
 //	}
 func (s *StreamService) Markets(ctx context.Context, params *MarketsStreamParams, opts ...StreamOption) (*Stream, error) {

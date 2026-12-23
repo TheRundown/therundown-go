@@ -57,7 +57,11 @@ func run(ctx context.Context) error {
 		case *therundown.ScoreDelta:
 			fmt.Println("score:", m.Data.GetEventID(), m.Data.GetScoreAway(), m.Data.GetScoreHome(), m.Data.GetDisplayClock())
 		case *therundown.MarketPriceDelta:
-			fmt.Println("price:", m.Data.GetEventID(), m.Data.GetMarketID(), m.Data.GetLine(), m.Data.GetPrice())
+			shown := m.Data.GetPrice()
+			if m.Data.GetClosedAt() != "" {
+				shown = "closed" // a closed line keeps its last price
+			}
+			fmt.Println("price:", m.Data.GetEventID(), m.Data.GetMarketID(), m.Data.GetLine(), shown)
 			updates++
 			if updates == 10 {
 				return nil

@@ -50,7 +50,11 @@ func run(ctx context.Context) error {
 		if i == 10 {
 			break
 		}
-		fmt.Println(change.GetParticipantName(), change.GetLine(), change.GetPreviousPrice(), "->", change.GetPrice())
+		shown := change.GetPrice()
+		if change.GetClosedAt() != "" {
+			shown = "closed" // a closed line keeps its last price
+		}
+		fmt.Println(change.GetParticipantName(), change.GetLine(), change.GetPreviousPrice(), "->", shown)
 	}
 	fmt.Println("more waiting:", changes.GetMeta().GetHasMore())
 	return nil

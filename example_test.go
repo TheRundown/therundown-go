@@ -115,7 +115,11 @@ func ExampleMarketsService_Delta() {
 		log.Fatal(err)
 	}
 	for _, change := range changes.GetDeltas() {
-		fmt.Println(change.GetEventID(), change.GetLine(), change.GetPreviousPrice(), "->", change.GetPrice())
+		shown := change.GetPrice()
+		if change.GetClosedAt() != "" {
+			shown = "closed" // a closed line keeps its last price
+		}
+		fmt.Println(change.GetEventID(), change.GetLine(), change.GetPreviousPrice(), "->", shown)
 	}
 	fmt.Println("more waiting:", changes.GetMeta().GetHasMore())
 }
@@ -141,7 +145,11 @@ func ExampleStreamService_Markets() {
 			return
 		}
 		if price, ok := message.(*therundown.MarketPriceMessage); ok {
-			fmt.Println(price.Data.GetEventID(), price.Data.GetLine(), price.Data.GetPrice())
+			shown := price.Data.GetPrice()
+			if price.Data.GetClosedAt() != "" {
+				shown = "closed" // a closed line keeps its last price
+			}
+			fmt.Println(price.Data.GetEventID(), price.Data.GetLine(), shown)
 		}
 	}
 }

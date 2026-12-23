@@ -11,7 +11,11 @@ import (
 //
 //	switch m := message.(type) {
 //	case *therundown.MarketPriceMessage:
-//		fmt.Println(m.Data.GetEventID(), m.Data.GetLine(), m.Data.GetPrice())
+//		shown := m.Data.GetPrice()
+//		if m.Data.GetClosedAt() != "" {
+//			shown = "closed" // a closed line keeps its last price
+//		}
+//		fmt.Println(m.Data.GetEventID(), m.Data.GetLine(), shown)
 //	case *therundown.UsageMessage:
 //		fmt.Println(m.Data.GetRemaining(), "data points left")
 //	}
