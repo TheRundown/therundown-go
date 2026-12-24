@@ -2,7 +2,25 @@
 
 All notable changes to this package are recorded in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 2.0.0 - 2026-12-24
+
+The number is 2 because some types are gone, so the import path changes too. Methods and parameters of 1.0.0 work as before. If you use a plays subscription on the multiplexed stream, please upgrade: 1.0.0 can ask for a failed replay again and again, without end (see Fixed).
+
+### Upgrade from 1.0.0
+
+- The module path ends in `/v2`, as Go requires from version 2 on. Run `go get github.com/TheRundown/therundown-go/v2`, and add `/v2` to the import path in your files. The package name is still `therundown`.
+- Public odds, schedule and tournament events use the shared types. Every field is still there with the same name and type. If your code names one of the old types, use the new one:
+
+  | 1.0.0 | 2.0.0 |
+  |---|---|
+  | `PublicOddsScore`, `PublicTournamentScore`, `PublicScheduleEventScore`, `PublicScheduleFinalEventScore`, `PublicScheduleUpcomingEventScore` | `Score` |
+  | `PublicOddsSchedule`, `PublicTournamentSchedule`, `PublicScheduleEventSchedule`, `PublicScheduleFinalEventSchedule`, `PublicScheduleUpcomingEventSchedule` | `Schedule` |
+  | `PublicOddsTeam`, `PublicOddsNormalizedTeam`, `PublicTournamentTeam`, `PublicTournamentNormalizedTeam`, `PublicScheduleNormalizedTeam`, `PublicScheduleEventNormalizedTeam` | `TeamNormalized` |
+  | `PublicOddsConference`, `PublicScheduleConference`, `PublicScheduleEventConference` | `Conference` |
+  | `PublicOddsDivision`, `PublicScheduleDivision`, `PublicScheduleEventDivision` | `Division` |
+
+- `MarketHistoryMeta` has no `MarketID` and no `GetMarketID`. The API never sent it.
+- A `resync_hint` from a stream is a `*ResyncHintFrame` or a `*ResyncHintMessage`, no longer an `*UnknownFrame`. If your code looks for it among the unknown frames, add a case for the new types. Otherwise it misses the hint without an error.
 
 ### Added
 
@@ -19,9 +37,7 @@ All notable changes to this package are recorded in this file. The format follow
 
 - The docs of `LastDeltaID` and of `DeltaLastID` on deltas and snapshots no longer suggest resuming `Markets.Delta` from a socket cursor. Keep your own checkpoint, as in [Catch up on every change](https://docs.therundown.io/api-reference/v2/websocket#catch-up-on-every-change).
 - The descriptions of `Offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
-- Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
-- `MarketHistoryMeta` has no `MarketID`. The API never sent it.
-- The API description is the published one at docs `b64f1aa`. About 210 descriptions changed up to docs `ff7be73`, and about 240 more since. Among them: `line_scope=main` has spreads and totals only for games from September 8, 2026 on, responses that use no data points have no `X-Datapoints` header, a V1 line history page can hold fewer rows than the limit and still have more, and `Moneyline` and `Spread` of a `V1Line` can be `nil` in college basketball games at a neutral site. The texts of `SideADislocationBps` and `SideBDislocationBps` on a consensus exchange were the wrong way round: the fields are the fair probability minus the probability of the exchange's price, so above zero the exchange pays more than the fair price. The text of `client.Markets.Delta` now says to read on while `meta.has_more` is true, even after an empty answer.
+- About 450 descriptions of fields and parameters changed. They are the published ones at docs `b64f1aa`. Among them: `line_scope=main` has spreads and totals only for games from September 8, 2026 on, responses that use no data points have no `X-Datapoints` header, a V1 line history page can hold fewer rows than the limit and still have more, and `Moneyline` and `Spread` of a `V1Line` can be `nil` in college basketball games at a neutral site. The texts of `SideADislocationBps` and `SideBDislocationBps` on a consensus exchange were the wrong way round: the fields are the fair probability minus the probability of the exchange's price, so above zero the exchange pays more than the fair price. The text of `client.Markets.Delta` now says to read on while `meta.has_more` is true, even after an empty answer.
 
 ### Fixed
 

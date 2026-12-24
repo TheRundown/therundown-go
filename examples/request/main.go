@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"log"
 
-	therundown "github.com/TheRundown/therundown-go"
+	therundown "github.com/TheRundown/therundown-go/v2"
 )
 
 func main() {
