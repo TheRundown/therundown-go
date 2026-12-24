@@ -20,6 +20,7 @@ The number is 2 because some types are gone, so the import path changes too. Met
   | `PublicOddsDivision`, `PublicScheduleDivision`, `PublicScheduleEventDivision` | `Division` |
 
 - `MarketHistoryMeta` has no `MarketID` and no `GetMarketID`. The API never sent it.
+- A `resync_hint` from a stream is a `*ResyncHintFrame` or a `*ResyncHintMessage`, no longer an `*UnknownFrame`. If your code looks for it among the unknown frames, add a case for the new types. Otherwise it misses the hint without an error.
 
 ### Added
 
