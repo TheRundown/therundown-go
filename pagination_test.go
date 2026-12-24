@@ -119,8 +119,9 @@ func TestWhereALoopEnds(t *testing.T) {
 		pages       pages
 		want        string
 	}{
-		{"a page without items", "", pages{"": futures("b", "1"), "b": futures("never")}, "1"},
-		{"a page without a list", "", pages{"": futures("b", "1"), "b": `{"meta":{"next_cursor":"never"}}`}, "1"},
+		{"a page without items", "", pages{"": futures("b", "1"), "b": futures("c"), "c": futures("", "2")}, "1 2"},
+		{"a page without a list", "", pages{"": futures("b", "1"), "b": `{"meta":{"next_cursor":"c"}}`, "c": futures("", "2")}, "1 2"},
+		{"a page without items and the cursor just used", "", pages{"": futures("b", "1"), "b": futures("b")}, "1"},
 		{"a page without a next cursor", "", pages{"": futures("b", "1"), "b": `{"events":[{"event_id":"2"}]}`}, "1 2"},
 		{"the cursor just used", "", pages{"": futures("b", "1"), "b": futures("b", "2")}, "1 2"},
 		{"an older cursor", "", pages{"": futures("b", "1"), "b": futures("c", "2"), "c": futures("b", "3")}, "1 2 3"},
@@ -132,6 +133,28 @@ func TestWhereALoopEnds(t *testing.T) {
 		if got := walk(t, client.Futures.ListAll(background, 4, &FuturesListParams{Cursor: tc.start}), (*FuturesEvent).GetEventID); got != tc.want {
 			t.Errorf("%s: items = %s, want %s", tc.name, got, tc.want)
 		}
+	}
+}
+
+// History can answer with a page that has no rows and still has older ones after it: the API
+// works out the next cursor before it drops the rows that the plan may not see.
+func TestHistoryReadsPastAPageWithoutRows(t *testing.T) {
+	server := paged(t, "cursor", map[string]string{
+		"":  `{"meta":{"has_more":true,"next_cursor":"b"},"history":[{"id":1}]}`,
+		"b": `{"meta":{"has_more":true,"next_cursor":"c"},"history":[]}`,
+		"c": `{"meta":{"has_more":false},"history":[{"id":2}]}`,
+	})
+	rows := server.client().Markets.HistoryAll(background, "e1", nil)
+	if got := walk(t, rows, func(row *MarketLinePriceHistory) string { return fmt.Sprint(row.GetID()) }); got != "1 2" {
+		t.Errorf("items = %s, want 1 2", got)
+	}
+	var got []string
+	for _, r := range server.requests() {
+		got = append(got, r.RequestURI)
+	}
+	want := []string{"/api/v2/events/e1/markets/history", "/api/v2/events/e1/markets/history?cursor=b", "/api/v2/events/e1/markets/history?cursor=c"}
+	if !slices.Equal(got, want) {
+		t.Errorf("requests = %q\n    want %q", got, want)
 	}
 }
 
