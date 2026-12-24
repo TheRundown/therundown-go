@@ -1,5 +1,5 @@
-// Command best-line prints the best available moneyline price for an upcoming game, across
-// sportsbooks.
+// Command best-line prints the best available moneyline price on the home team of an upcoming
+// game, across sportsbooks.
 package main
 
 import (
@@ -36,11 +36,22 @@ func run(ctx context.Context) error {
 		return nil
 	}
 
-	best, _, err := client.Odds.BestLineForEvent(ctx, schedule.GetEvents()[0].GetEventID(), 1, nil)
+	event := schedule.GetEvents()[0]
+	var home *therundown.TeamNormalized
+	for _, team := range event.GetTeams() {
+		if team.GetIsHome() {
+			home = team
+		}
+	}
+
+	// Without ParticipantID both teams are ranked together.
+	best, _, err := client.Odds.BestLineForEvent(ctx, event.GetEventID(), 1, &therundown.OddsBestLineForEventParams{
+		ParticipantID: therundown.Int64(home.GetTeamID()),
+	})
 	if err != nil {
 		return err
 	}
-	fmt.Println("best:", best.GetBest().GetPrice(), "at", best.GetBest().GetAffiliateName())
+	fmt.Println("best on", home.GetName(), best.GetBest().GetPrice(), "at", best.GetBest().GetAffiliateName())
 	for _, price := range best.GetAll() {
 		fmt.Println(price.GetAffiliateName(), price.GetPrice(), price.GetUpdatedAt())
 	}
