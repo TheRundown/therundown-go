@@ -74,4 +74,4 @@ When the API returns a field the OpenAPI description lacks, add it to `codegen/p
 
 ## Releases
 
-Maintainers release by updating `Version` in `version.go` and `CHANGELOG.md`, then tagging `vX.Y.Z` on `main`. Go needs no registry: the module proxy and [pkg.go.dev](https://pkg.go.dev/github.com/TheRundown/therundown-go) pick the tag up. A published tag is never moved or deleted.
+Maintainers release by updating `Version` in `version.go` and `CHANGELOG.md`, then tagging `vX.Y.Z` on `main`. Go needs no registry: the module proxy and [pkg.go.dev](https://pkg.go.dev/github.com/TheRundown/therundown-go/v2) pick the tag up. A published tag is never moved or deleted. A new major version also changes the module path in `go.mod` and in every import.

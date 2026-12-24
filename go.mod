@@ -1,4 +1,4 @@
-module github.com/TheRundown/therundown-go
+module github.com/TheRundown/therundown-go/v2
 
 go 1.23
 

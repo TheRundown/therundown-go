@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	therundown "github.com/TheRundown/therundown-go"
+	therundown "github.com/TheRundown/therundown-go/v2"
 )
 
 // Today's NBA games with the main moneyline from every sportsbook.

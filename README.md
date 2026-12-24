@@ -1,6 +1,6 @@
 # TheRundown Go SDK
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/TheRundown/therundown-go.svg)](https://pkg.go.dev/github.com/TheRundown/therundown-go)
+[![Go Reference](https://pkg.go.dev/badge/github.com/TheRundown/therundown-go/v2.svg)](https://pkg.go.dev/github.com/TheRundown/therundown-go/v2)
 [![CI](https://github.com/TheRundown/therundown-go/actions/workflows/ci.yml/badge.svg)](https://github.com/TheRundown/therundown-go/actions/workflows/ci.yml)
 [![Go 1.23+](https://img.shields.io/badge/go-1.23%2B-00ADD8.svg)](https://go.dev/dl/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -19,10 +19,10 @@ Full API documentation: [docs.therundown.io](https://docs.therundown.io)
 ## Install
 
 ```sh
-go get github.com/TheRundown/therundown-go
+go get github.com/TheRundown/therundown-go/v2
 ```
 
-The package name is `therundown`. Import it as `therundown "github.com/TheRundown/therundown-go"`.
+The package name is `therundown`. Import it as `therundown "github.com/TheRundown/therundown-go/v2"`.
 
 ## Quickstart
 
@@ -42,7 +42,7 @@ import (
 	"strings"
 	"time"
 
-	therundown "github.com/TheRundown/therundown-go"
+	therundown "github.com/TheRundown/therundown-go/v2"
 )
 
 func main() {
@@ -529,7 +529,7 @@ Anything the SDK has no method for yet can go through `client.Do`, which applies
 - [API documentation](https://docs.therundown.io)
 - [Quickstart](https://docs.therundown.io/quickstart)
 - [API reference](https://docs.therundown.io/api-reference)
-- [Package reference on pkg.go.dev](https://pkg.go.dev/github.com/TheRundown/therundown-go)
+- [Package reference on pkg.go.dev](https://pkg.go.dev/github.com/TheRundown/therundown-go/v2)
 - [Plans and pricing](https://therundown.io/pricing/api)
 - [API status](https://therundown.instatus.com)
 - [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
