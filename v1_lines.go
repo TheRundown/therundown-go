@@ -12,14 +12,15 @@ type V1LinesService service
 //
 // Compares the eligible sportsbooks and returns the best moneyline, spread and total for each
 // requested event and period. Results are keyed by event ID; events without any qualifying priced
-// market are omitted. Requires Starter or higher for best-lines access; a refusal returns
-// {"error":"Best lines require Starter plan or higher","upgrade_url":"/pricing/api"}.
-// Authenticate with X-TheRundown-Key (recommended) or the key query parameter.
+// market are omitted. Once a game has started, its pre-match lines are closed; while the game is
+// in play, send a live period such as period_live_full_game. Requires Starter or higher for
+// best-lines access; a refusal returns {"error":"Best lines require Starter plan or
+// higher","upgrade_url":"/pricing/api"}.
 //
 // Arguments:
 //
-//   - eventIDs: required comma-separated event IDs. At most 50 entries per request; omission or
-//     an empty value returns 400.
+//   - eventIDs: comma-separated event_id values, at most 50. Required: without it, the answer
+//     is 400.
 //
 // GET /api/v1/lines/best
 func (s *V1LinesService) Best(ctx context.Context, eventIDs []string, params *V1LinesBestParams, opts ...Option) (map[string]*BestLineResponse, *Response, error) {

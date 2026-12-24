@@ -19,8 +19,8 @@ type OddsService service
 //
 // Arguments:
 //
-//   - eventID: the unique event ID.
-//   - marketID: market ID to price.
+//   - eventID: the event_id of the game, from any list of events. Required.
+//   - marketID: the market to compare, by its ID. Required.
 //
 // GET /api/v2/odds/best-line
 func (s *OddsService) BestLine(ctx context.Context, eventID string, marketID int64, params *OddsBestLineParams, opts ...Option) (*BestPriceResponse, *Response, error) {
@@ -68,8 +68,8 @@ func (s *OddsService) BestLine(ctx context.Context, eventID string, marketID int
 //
 // Arguments:
 //
-//   - eventID: the unique event ID.
-//   - marketID: market ID to price.
+//   - eventID: the event_id of the game, from any list of events.
+//   - marketID: the market to compare, by its ID. Required.
 //
 // GET /api/v2/events/{eventID}/odds/best-line
 func (s *OddsService) BestLineForEvent(ctx context.Context, eventID string, marketID int64, params *OddsBestLineForEventParams, opts ...Option) (*BestPriceResponse, *Response, error) {
@@ -118,8 +118,9 @@ func (s *OddsService) BestLineForEvent(ctx context.Context, eventID string, mark
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: event date in YYYY-MM-DD format or Unix epoch timestamp.
-//   - marketID: market ID to price.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
+//   - marketID: the market to compare, by its ID. Required.
 //
 // GET /api/v2/sports/{sportID}/odds/best-lines/{date}
 func (s *OddsService) BestLines(ctx context.Context, sportID int64, date string, marketID int64, params *OddsBestLinesParams, opts ...Option) (*BestPricesResponse, *Response, error) {
@@ -169,7 +170,7 @@ func (s *OddsService) BestLines(ctx context.Context, sportID int64, date string,
 //
 // Arguments:
 //
-//   - eventID: required event identifier.
+//   - eventID: the event_id of the game, from any list of events. Required.
 //
 // GET /api/v2/odds/consensus
 func (s *OddsService) Consensus(ctx context.Context, eventID string, params *OddsConsensusParams, opts ...Option) (*ConsensusResponse, *Response, error) {
@@ -219,7 +220,7 @@ func (s *OddsService) Consensus(ctx context.Context, eventID string, params *Odd
 //
 // Arguments:
 //
-//   - eventID: event identifier.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/odds/consensus
 func (s *OddsService) ConsensusForEvent(ctx context.Context, eventID string, params *OddsConsensusForEventParams, opts ...Option) (*ConsensusResponse, *Response, error) {
@@ -270,7 +271,8 @@ func (s *OddsService) ConsensusForEvent(ctx context.Context, eventID string, par
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: event date as YYYY-MM-DD or Unix epoch timestamp.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v2/sports/{sportID}/odds/consensus/{date}
 func (s *OddsService) ConsensusByDate(ctx context.Context, sportID int64, date string, params *OddsConsensusByDateParams, opts ...Option) (*BulkConsensusResponse, *Response, error) {
@@ -322,7 +324,7 @@ func (s *OddsService) ConsensusByDate(ctx context.Context, sportID int64, date s
 //
 // Arguments:
 //
-//   - eventID: required event identifier.
+//   - eventID: the event_id of the game, from any list of events. Required.
 //
 // GET /api/v2/odds/dislocations
 func (s *OddsService) Dislocations(ctx context.Context, eventID string, params *OddsDislocationsParams, opts ...Option) (*DislocationsResponse, *Response, error) {
@@ -371,7 +373,7 @@ func (s *OddsService) Dislocations(ctx context.Context, eventID string, params *
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event identifier.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/odds/dislocations
 func (s *OddsService) DislocationsForEvent(ctx context.Context, eventID string, params *OddsDislocationsForEventParams, opts ...Option) (*DislocationsResponse, *Response, error) {
@@ -421,7 +423,8 @@ func (s *OddsService) DislocationsForEvent(ctx context.Context, eventID string, 
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: target slate date in YYYY-MM-DD format.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v2/sports/{sportID}/odds/dislocations/{date}
 func (s *OddsService) DislocationsByDate(ctx context.Context, sportID int64, date string, params *OddsDislocationsByDateParams, opts ...Option) (*DislocationsResponse, *Response, error) {
@@ -492,7 +495,7 @@ func (s *OddsService) Sample(ctx context.Context, opts ...Option) (*OddsSampleRe
 //
 // Arguments:
 //
-//   - sportID: required positive sport or league ID.
+//   - sportID: the sport ID. Required.
 //
 // GET /api/v2/odds/steamers
 func (s *OddsService) Steamers(ctx context.Context, sportID int64, params *OddsSteamersParams, opts ...Option) (*SteamerResponse, *Response, error) {
@@ -533,7 +536,8 @@ func (s *OddsService) Steamers(ctx context.Context, sportID int64, params *OddsS
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: event date as YYYY-MM-DD or Unix epoch timestamp.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v2/sports/{sportID}/odds/steamers/{date}
 func (s *OddsService) SteamersByDate(ctx context.Context, sportID int64, date string, params *OddsSteamersByDateParams, opts ...Option) (*SteamerResponse, *Response, error) {
@@ -572,8 +576,9 @@ func (s *OddsService) SteamersByDate(ctx context.Context, sportID int64, date st
 //
 // Arguments:
 //
-//   - sportID: required positive sport or league ID.
-//   - affiliateID: required positive affiliate ID of the target book to compare with its peers.
+//   - sportID: the sport ID. Required.
+//   - affiliateID: the sportsbook whose prices you want to compare with the others, by its ID.
+//     Required.
 //
 // GET /api/v2/odds/outliers
 func (s *OddsService) Outliers(ctx context.Context, sportID int64, affiliateID int64, params *OddsOutliersParams, opts ...Option) (*OutlierResponse, *Response, error) {
@@ -623,8 +628,10 @@ func (s *OddsService) Outliers(ctx context.Context, sportID int64, affiliateID i
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: event date as YYYY-MM-DD or Unix epoch timestamp.
-//   - affiliateID: required positive affiliate ID of the target book to compare with its peers.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
+//   - affiliateID: the sportsbook whose prices you want to compare with the others, by its ID.
+//     Required.
 //
 // GET /api/v2/sports/{sportID}/odds/outliers/{date}
 func (s *OddsService) OutliersByDate(ctx context.Context, sportID int64, date string, affiliateID int64, params *OddsOutliersByDateParams, opts ...Option) (*OutlierResponse, *Response, error) {

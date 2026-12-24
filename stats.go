@@ -70,7 +70,7 @@ func (s *StatsService) Sample(ctx context.Context, opts ...Option) (*StatsSample
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/stats
 func (s *StatsService) ForEvent(ctx context.Context, eventID string, params *StatsForEventParams, opts ...Option) ([]*TeamGameStatResponse, *Response, error) {
@@ -100,15 +100,14 @@ func (s *StatsService) ForEvent(ctx context.Context, eventID string, params *Sta
 // PlayersForEvent gets player game stats for an event.
 //
 // Returns player game statistics grouped by player for one event. Each group carries the player
-// identity once and event-specific completion metadata; use this for an event box score.
+// identity once and event-specific completion metadata; use this for an event box score. Only
+// players who have stats in the game are listed: see Players missing from the box score
+// (https://docs.therundown.io/guides/scores-and-results#players-missing-from-the-box-score).
 // Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
-// Availability, bookmaker/period filters, history depth and data delay follow the API key's plan.
-// Production statistics use the key's game, season, history and live-stat capabilities; see Stats
-// Access (https://docs.therundown.io/guides/stats-access).
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/players/stats
 func (s *StatsService) PlayersForEvent(ctx context.Context, eventID string, params *StatsPlayersForEventParams, opts ...Option) ([]*PlayerGameStatResponse, *Response, error) {

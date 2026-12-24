@@ -19,8 +19,8 @@ type EventsService service
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v2/sports/{sportID}/events/{date}
 func (s *EventsService) List(ctx context.Context, sportID int64, date string, params *EventsListParams, opts ...Option) (*EventsResponse, *Response, error) {
@@ -69,8 +69,8 @@ func (s *EventsService) List(ctx context.Context, sportID int64, date string, pa
 //
 // Arguments:
 //
-//   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v2/sports/events/{date}
 func (s *EventsService) ListByDate(ctx context.Context, date string, params *EventsListByDateParams, opts ...Option) (*EventsResponse, *Response, error) {
@@ -119,7 +119,7 @@ func (s *EventsService) ListByDate(ctx context.Context, date string, params *Eve
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}
 func (s *EventsService) Get(ctx context.Context, eventID string, params *EventsGetParams, opts ...Option) (*EventsResponse, *Response, error) {
@@ -165,8 +165,8 @@ func (s *EventsService) Get(ctx context.Context, eventID string, params *EventsG
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v2/sports/{sportID}/openers/{date}
 func (s *EventsService) Openers(ctx context.Context, sportID int64, date string, params *EventsOpenersParams, opts ...Option) (*EventsResponse, *Response, error) {
@@ -211,8 +211,8 @@ func (s *EventsService) Openers(ctx context.Context, sportID int64, date string,
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v2/sports/{sportID}/closing/{date}
 func (s *EventsService) Closing(ctx context.Context, sportID int64, date string, params *EventsClosingParams, opts ...Option) (*EventsResponse, *Response, error) {
@@ -254,7 +254,7 @@ func (s *EventsService) Closing(ctx context.Context, sportID int64, date string,
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/openers
 func (s *EventsService) OpenersForEvent(ctx context.Context, eventID string, params *EventsOpenersForEventParams, opts ...Option) (*EventsResponse, *Response, error) {
@@ -294,7 +294,7 @@ func (s *EventsService) OpenersForEvent(ctx context.Context, eventID string, par
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/closing
 func (s *EventsService) ClosingForEvent(ctx context.Context, eventID string, params *EventsClosingForEventParams, opts ...Option) (*EventsResponse, *Response, error) {
@@ -327,13 +327,14 @@ func (s *EventsService) ClosingForEvent(ctx context.Context, eventID string, par
 //
 // Returns the best available legacy moneyline, spread and total prices for one event across the
 // selected enabled sportsbooks and period. Use this one-event comparison when you do not need the
-// broader odds-analysis filters. Authenticate server-side using X-TheRundown-Key, or the legacy
-// key query parameter. Availability, bookmaker/period filters, history depth and data delay
-// follow the API key's plan. Best-line access requires Starter or higher.
+// broader odds-analysis filters. A market is left out when no selected sportsbook has an open
+// line for it. Once a game has started, its pre-match lines are closed and the default period
+// usually returns only event_id; while the game is in play, send a live period such as
+// period_live_full_game.
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/best-line
 func (s *EventsService) BestLine(ctx context.Context, eventID string, params *EventsBestLineParams, opts ...Option) (*BestLineResponse, *Response, error) {
@@ -370,7 +371,7 @@ func (s *EventsService) BestLine(ctx context.Context, eventID string, params *Ev
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/plays
 func (s *EventsService) Plays(ctx context.Context, eventID string, params *EventsPlaysParams, opts ...Option) (*PlaysResponse, *Response, error) {
