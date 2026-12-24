@@ -21,7 +21,7 @@ All notable changes to this package are recorded in this file. The format follow
 - The descriptions of `Offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
 - Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
 - `MarketHistoryMeta` has no `MarketID`. The API never sent it.
-- The API description is the published one at docs `ff7be73`. About 210 descriptions change. Among them: `line_scope=main` has spreads and totals only for games from September 8, 2026 on, responses that use no data points have no `X-Datapoints` header, a V1 line history page can hold fewer rows than the limit and still have more, and `Moneyline` and `Spread` of a `V1Line` can be `nil` in college basketball games at a neutral site.
+- The API description is the published one at docs `b64f1aa`. About 210 descriptions changed up to docs `ff7be73`, and about 240 more since. Among them: `line_scope=main` has spreads and totals only for games from September 8, 2026 on, responses that use no data points have no `X-Datapoints` header, a V1 line history page can hold fewer rows than the limit and still have more, and `Moneyline` and `Spread` of a `V1Line` can be `nil` in college basketball games at a neutral site. The texts of `SideADislocationBps` and `SideBDislocationBps` on a consensus exchange were the wrong way round: the fields are the fair probability minus the probability of the exchange's price, so above zero the exchange pays more than the fair price. The text of `client.Markets.Delta` now says to read on while `meta.has_more` is true, even after an empty answer.
 
 ### Fixed
 

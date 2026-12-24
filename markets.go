@@ -56,8 +56,8 @@ func (s *MarketsService) List(ctx context.Context, params *MarketsListParams, op
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v2/sports/{sportID}/markets/{date}
 func (s *MarketsService) Available(ctx context.Context, sportID int64, date string, params *MarketsAvailableParams, opts ...Option) (map[string][]*AvailableMarket, *Response, error) {
@@ -98,8 +98,8 @@ func (s *MarketsService) Available(ctx context.Context, sportID int64, date stri
 //
 // Arguments:
 //
-//   - date: caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter sets
-//     the day boundary.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v2/sports/markets/{date}
 func (s *MarketsService) AvailableByDate(ctx context.Context, date string, params *MarketsAvailableByDateParams, opts ...Option) (map[string][]*AvailableMarket, *Response, error) {
@@ -140,7 +140,7 @@ func (s *MarketsService) AvailableByDate(ctx context.Context, date string, param
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/markets
 func (s *MarketsService) ForEvent(ctx context.Context, eventID string, params *MarketsForEventParams, opts ...Option) ([]*EventMarket, *Response, error) {
@@ -183,7 +183,7 @@ func (s *MarketsService) ForEvent(ctx context.Context, eventID string, params *M
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/markets/history
 func (s *MarketsService) History(ctx context.Context, eventID string, params *MarketsHistoryParams, opts ...Option) (*MarketHistoryResponse, *Response, error) {
@@ -238,15 +238,16 @@ func (s *MarketsService) HistoryAll(ctx context.Context, eventID string, params 
 
 // Opening gets opening prices for an event's markets.
 //
-// Get opening prices for an event's markets Authenticate server-side using X-TheRundown-Key, or
-// the legacy key query parameter. Availability, bookmaker/period filters, history depth and data
-// delay follow the API key's plan. Historical data requires Starter or higher and is constrained
-// by the plan's history window. Returned events, score/state objects and odds cells are metered;
-// use X-Datapoints and X-Datapoints-Breakdown for the actual response total.
+// Returns the first recorded price of every line of an event, alternate lines included, but not
+// which one was the main line. The spread of one NBA game at one sportsbook alone can have nearly
+// 100 prices. For the moneyline, spread and total that a sportsbook opened with, use GET
+// /api/v1/sports/{sportID}/openers/{date}
+// (https://docs.therundown.io/guides/historical-odds#the-opening-and-closing-spread-and-total).
+// Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/events/{eventID}/markets/opening
 func (s *MarketsService) Opening(ctx context.Context, eventID string, params *MarketsOpeningParams, opts ...Option) (*OpeningPricesResponse, *Response, error) {
@@ -283,7 +284,7 @@ func (s *MarketsService) Opening(ctx context.Context, eventID string, params *Ma
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //   - marketID: market ID.
 //
 // GET /api/v2/events/{eventID}/markets/{marketID}/history
@@ -368,7 +369,7 @@ func (s *MarketsService) PriceHistory(ctx context.Context, marketLinePriceIDs []
 //
 // Arguments:
 //
-//   - eventID: canonical V2 event ID that scopes participant discovery.
+//   - eventID: the event_id of the game, from any list of events. Required.
 //
 // GET /api/v2/markets/participants
 func (s *MarketsService) Participants(ctx context.Context, eventID string, params *MarketsParticipantsParams, opts ...Option) (*MarketParticipantsResponse, *Response, error) {
@@ -408,10 +409,10 @@ func (s *MarketsService) Participants(ctx context.Context, eventID string, param
 //
 // Arguments:
 //
-//   - lastID: return changes with ID greater than this value. On known zero-delay access,
-//     obtain a positive whole-integer initial cursor from meta.delta_last_id in a scoped v2
-//     events snapshot that explicitly reports X-Data-Delay-Seconds: 0. Older cursors are not
-//     rejected for age; keep polling while meta.has_more is true. Do not use 0 as a fallback.
+//   - lastID: required. You get the changes after this ID. To begin, take meta.delta_last_id
+//     from a V2 list of events whose response has the header X-Data-Delay-Seconds: 0. After
+//     that, always send the one from the last answer. While meta.has_more is true, there is
+//     more to read, even after an empty answer. An ID never gets too old. Do not begin with 0.
 //
 // GET /api/v2/markets/delta
 func (s *MarketsService) Delta(ctx context.Context, lastID string, params *MarketsDeltaParams, opts ...Option) (*MarketDeltaResponse, *Response, error) {

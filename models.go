@@ -273,7 +273,9 @@ type MarketLinePriceResponse struct {
 	// American odds price. If closed_at is set, the line is closed and this is the last price before
 	// the close.
 	Price *NumberOrString `json:"price,omitempty"`
-	// Change from previous price.
+	// The last change of the price: the new American number minus the old one. A move from +100 to
+	// -110 is -210. Left out when the price has never changed, and sometimes after the line was
+	// closed or opened again.
 	PriceDelta *float64 `json:"price_delta,omitempty"`
 	// Whether this is the primary/main line.
 	IsMainLine *bool `json:"is_main_line,omitempty"`
@@ -306,9 +308,9 @@ type MarketLinesResponse struct {
 	// method, round, threshold, or other display value. When line_value_is_participant is true, the
 	// participant usually carries the selection.
 	Value *string `json:"value,omitempty"`
-	// Display label identifying the selected outcome on this line.
+	// Not sent today. The side is in the participant's name, or in value, for example Over 14.5.
 	Selection *string `json:"selection,omitempty"`
-	// Handicap or threshold attached to the selection.
+	// Not sent today. The number is in value.
 	Handicap *string `json:"handicap,omitempty"`
 	// Prices keyed by affiliate ID.
 	Prices map[string]*MarketLinePriceResponse `json:"prices,omitempty"`
@@ -341,7 +343,8 @@ type MarketResponse struct {
 	ID *int64 `json:"id,omitempty"`
 	// Market definition identifier returned by the markets directory.
 	MarketID *int64 `json:"market_id,omitempty"`
-	// Id sportsbook lines; omitted when that segment has no data.
+	// The part of the game that this market is for: 0 is the full game, 7 the full game in play. See
+	// all period IDs (https://docs.therundown.io/reference/periods).
 	PeriodID *int64 `json:"period_id,omitempty"`
 	// Market display name.
 	Name *string `json:"name,omitempty"`
@@ -455,13 +458,15 @@ type LiveGameStateFootball struct {
 type LiveGameStateBasketball struct {
 	// Team identifier currently recorded in possession.
 	PossessionTeamID *int64 `json:"possession_team_id,omitempty"`
-	// Remaining home-team timeouts. Not sent yet.
+	// Remaining home-team timeouts. Sent for some college games.
 	HomeTimeouts *int64 `json:"home_timeouts,omitempty"`
-	// Remaining away-team timeouts. Not sent yet.
+	// Remaining away-team timeouts. Sent for some college games.
 	AwayTimeouts *int64 `json:"away_timeouts,omitempty"`
-	// Whether the home team is currently in the bonus. Not sent yet.
+	// Whether the home team is currently in the bonus. Sent for the NBA and for some college games.
+	// In college games, use it only if home_timeouts is there too.
 	HomeInBonus *bool `json:"home_in_bonus,omitempty"`
-	// Whether the away team is currently in the bonus. Not sent yet.
+	// Whether the away team is currently in the bonus. Sent for the NBA and for some college games.
+	// In college games, use it only if home_timeouts is there too.
 	AwayInBonus *bool `json:"away_in_bonus,omitempty"`
 }
 
@@ -469,9 +474,11 @@ type LiveGameStateBasketball struct {
 type LiveGameStateHockey struct {
 	// Team identifier currently recorded in possession.
 	PossessionTeamID *int64 `json:"possession_team_id,omitempty"`
-	// Skater strength situation (e.g. even strength, power play). Not sent yet.
+	// Skaters of both teams, larger number first: 5v5, 5v4, 5v3, 4v4, 4v3 or 3v3. Sent while the
+	// game is in play. Right after a penalty, while the clock is stopped, it can briefly say 5v3
+	// instead of 5v4.
 	Strength *string `json:"strength,omitempty"`
-	// Team identifier currently on a power play, when applicable. Not sent yet.
+	// Identifier of the team on the power play. Omitted when neither team has one.
 	PowerPlayTeamID *int64 `json:"power_play_team_id,omitempty"`
 	// Recorded home shots on goal.
 	HomeShotsOnGoal *int64 `json:"home_shots_on_goal,omitempty"`
@@ -550,12 +557,14 @@ type LiveGameState struct {
 	Period *int64 `json:"period,omitempty"`
 	// top or bot in baseball, and half at halftime in basketball. Omitted otherwise.
 	HalfIndicator *string `json:"half_indicator,omitempty"`
-	// Clock display string. Omitted when inapplicable or not yet known.
+	// Clock display string, for example 12:00. The last minute of an NBA quarter shows tenths
+	// instead, for example 5.3. Omitted when inapplicable or not yet known.
 	DisplayClock *string `json:"display_clock,omitempty"`
-	// The same clock in seconds. Omitted when inapplicable or not yet known.
+	// The same clock in whole seconds, rounded down. Omitted when inapplicable or not yet known.
 	ClockSeconds *int64 `json:"clock_seconds,omitempty"`
-	// Whether the clock has been observed running. Sent for football and soccer. Basketball and
-	// hockey games usually omit it until the game is over, when it is false.
+	// Whether the clock has been observed running. Sent for football, soccer, the NBA, and many
+	// college basketball games. In the NBA it is false during a stoppage. In college games it can
+	// still be true then. Hockey games omit it until the game is over, when it is false.
 	ClockRunning *bool `json:"clock_running,omitempty"`
 	// When this clock value was observed, separate from the state row's updated_at.
 	ClockAsOf *string `json:"clock_as_of,omitempty"`
@@ -709,7 +718,7 @@ type BestLineResponse struct {
 	Spread *BestSpread `json:"spread,omitempty"`
 	// Total quotes for this period.
 	Total *BestTotal `json:"total,omitempty"`
-	// Period-specific best lines keyed by period name.
+	// Not returned today. To compare another period, send period.
 	Periods map[string]*BestLinePeriod `json:"periods,omitempty"`
 }
 
@@ -836,9 +845,9 @@ type DeltaMeta struct {
 	// (HTTP 200, changes included) or sent one that is out of date (HTTP 409, no changes). After a
 	// 409, replace retained state from a new snapshot.
 	ResetRequired *bool `json:"reset_required,omitempty"`
-	// Sent only by the event delta endpoints. true when the response reached its limit and more
-	// changes are waiting after delta_last_id: send the next request right away. false when you are
-	// caught up.
+	// true when the response reached its limit and more changes are waiting after delta_last_id:
+	// send the next request right away. false when you are caught up. Event lists do not send this
+	// field.
 	HasMore *bool `json:"has_more,omitempty"`
 }
 
@@ -1087,7 +1096,10 @@ type OpeningPricesMarket struct {
 	MarketID *int64 `json:"market_id,omitempty"`
 	// Display name of the market.
 	MarketName *string `json:"market_name,omitempty"`
-	// Keyed by participant_id:line composite key.
+	// The opening prices of each side and line. The key has two parts, such as 26999903:+1.5 or
+	// 45046225:Over 14.5. The second part is the line, and only the key has it. On a moneyline, it
+	// is the name. The first part is the market participant ID, not the participant_id: that one is
+	// in the entry.
 	Lines map[string]*OpeningPricesLine `json:"lines,omitempty"`
 }
 
@@ -1175,7 +1187,9 @@ type MarketDeltaMeta struct {
 	DeltaLastID *IntOrString `json:"delta_last_id,omitempty"`
 	// Number of records reported for this response.
 	Count *int64 `json:"count,omitempty"`
-	// If true, there are more results: poll again immediately with the returned delta_last_id.
+	// true when there is more to read after delta_last_id: send the next request right away. Go by
+	// this, not by the number of changes. One request looks through at most 1,000,000 IDs of the
+	// feed, so with narrow filters a response can be empty and still say true.
 	HasMore *bool `json:"has_more,omitempty"`
 	// Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
 	// requests as affiliate_visibility_token; a changed token requires replacing retained state.
@@ -1253,11 +1267,10 @@ type OddsDiscoveryMeta struct {
 	DateTo *string `json:"date_to,omitempty"`
 	// Lookback window used for steamer detection.
 	WindowMinutes *int64 `json:"window_minutes,omitempty"`
-	// True when the newest included price update is more than 15 minutes old; quiet books can still
-	// have valid unchanged prices.
+	// true when the newest price change in the answer is more than 15 minutes old. Left out
+	// otherwise. A sportsbook that rarely changes its prices can still be right.
 	Stale *bool `json:"stale,omitempty"`
-	// Diagnostic notices about fallback reads, unavailable data or the age of the returned prices.
-	// Empty results may be accompanied by a warning.
+	// Notes on the answer, for example that its prices are old. Left out when there are none.
 	Warnings []string `json:"warnings,omitempty"`
 }
 
@@ -1294,7 +1307,8 @@ type OddsPrice struct {
 	PreviousPrice *string `json:"previous_price,omitempty"`
 	// Raw implied win probability calculated from the price, as a fraction from 0 to 1.
 	ImpliedProbability *float64 `json:"implied_probability,omitempty"`
-	// Absolute implied-probability movement in basis points.
+	// How far the last change moved the implied probability, in basis points (100 is 1 percentage
+	// point). Never below zero. Left out when it is 0.
 	MoveBps *int64 `json:"move_bps,omitempty"`
 	// Whether this is the source book's current main line for the selection.
 	IsMainLine *bool `json:"is_main_line,omitempty"`
@@ -1384,23 +1398,26 @@ type ConsensusContribution struct {
 	AffiliateID *int64 `json:"affiliate_id,omitempty"`
 	// Display name of the sportsbook or exchange.
 	AffiliateName *string `json:"affiliate_name,omitempty"`
-	// Independent-pricing cluster key; sister books sharing a pricing feed count as one independent
-	// vote.
+	// The group in which this sportsbook counts. Sportsbooks that share a price feed are in one
+	// group, such as bovada_bodog, and only one of them counts. A sportsbook with its own feed is a
+	// group by itself, such as affiliate_19.
 	Cluster *string `json:"cluster,omitempty"`
-	// Source American-odds string for the first opposing side. This diagnostic field is not
-	// converted by odds_format.
+	// The price for the first entry of sides, always in American odds, whatever you send as
+	// odds_format.
 	SideAPrice *string `json:"side_a_price,omitempty"`
-	// Source American-odds string for the second opposing side. This diagnostic field is not
-	// converted by odds_format.
+	// The price for the second entry of sides, always in American odds, whatever you send as
+	// odds_format.
 	SideBPrice *string `json:"side_b_price,omitempty"`
-	// De-vigged probability assigned by this book to the first side.
+	// This sportsbook's probability for the first entry of sides, without its margin, from 0 to 1.
 	SideAFairProbability *float64 `json:"side_a_fair_probability,omitempty"`
-	// De-vigged probability assigned by this book to the second side.
+	// This sportsbook's probability for the second entry of sides, without its margin, from 0 to 1.
 	SideBFairProbability *float64 `json:"side_b_fair_probability,omitempty"`
-	// This book's two-way margin in basis points.
+	// This sportsbook's margin in basis points: 1 minus 1 divided by the sum of both implied
+	// probabilities. With -110 on both sides, it is 455, or 4.55%.
 	HoldBps *int64 `json:"hold_bps,omitempty"`
-	// Signed difference between this book's first-side fair probability and the peer mean, in
-	// probability basis points (100 bps = 1 percentage point).
+	// side_a_fair_probability minus the fair_probability of the first entry of sides, in basis
+	// points (100 is 1 percentage point). Below zero when this sportsbook thinks the first side less
+	// likely than the consensus does.
 	DeviationBps *int64 `json:"deviation_bps,omitempty"`
 	// UTC timestamp of the source price update.
 	UpdatedAt *string `json:"updated_at,omitempty"`
@@ -1412,12 +1429,17 @@ type ConsensusExcludedBook struct {
 	AffiliateID *int64 `json:"affiliate_id,omitempty"`
 	// Display name of the sportsbook or exchange.
 	AffiliateName *string `json:"affiliate_name,omitempty"`
-	// Machine-readable reason the book was excluded.
+	// Why it doesn't count: exchange (exchanges never do), sister_book (another sportsbook with the
+	// same price feed counts), incomplete_pair (one side has no price), invalid_price,
+	// invalid_overround (the prices have no margin), excessive_hold (the margin is too high),
+	// devig_failed (the margin can't be taken out), or outlier (too far from the others).
 	Reason *string `json:"reason,omitempty"`
-	// Optional human-readable detail about the exclusion.
+	// The numbers or the group behind the reason, as text. Sent with sister_book, excessive_hold,
+	// and outlier.
 	Detail *string `json:"detail,omitempty"`
-	// Absolute difference from peer consensus, in probability basis points (100 bps = 1 percentage
-	// point).
+	// Sent with outlier only: this sportsbook's fair probability for the first entry of sides minus
+	// the median of the sportsbooks, in basis points (100 is 1 percentage point). Below zero when it
+	// is lower.
 	DeviationBps *int64 `json:"deviation_bps,omitempty"`
 }
 
@@ -1428,23 +1450,33 @@ type ConsensusExchange struct {
 	AffiliateID *int64 `json:"affiliate_id,omitempty"`
 	// Display name of the sportsbook or exchange.
 	AffiliateName *string `json:"affiliate_name,omitempty"`
-	// Source American-odds string for the first opposing side. This diagnostic field is not
-	// converted by odds_format.
+	// The price for the first entry of sides, always in American odds, whatever you send as
+	// odds_format.
 	SideAPrice *string `json:"side_a_price,omitempty"`
-	// Source American-odds string for the second opposing side. This diagnostic field is not
-	// converted by odds_format.
+	// The price for the second entry of sides, always in American odds, whatever you send as
+	// odds_format.
 	SideBPrice *string `json:"side_b_price,omitempty"`
-	// Raw implied probability of the exchange's first-side quote.
+	// The win probability that side_a_price implies, from 0 to 1.
 	SideAImpliedProbability *float64 `json:"side_a_implied_probability,omitempty"`
-	// Raw implied probability of the exchange's second-side quote.
+	// The win probability that side_b_price implies, from 0 to 1.
 	SideBImpliedProbability *float64 `json:"side_b_implied_probability,omitempty"`
-	// Approximate USD resting-order depth reported for the first exchange side, when available.
+	// USD size that the exchange reports for side_a_price. What it measures depends on the exchange,
+	// as listed in Liquidity and max stake
+	// (https://docs.therundown.io/api-reference/v2/websocket#liquidity-and-max-stake). Left out when
+	// there is no reading.
 	SideALiquidityUSD *float64 `json:"side_a_liquidity_usd,omitempty"`
-	// Approximate USD resting-order depth reported for the second exchange side, when available.
+	// USD size that the exchange reports for side_b_price. What it measures depends on the exchange,
+	// as listed in Liquidity and max stake
+	// (https://docs.therundown.io/api-reference/v2/websocket#liquidity-and-max-stake). Left out when
+	// there is no reading.
 	SideBLiquidityUSD *float64 `json:"side_b_liquidity_usd,omitempty"`
-	// Exchange first-side implied probability minus fair sportsbook probability, in basis points.
+	// The fair_probability of the first entry of sides minus side_a_implied_probability, in basis
+	// points (100 is 1 percentage point). Above zero, the exchange pays more than the fair price.
+	// Below zero, it pays less. Left out when there is no fair price.
 	SideADislocationBps *int64 `json:"side_a_dislocation_bps,omitempty"`
-	// Exchange second-side implied probability minus fair sportsbook probability, in basis points.
+	// The fair_probability of the second entry of sides minus side_b_implied_probability, in basis
+	// points (100 is 1 percentage point). Above zero, the exchange pays more than the fair price.
+	// Below zero, it pays less. Left out when there is no fair price.
 	SideBDislocationBps *int64 `json:"side_b_dislocation_bps,omitempty"`
 	// UTC timestamp of the source price update.
 	UpdatedAt *string `json:"updated_at,omitempty"`
@@ -1465,34 +1497,37 @@ type ConsensusMarket struct {
 	Line *string `json:"line,omitempty"`
 	// Method used to remove sportsbook margin: power, multiplicative, shin or curve.
 	DevigMethod *string `json:"devig_method,omitempty"`
-	// Number of distinct contributing sportsbook affiliates for this row.
+	// How many sportsbooks count. Of those that share a price feed, only one does.
 	BookCount *int64 `json:"book_count,omitempty"`
-	// Number of independent pricing clusters contributing after related books sharing a feed are
-	// collapsed.
+	// The same number as book_count, because only one sportsbook of each price feed counts.
 	IndependentBookCount *int64 `json:"independent_book_count,omitempty"`
-	// Number of sportsbook quotes evaluated before exclusions.
+	// How many sportsbooks and exchanges have a price for this bet, whether they count or not.
 	TotalBooksEvaluated *int64 `json:"total_books_evaluated,omitempty"`
-	// Median two-way sportsbook margin among accepted contributions, in basis points.
+	// The median margin (hold_bps) of the sportsbooks that count, in basis points.
 	MedianHoldBps *int64 `json:"median_hold_bps,omitempty"`
-	// Range of accepted fair probabilities, in basis points.
+	// The distance between the highest and the lowest fair probability of the sportsbooks that
+	// count, in basis points.
 	SpreadBps *int64 `json:"spread_bps,omitempty"`
-	// Standard deviation of accepted fair probabilities, in basis points.
+	// The standard deviation of the fair probabilities of the sportsbooks that count, in basis
+	// points.
 	StdDevBps *int64 `json:"std_dev_bps,omitempty"`
 	// UTC timestamp of the source price update.
 	UpdatedAt *string `json:"updated_at,omitempty"`
-	// Consensus availability: ok, insufficient independent books, beyond the post-start cutoff, or a
-	// non-two-way market. Known values: ok, insufficient_books, past_prematch_cutoff, non_two_way.
+	// ok: there is a fair price. insufficient_books: not enough sportsbooks count.
+	// past_prematch_cutoff: the scheduled start was more than 10 minutes ago. non_two_way: the
+	// market doesn't have exactly two sides.
 	Status *string `json:"status,omitempty"`
-	// Opposing selections in this prematch two-way market; fair values are present when status is
-	// ok.
+	// The two sides of the bet. Fields that begin with side_a belong to the first entry, those with
+	// side_b to the second. The order doesn't tell you who plays at home. The fair values are there
+	// only when status is ok.
 	Sides []*ConsensusSide `json:"sides,omitempty"`
-	// Accepted book contributions, included when include_books=true.
+	// The sportsbooks that count. For one game, they are left out with include_books=false. For a
+	// whole day, they are sent only with include_books=true.
 	ContributingBooks []*ConsensusContribution `json:"contributing_books,omitempty"`
-	// Books rejected from the consensus and their rejection reasons, included when
-	// include_books=true.
+	// The sportsbooks and exchanges that don't count, and why. Sent when contributing_books is.
 	ExcludedBooks []*ConsensusExcludedBook `json:"excluded_books,omitempty"`
-	// Exchange prices compared with the fair sportsbook consensus; exchanges do not vote in the
-	// sportsbook consensus core.
+	// The prices of exchanges next to the fair price. They have no influence on it. Left out with
+	// include_exchanges=false.
 	Exchanges []*ConsensusExchange `json:"exchanges,omitempty"`
 }
 
@@ -1528,7 +1563,9 @@ type DislocationRow struct {
 	PeriodID *int64 `json:"period_id,omitempty"`
 	// Stored line value or selection label when present.
 	Line *string `json:"line,omitempty"`
-	// Matched side within the two-way proposition (side_a or side_b).
+	// Which side of the bet the price is for: over or under, yes or no, or a letter (a, b, and c in
+	// a three-way market). On game totals such as market 3, a is Over and b is Under. On moneylines
+	// and spreads, the letter doesn't tell you the team. Read participant_id for that.
 	Side *string `json:"side,omitempty"`
 	// Participant identifier for the dislocated side.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
@@ -1542,7 +1579,9 @@ type DislocationRow struct {
 	AffiliateName *string `json:"affiliate_name,omitempty"`
 	// Venue classification (exchange or sportsbook).
 	VenueType *string `json:"venue_type,omitempty"`
-	// Quoted price at the venue.
+	// The price at this sportsbook or exchange, always in American odds, whatever you send as
+	// odds_format. posted_decimal and posted_implied_probability give the same price in the other
+	// two forms.
 	PostedPrice *string `json:"posted_price,omitempty"`
 	// Decimal payout multiplier of the quoted price.
 	PostedDecimal *float64 `json:"posted_decimal,omitempty"`
@@ -1552,7 +1591,8 @@ type DislocationRow struct {
 	FairProbability *float64 `json:"fair_probability,omitempty"`
 	// Fair decimal odds (1 / fair_probability).
 	FairDecimal *float64 `json:"fair_decimal,omitempty"`
-	// Fair American price corresponding to fair_probability.
+	// The fair price that belongs to fair_probability, in American odds or in the format you send as
+	// odds_format.
 	FairPrice *float64 `json:"fair_price,omitempty"`
 	// Positive probability edge in basis points.
 	DislocationBps *int64 `json:"dislocation_bps,omitempty"`
@@ -1671,7 +1711,8 @@ type OutlierPrice struct {
 	PreviousPrice *string `json:"previous_price,omitempty"`
 	// Raw implied win probability calculated from the price, as a fraction from 0 to 1.
 	ImpliedProbability *float64 `json:"implied_probability,omitempty"`
-	// Absolute implied-probability movement in basis points.
+	// How far the last change moved the implied probability, in basis points (100 is 1 percentage
+	// point). Never below zero. Left out when it is 0.
 	MoveBps *int64 `json:"move_bps,omitempty"`
 	// Whether this is the source book's current main line for the selection.
 	IsMainLine *bool `json:"is_main_line,omitempty"`
@@ -1689,8 +1730,8 @@ type OutlierPrice struct {
 	// Mean raw implied probability of matching prices at other eligible books; this outlier peer
 	// measure is not the de-vigged consensus endpoint.
 	ConsensusProbability *float64 `json:"consensus_probability,omitempty"`
-	// Absolute difference from peer consensus, in probability basis points (100 bps = 1 percentage
-	// point).
+	// How far this price is from the others: the difference between implied_probability and
+	// consensus_probability, in basis points (100 is 1 percentage point). Never below zero.
 	DeviationBps *int64 `json:"deviation_bps,omitempty"`
 	// Number of matching peer prices used in the outlier calculation.
 	PeerCount *int64 `json:"peer_count,omitempty"`
@@ -2265,10 +2306,9 @@ type StatsSampleResponse struct {
 type AffiliateSportStatus struct {
 	// Sport identifier.
 	SportID *int64 `json:"sport_id,omitempty"`
-	// Sport health / rollout status; treat unrecognized values as unknown.
+	// healthy, unhealthy, or beta in this sport. Treat any other value as unknown.
 	Status *string `json:"status,omitempty"`
-	// UTC timestamp of the effective status change; null when unavailable. During an explicit
-	// unhealthy whole-book restriction on BetMGM (22), this is the whole-book status-change time.
+	// When the status last changed, in UTC. null when that isn't known.
 	Since *string `json:"since,omitempty"`
 }
 
@@ -2289,15 +2329,14 @@ type Affiliate struct {
 	AffiliateName *string `json:"affiliate_name,omitempty"`
 	// Public website URL for the sportsbook or exchange.
 	AffiliateURL *string `json:"affiliate_url,omitempty"`
-	// Overall book health unless status_scope is sport. Current values are healthy, unhealthy and
-	// beta; treat unknown values as unknown.
+	// healthy, unhealthy, or beta, for the sportsbook as a whole. With sport_id, it is the status in
+	// that sport. Treat any other value as unknown.
 	Status *string `json:"status,omitempty"`
 	// Present only when sport_id scopes status to one sport.
 	StatusScope *string `json:"status_scope,omitempty"`
-	// Stored per-sport health rows, present only with include=sports. An empty array means no stored
-	// sport proof, not healthy coverage. Held books (19, 22, 23) remain healthy except when an
-	// explicit unhealthy whole-book restriction applies to BetMGM (22). Beta integrations remain
-	// beta.
+	// The status of this sportsbook in each sport. Sent with include=sports. An empty list means
+	// that no status is stored, not that everything works. See how to read the status
+	// (https://docs.therundown.io/reference/sportsbooks#current-integration-status).
 	Sports []*AffiliateSportStatus `json:"sports,omitempty"`
 	// Jurisdictions in which this sportsbook is available, when supplied.
 	Regions []*Region `json:"regions,omitempty"`
@@ -2463,7 +2502,7 @@ type PublicOddsEvent struct {
 	// Public-book main lines at opening. NFL and regular-season NCAAF use the documented weekly
 	// opening anchor rather than the opening of today's main line.
 	OpeningMarkets []*PublicOddsOpeningMarket `json:"opening_markets,omitempty"`
-	// Whether this event belongs to the limited delayed in-play selection.
+	// true for a game in meta.in_play_event_ids. Left out otherwise.
 	InPlay *bool `json:"in_play,omitempty"`
 	// TheRundown event identifier.
 	EventID *string `json:"event_id,omitempty"`
@@ -2481,7 +2520,9 @@ type PublicOddsEvent struct {
 	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
 	// Season and fixture metadata.
 	Schedule *Schedule `json:"schedule,omitempty"`
-	// Matching consensus market rows; an event response may have more than one line.
+	// The main lines of the sportsbooks in meta.books, at least 10 minutes old: pregame markets for
+	// games that haven't started, and in-play markets for games in meta.in_play_event_ids. The list
+	// is empty for all other games, and while none of these sportsbooks has a price.
 	Markets []*PublicOddsMarket `json:"markets,omitempty"`
 }
 
@@ -2945,9 +2986,10 @@ type V1Line struct {
 	Affiliate *Affiliate `json:"affiliate,omitempty"`
 	// Teams or individual competitors associated with the event or line.
 	Teams []*V1LineTeam `json:"teams,omitempty"`
-	// Id sportsbook lines; omitted when that segment has no data.
+	// The part of the game, as a period ID (https://docs.therundown.io/reference/periods). Sent with
+	// include=all_periods, but not for the full game (0).
 	PeriodID *int64 `json:"period_id,omitempty"`
-	// Description sportsbook lines; omitted when that segment has no data.
+	// The name of the period, such as PERIOD_FIRST_HALF. Sent with include=all_periods.
 	PeriodDescription *string `json:"period_description,omitempty"`
 }
 

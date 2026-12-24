@@ -89,8 +89,8 @@ func (s *PublicService) Schedule(ctx context.Context, sportID int64, params *Pub
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - eventID: event ID present in the cached public schedule; letters, numbers, underscore or
-//     hyphen,1 to 64 characters.
+//   - eventID: the event_id of a game in the public schedule. Letters, numbers, _, and -, 64
+//     characters at most.
 //
 // GET /api/v2/public/schedule/{sportID}/events/{eventID} (no API key needed)
 func (s *PublicService) ScheduleEvent(ctx context.Context, sportID int64, eventID string, params *PublicScheduleEventParams, opts ...Option) (*PublicScheduleEventResponse, *Response, error) {
@@ -127,7 +127,7 @@ func (s *PublicService) ScheduleEvent(ctx context.Context, sportID int64, eventI
 //
 // Arguments:
 //
-//   - tournament: allowlisted tournament slug; currently only fifa.
+//   - tournament: the name of the tournament. Only fifa is available.
 //
 // GET /api/v2/public/tournament/{tournament} (no API key needed)
 func (s *PublicService) Tournament(ctx context.Context, tournament string, params *PublicTournamentParams, opts ...Option) (*PublicTournamentResponse, *Response, error) {

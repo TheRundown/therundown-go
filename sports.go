@@ -74,8 +74,7 @@ func (s *SportsService) Dates(ctx context.Context, sportID int64, params *Sports
 //
 // Arguments:
 //
-//   - sportIDs: sport IDs. Whitespace is trimmed, blank entries are ignored and duplicates are
-//     removed. Omitting the parameter or leaving it empty returns HTTP 400.
+//   - sportIDs: sport IDs. Required: without it, the answer is 400.
 //
 // GET /api/v2/sports/dates
 func (s *SportsService) DatesForSports(ctx context.Context, sportIDs []int64, params *SportsDatesForSportsParams, opts ...Option) (map[string]*SportDates, *Response, error) {

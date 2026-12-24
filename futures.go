@@ -87,7 +87,7 @@ func (s *FuturesService) ListAll(ctx context.Context, sportID int64, params *Fut
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - eventID: canonical V2 event ID from the event_id field returned by event endpoints.
+//   - eventID: the event_id of the game, from any list of events.
 //
 // GET /api/v2/sports/{sportID}/futures/{eventID}
 func (s *FuturesService) Get(ctx context.Context, sportID int64, eventID string, params *FuturesGetParams, opts ...Option) (*FuturesEventDetailResponse, *Response, error) {

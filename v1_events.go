@@ -20,7 +20,8 @@ type V1EventsService service
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: caller-local event date in YYYY-MM-DD form; offset controls the UTC day boundary.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v1/sports/{sportID}/events/{date}
 func (s *V1EventsService) List(ctx context.Context, sportID int64, date string, params *V1EventsListParams, opts ...Option) (*V1EventsResponse, *Response, error) {
@@ -63,7 +64,7 @@ func (s *V1EventsService) List(ctx context.Context, sportID int64, date string, 
 //
 // Arguments:
 //
-//   - eventID: stable event ID (event_id) from an event listing, not event_uuid.
+//   - eventID: the event_id of the game, from any list of events. Not the event_uuid.
 //
 // GET /api/v1/events/{eventId}
 func (s *V1EventsService) Get(ctx context.Context, eventID string, params *V1EventsGetParams, opts ...Option) (*V1Event, *Response, error) {
@@ -101,7 +102,7 @@ func (s *V1EventsService) Get(ctx context.Context, eventID string, params *V1Eve
 //
 // Arguments:
 //
-//   - eventID: stable event ID (event_id) from an event listing, not event_uuid.
+//   - eventID: the event_id of the game, from any list of events. Not the event_uuid.
 //   - lineID: numeric line ID (line_id) belonging to the event and one sportsbook.
 //
 // GET /api/v1/events/{eventId}/lines/{lineId}
@@ -142,7 +143,8 @@ func (s *V1EventsService) GetByLine(ctx context.Context, eventID string, lineID 
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: caller-local event date in YYYY-MM-DD form; offset controls the UTC day boundary.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v1/sports/{sportID}/openers/{date}
 func (s *V1EventsService) Openers(ctx context.Context, sportID int64, date string, params *V1EventsOpenersParams, opts ...Option) (*V1EventsResponse, *Response, error) {
@@ -177,18 +179,19 @@ func (s *V1EventsService) Openers(ctx context.Context, sportID int64, date strin
 
 // Closing gets closing lines for a sport and date.
 //
-// Returns the recorded closing V1 lines for events on the requested caller-local day. Use it for
-// the final available prices around event start, rather than current lines. Empty or unmatched
-// filters return an empty events list. Requires Starter or higher for history access; a refusal
-// returns {"error":"Historical data requires a Starter plan or
-// higher","upgrade_url":"/pricing/api"}. The event date must also be within the plan history
-// window.
+// Returns the recorded closing V1 lines for events on the requested caller-local day. These are
+// the last prices of the pre-match lines. If date_updated is more than 15 minutes after
+// event_date, the line can be far from the last one before the start. That is common from April
+// 2025 to June 2026: see how to get the line before the start
+// (https://docs.therundown.io/guides/historical-odds#the-opening-and-closing-spread-and-total).
+// Empty or unmatched filters return an empty events list.
 //
 // Arguments:
 //
 //   - sportID: sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
 //     every ID.
-//   - date: caller-local event date in YYYY-MM-DD form; offset controls the UTC day boundary.
+//   - date: the day, as YYYY-MM-DD. offset sets when it begins. Without offset, it begins at
+//     midnight UTC.
 //
 // GET /api/v1/sports/{sportID}/closing/{date}
 func (s *V1EventsService) Closing(ctx context.Context, sportID int64, date string, params *V1EventsClosingParams, opts ...Option) (*V1EventsResponse, *Response, error) {

@@ -18,7 +18,7 @@ type TeamsService service
 //
 // Arguments:
 //
-//   - teamID: normalized team ID.
+//   - teamID: the team's ID, from a list of teams.
 //
 // GET /api/v2/teams/{teamID}/
 func (s *TeamsService) Get(ctx context.Context, teamID int64, opts ...Option) (*TeamsResponse, *Response, error) {
@@ -45,7 +45,7 @@ func (s *TeamsService) Get(ctx context.Context, teamID int64, opts ...Option) (*
 //
 // Arguments:
 //
-//   - teamID: normalized team ID.
+//   - teamID: the team's ID, from a list of teams.
 //
 // GET /api/v2/teams/{teamID}/players
 func (s *TeamsService) Players(ctx context.Context, teamID int64, opts ...Option) (*PlayersResponse, *Response, error) {
@@ -71,7 +71,7 @@ func (s *TeamsService) Players(ctx context.Context, teamID int64, opts ...Option
 //
 // Arguments:
 //
-//   - teamID: canonical normalized team ID from a teams response.
+//   - teamID: the team's ID, from a list of teams.
 //
 // GET /api/v2/teams/{teamID}/stats
 func (s *TeamsService) Stats(ctx context.Context, teamID int64, params *TeamsStatsParams, opts ...Option) ([]*TeamStats, *Response, error) {
@@ -107,7 +107,7 @@ func (s *TeamsService) Stats(ctx context.Context, teamID int64, params *TeamsSta
 //
 // Arguments:
 //
-//   - teamID: canonical normalized team ID from a teams response.
+//   - teamID: the team's ID, from a list of teams.
 //
 // GET /api/v2/teams/{teamID}/players/stats
 func (s *TeamsService) PlayerStats(ctx context.Context, teamID int64, params *TeamsPlayerStatsParams, opts ...Option) ([]*PlayerStatResponse, *Response, error) {

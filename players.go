@@ -17,7 +17,7 @@ type PlayersService service
 //
 // Arguments:
 //
-//   - playerID: canonical normalized player ID from a players response.
+//   - playerID: the player's ID, from a list of players.
 //
 // GET /api/v2/players/{playerID}
 func (s *PlayersService) Get(ctx context.Context, playerID int64, opts ...Option) (*PlayersResponse, *Response, error) {
