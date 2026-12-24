@@ -4,7 +4,8 @@ import "iter"
 
 // paginate walks a cursor-paged endpoint and yields every item.
 //
-// It stops when a page has no next cursor, has no items, or repeats a cursor it already used.
+// It stops when a page has no next cursor or repeats a cursor it already used. A page without
+// items is not the end: the API can send one with a next cursor while more items are waiting.
 // An error ends the loop: it is yielded once, as the second value, with a zero item.
 func paginate[Page any, Item any](
 	start string,
@@ -32,7 +33,7 @@ func paginate[Page any, Item any](
 				}
 			}
 			cursor = next(page)
-			if cursor == "" || len(batch) == 0 || seen[cursor] {
+			if cursor == "" || seen[cursor] {
 				return
 			}
 			seen[cursor] = true
