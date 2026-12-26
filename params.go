@@ -340,7 +340,7 @@ type EventsBestLineParams struct {
 	OddsFormat OddsFormat
 	// The period to compare, for example period_first_half. An unknown name counts as
 	// period_full_game. For a game in progress, send a live period such as period_live_full_game.
-	// Default: period_full_game.
+	// Don't send one for a game that has ended. Default: period_full_game.
 	Period Period
 	// Comma-separated sportsbook IDs (https://docs.therundown.io/reference/sportsbooks), for example
 	// 19,23 for DraftKings and FanDuel. In V2 lists of events, single events, and their opening and
@@ -546,14 +546,17 @@ type MarketsLineHistoryParams struct {
 	// change (https://docs.therundown.io/guides/odds-formats#what-changes).
 	OddsFormat OddsFormat
 	// Only this participant, by its participant_id from GET /api/v2/markets/participants, not by the
-	// id there. For a total (market 3), it is the ID of Over or of Under.
+	// id there. For a total (market 3), it is the ID of Over or of Under. On a player prop or a team
+	// total, one ID has both sides: pick one with line, or split the points by the first word of l.
 	ParticipantID *int64
 	// Comma-separated sportsbook IDs (https://docs.therundown.io/reference/sportsbooks), for example
 	// 19,23 for DraftKings and FanDuel. In V2 lists of events, single events, and their opening and
 	// closing lines, 0 returns games and scores without prices.
 	AffiliateIDs []int64
-	// Exact line to match. Positive spreads need their plus sign, such as +3.5, and a pick'em is +0.
-	// If you write the URL yourself, send that as %2B3.5 or %2B0.
+	// Exact line to match. On a player prop or a team total, the line names the side too: Over 25.5,
+	// Under 25.5, Yes, or No. The number alone finds nothing there. Positive spreads need their plus
+	// sign, such as +3.5, and a pick'em is +0. If you write the URL yourself, send Over%2025.5,
+	// %2B3.5, or %2B0.
 	Line string
 	// Only rows from this time on, for example 2026-12-20T18:00:00Z. A value in another form, a
 	// plain date too, is ignored. The history window and the delay of your plan still apply.
@@ -653,27 +656,32 @@ type OddsBestLineParams struct {
 	// period.
 	PeriodID *int64
 	// Only this team, player, or result. Without it, all are ranked together, and best can be either
-	// side. On a moneyline that is usually the underdog.
+	// side. On a moneyline that is usually the underdog. On a player prop or a team total, one ID
+	// has both the over and the under: pick one with line.
 	ParticipantID *int64
 	// Only teams (1), players (2), or results (3). 0 or no value means all.
 	ParticipantType *int64
-	// Only this side of the market in this game, by the market_participant_id that each price in the
-	// answer has.
+	// Only the prices with this market_participant_id. Every sportsbook has its own numbers, so you
+	// get only one sportsbook. To compare sportsbooks, use participant_id.
 	MarketParticipantID *int64
 	// Which number comes first on a total. Without it, or with under, the highest does. With over,
 	// the lowest does, so send it when you look for an Over. Between equal numbers, the better price
-	// comes first. It does not filter: prices for both sides come back.
+	// comes first. It does not filter: prices for both sides come back. On a player prop or a team
+	// total, best can still be the other side, so pick the side with line instead.
 	Side TotalSide
-	// Exact line to match. Positive spreads need their plus sign, such as +3.5, and a pick'em is +0.
-	// If you write the URL yourself, send that as %2B3.5 or %2B0. Omit to allow main-line ranking.
+	// Exact line to match. On a player prop or a team total, the line names the side too: Over 25.5,
+	// Under 25.5, Yes, or No. The number alone finds nothing there. Positive spreads need their plus
+	// sign, such as +3.5, and a pick'em is +0. If you write the URL yourself, send Over%2025.5,
+	// %2B3.5, or %2B0. Without it, the main lines are ranked.
 	Line string
 	// Set to true to compare alternate lines too. Default: false.
 	IncludeAlternates *bool
 	// IDs of the sportsbooks to compare. Without it, you get every sportsbook in your plan.
 	AffiliateIDs []int64
 	// How many ranked prices to return, 25 by default. Every side of the market counts, so 25 can
-	// leave out sportsbooks. To rank one side, add participant_id. A value above 100 counts as 100.
-	// A value below 1, or one that isn't a whole number, counts as 25.
+	// leave out sportsbooks. To rank one side, add participant_id, and on a player prop or a team
+	// total line too. A value above 100 counts as 100. A value below 1, or one that isn't a whole
+	// number, counts as 25.
 	Limit *int64
 	// Set it to false to leave out in-play prices. By default, when the route finds no open price
 	// and the request has no period_id, it answers from the in-play version of the market. An answer
@@ -695,27 +703,32 @@ type OddsBestLineForEventParams struct {
 	// period.
 	PeriodID *int64
 	// Only this team, player, or result. Without it, all are ranked together, and best can be either
-	// side. On a moneyline that is usually the underdog.
+	// side. On a moneyline that is usually the underdog. On a player prop or a team total, one ID
+	// has both the over and the under: pick one with line.
 	ParticipantID *int64
 	// Only teams (1), players (2), or results (3). 0 or no value means all.
 	ParticipantType *int64
-	// Only this side of the market in this game, by the market_participant_id that each price in the
-	// answer has.
+	// Only the prices with this market_participant_id. Every sportsbook has its own numbers, so you
+	// get only one sportsbook. To compare sportsbooks, use participant_id.
 	MarketParticipantID *int64
 	// Which number comes first on a total. Without it, or with under, the highest does. With over,
 	// the lowest does, so send it when you look for an Over. Between equal numbers, the better price
-	// comes first. It does not filter: prices for both sides come back.
+	// comes first. It does not filter: prices for both sides come back. On a player prop or a team
+	// total, best can still be the other side, so pick the side with line instead.
 	Side TotalSide
-	// Exact line to match. Positive spreads need their plus sign, such as +3.5, and a pick'em is +0.
-	// If you write the URL yourself, send that as %2B3.5 or %2B0. Omit to allow main-line ranking.
+	// Exact line to match. On a player prop or a team total, the line names the side too: Over 25.5,
+	// Under 25.5, Yes, or No. The number alone finds nothing there. Positive spreads need their plus
+	// sign, such as +3.5, and a pick'em is +0. If you write the URL yourself, send Over%2025.5,
+	// %2B3.5, or %2B0. Without it, the main lines are ranked.
 	Line string
 	// Set to true to compare alternate lines too. Default: false.
 	IncludeAlternates *bool
 	// IDs of the sportsbooks to compare. Without it, you get every sportsbook in your plan.
 	AffiliateIDs []int64
 	// How many ranked prices to return, 25 by default. Every side of the market counts, so 25 can
-	// leave out sportsbooks. To rank one side, add participant_id. A value above 100 counts as 100.
-	// A value below 1, or one that isn't a whole number, counts as 25.
+	// leave out sportsbooks. To rank one side, add participant_id, and on a player prop or a team
+	// total line too. A value above 100 counts as 100. A value below 1, or one that isn't a whole
+	// number, counts as 25.
 	Limit *int64
 	// Set it to false to leave out in-play prices. By default, when the route finds no open price
 	// and the request has no period_id, it answers from the in-play version of the market. An answer
@@ -734,20 +747,25 @@ type OddsBestLinesParams struct {
 	// its own period: for the first-half moneyline (market_id=4), send 1. For games in progress, ask
 	// for the in-play market with its period, for example market_id=41 and period_id=7.
 	PeriodID *int64
-	// Only this team, player, or result, in every game of the day.
+	// Only this team, player, or result, in every game of the day. On a player prop or a team total,
+	// one ID has both the over and the under: pick one with line.
 	ParticipantID *int64
 	// Only teams (1), players (2), or results (3). 0 or no value means all.
 	ParticipantType *int64
-	// Only this side of the market in this game, by the market_participant_id that each price in the
-	// answer has.
+	// Only the prices with this market_participant_id. Every sportsbook has its own numbers, so you
+	// get only one sportsbook. To compare sportsbooks, use participant_id.
 	MarketParticipantID *int64
 	// Which number comes first on a total. Without it, or with under, the highest does. With over,
 	// the lowest does, so send it when you look for an Over. Between equal numbers, the better price
-	// comes first. It does not filter: prices for both sides come back.
+	// comes first. It does not filter: prices for both sides come back. On a player prop or a team
+	// total, the over and the under share one row, and best can be either, so pick the side with
+	// line instead.
 	Side TotalSide
-	// Exact line to match. Positive spreads need their plus sign, such as +3.5, and a pick'em is +0.
-	// If you write the URL yourself, send that as %2B3.5 or %2B0. Omit to rank main lines by
-	// bettor-favorable line, then price.
+	// Exact line to match. On a player prop or a team total, the line names the side too: Over 25.5,
+	// Under 25.5, Yes, or No. The number alone finds nothing there. Positive spreads need their plus
+	// sign, such as +3.5, and a pick'em is +0. If you write the URL yourself, send Over%2025.5,
+	// %2B3.5, or %2B0. Without it, the main lines are ranked, by the better number first, then by
+	// price.
 	Line string
 	// Set to true to compare alternate lines too. Default: false.
 	IncludeAlternates *bool
@@ -759,9 +777,11 @@ type OddsBestLinesParams struct {
 	// How many ranked prices each row lists with include_all=true, 5 by default. A value above 25
 	// counts as 25. A value below 1, or one that isn't a whole number, counts as 5.
 	AllLimit *int64
-	// How many prices the route reads before it looks for the best ones, 10000 by default. With a
-	// small number, rows and better prices can be missing. A value above 20000 counts as 20000. A
-	// value below 1, or one that isn't a whole number, counts as 10000.
+	// How many prices the route reads before it looks for the best ones, 10000 by default. It starts
+	// with the earliest games. If the number is too small, the latest games are missing, without a
+	// warning, and the last game can have a wrong best price. So send 20000 with
+	// include_alternates=true. A value above 20000 counts as 20000. A value below 1, or one that
+	// isn't a whole number, counts as 10000.
 	SampleLimit *int64
 	// How many rows to return, 250 by default. A value above 1000 counts as 1000. A value below 1,
 	// or one that isn't a whole number, counts as 250.
@@ -787,8 +807,9 @@ type OddsConsensusParams struct {
 	// A market on a part of the game needs its own period: for the first-half moneyline
 	// (market_id=4), send 1. Default: 0.
 	PeriodID *int64
-	// Exact line to match. Positive spreads need their plus sign, such as +3.5, and a pick'em is +0.
-	// If you write the URL yourself, send that as %2B3.5 or %2B0.
+	// Exact line to match, such as 214.5 for a total. Leave it out on a spread: the two teams have
+	// different lines, such as +4.5 and -4.5, so one of them is missing and there is no fair value.
+	// To get every number of a spread, send include_alternates=true.
 	Line string
 	// Set to true to look at alternate lines too. Has no effect when you send line. Default: false.
 	IncludeAlternates *bool
@@ -830,8 +851,9 @@ type OddsConsensusForEventParams struct {
 	// A market on a part of the game needs its own period: for the first-half moneyline
 	// (market_id=4), send 1. Default: 0.
 	PeriodID *int64
-	// Exact line to match. Positive spreads need their plus sign, such as +3.5, and a pick'em is +0.
-	// If you write the URL yourself, send that as %2B3.5 or %2B0.
+	// Exact line to match, such as 214.5 for a total. Leave it out on a spread: the two teams have
+	// different lines, such as +4.5 and -4.5, so one of them is missing and there is no fair value.
+	// To get every number of a spread, send include_alternates=true.
 	Line string
 	// Set to true to look at alternate lines too. Has no effect when you send line. Default: false.
 	IncludeAlternates *bool
@@ -879,8 +901,9 @@ type OddsConsensusByDateParams struct {
 	// A market on a part of the game needs its own period: for the first-half moneyline
 	// (market_id=4), send 1. Default: 0.
 	PeriodID *int64
-	// Exact line to match. Positive spreads need their plus sign, such as +3.5, and a pick'em is +0.
-	// If you write the URL yourself, send that as %2B3.5 or %2B0.
+	// Exact line to match, such as 214.5 for a total. Leave it out on a spread: the two teams have
+	// different lines, such as +4.5 and -4.5, so one of them is missing and there is no fair value.
+	// To get every number of a spread, send include_alternates=true.
 	Line string
 	// Set to true to look at alternate lines too. Has no effect when you send line. Default: false.
 	IncludeAlternates *bool
@@ -907,9 +930,10 @@ type OddsConsensusByDateParams struct {
 	MarketParticipantID *int64
 	// Has no effect on this route. A consensus always compares all sides of the market.
 	Side TotalSide
-	// How many prices the route reads, 10000 by default. With a small number, rows can be missing. A
-	// value above 20000 counts as 20000. A value below 1, or one that isn't a whole number, counts
-	// as 10000.
+	// How many prices the route reads, 10000 by default. It starts with the earliest games. If the
+	// number is too small, the latest games are missing, without a warning. So send 20000 with
+	// include_alternates=true. A value above 20000 counts as 20000. A value below 1, or one that
+	// isn't a whole number, counts as 10000.
 	SampleLimit *int64
 	// How many rows to return, 250 by default. A value above 1000 counts as 1000. A value below 1,
 	// or one that isn't a whole number, counts as 250.
@@ -932,7 +956,9 @@ type OddsDislocationsParams struct {
 	PeriodID *int64
 	// Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
 	// the other side has another line. Positive spreads need their plus sign, such as +3.5, and a
-	// pick'em is +0. If you write the URL yourself, send that as %2B3.5 or %2B0.
+	// pick'em is +0. On a player prop or a team total, the line names the side too: Over 25.5, Under
+	// 25.5, Yes, or No. The number alone finds nothing there. If you write the URL yourself, send
+	// Over%2025.5, %2B3.5, or %2B0.
 	Line string
 	// Set to true to look at alternate lines too. Has no effect when you send line. Default: false.
 	IncludeAlternates *bool
@@ -980,7 +1006,9 @@ type OddsDislocationsForEventParams struct {
 	PeriodID *int64
 	// Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
 	// the other side has another line. Positive spreads need their plus sign, such as +3.5, and a
-	// pick'em is +0. If you write the URL yourself, send that as %2B3.5 or %2B0.
+	// pick'em is +0. On a player prop or a team total, the line names the side too: Over 25.5, Under
+	// 25.5, Yes, or No. The number alone finds nothing there. If you write the URL yourself, send
+	// Over%2025.5, %2B3.5, or %2B0.
 	Line string
 	// Set to true to look at alternate lines too. Has no effect when you send line. Default: false.
 	IncludeAlternates *bool
@@ -1034,7 +1062,9 @@ type OddsDislocationsByDateParams struct {
 	PeriodID *int64
 	// Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
 	// the other side has another line. Positive spreads need their plus sign, such as +3.5, and a
-	// pick'em is +0. If you write the URL yourself, send that as %2B3.5 or %2B0.
+	// pick'em is +0. On a player prop or a team total, the line names the side too: Over 25.5, Under
+	// 25.5, Yes, or No. The number alone finds nothing there. If you write the URL yourself, send
+	// Over%2025.5, %2B3.5, or %2B0.
 	Line string
 	// Set to true to look at alternate lines too. Has no effect when you send line. Default: false.
 	IncludeAlternates *bool
@@ -1144,14 +1174,15 @@ type OddsOutliersParams struct {
 	// Only teams (1), players (2), or results (3). 0 or no value means all. Works only with
 	// market_id.
 	ParticipantType *int64
-	// Only this side of the market in one game, by its market_participant_id. Works only with
-	// market_id.
+	// Only this team, player, or result in one game, by the market_participant_id it has at this
+	// sportsbook. Works only with market_id.
 	MarketParticipantID *int64
 	// Has no effect on this route.
 	Side TotalSide
-	// Exact line to match. Positive spreads need their plus sign, such as +3.5, and a pick'em is +0.
-	// If you write the URL yourself, send that as %2B3.5 or %2B0. Applied only when market_id is
-	// supplied.
+	// Exact line to match. On a player prop or a team total, the line names the side too: Over 25.5,
+	// Under 25.5, Yes, or No. The number alone finds nothing there. Positive spreads need their plus
+	// sign, such as +3.5, and a pick'em is +0. If you write the URL yourself, send Over%2025.5,
+	// %2B3.5, or %2B0. Works only with market_id.
 	Line string
 	// Set to true to look at alternate lines too. Works only with market_id: without it, they are
 	// always included. Has no effect when you send line. Default: false.
@@ -1196,14 +1227,15 @@ type OddsOutliersByDateParams struct {
 	// Only teams (1), players (2), or results (3). 0 or no value means all. Works only with
 	// market_id.
 	ParticipantType *int64
-	// Only this side of the market in one game, by its market_participant_id. Works only with
-	// market_id.
+	// Only this team, player, or result in one game, by the market_participant_id it has at this
+	// sportsbook. Works only with market_id.
 	MarketParticipantID *int64
 	// Has no effect on this route.
 	Side TotalSide
-	// Exact line to match. Positive spreads need their plus sign, such as +3.5, and a pick'em is +0.
-	// If you write the URL yourself, send that as %2B3.5 or %2B0. Applied only when market_id is
-	// supplied.
+	// Exact line to match. On a player prop or a team total, the line names the side too: Over 25.5,
+	// Under 25.5, Yes, or No. The number alone finds nothing there. Positive spreads need their plus
+	// sign, such as +3.5, and a pick'em is +0. If you write the URL yourself, send Over%2025.5,
+	// %2B3.5, or %2B0. Works only with market_id.
 	Line string
 	// Set to true to look at alternate lines too. Works only with market_id: without it, they are
 	// always included. Has no effect when you send line. Default: false.
@@ -1331,7 +1363,7 @@ type PromotionsListParams struct {
 	Date string
 	// Page size; 1 to 500, default 100. Values outside the range return 400.
 	Limit *int64
-	// Opaque next_cursor from the previous page.
+	// The next_cursor from the previous page.
 	Cursor string
 }
 
@@ -1690,7 +1722,7 @@ type V1LinesBestParams struct {
 	OddsFormat OddsFormat
 	// The period to compare, for example period_first_half. An unknown name counts as
 	// period_full_game. For a game in progress, send a live period such as period_live_full_game.
-	// Default: period_full_game.
+	// Don't send one for a game that has ended. Default: period_full_game.
 	Period Period
 	// Comma-separated sportsbook IDs (https://docs.therundown.io/reference/sportsbooks), for example
 	// 19,23 for DraftKings and FanDuel. In V2 lists of events, single events, and their opening and

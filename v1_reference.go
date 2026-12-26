@@ -11,9 +11,8 @@ type V1ReferenceService service
 // Affiliates lists all sportsbooks/affiliates.
 //
 // Lists the enabled sportsbooks/affiliates and their public URLs/status. Include regions or
-// sport-scoped status when needed. No API key is required. This metadata response uses no data
-// points, so it has no X-Datapoints header. Authenticated requests still follow account and
-// request-rate limits.
+// sport-scoped status when needed. You don't need an API key. This request uses no data points,
+// so the response has no X-Datapoints header.
 //
 // GET /api/v1/affiliates (no API key needed)
 func (s *V1ReferenceService) Affiliates(ctx context.Context, params *V1ReferenceAffiliatesParams, opts ...Option) (*AffiliatesResponse, *Response, error) {
@@ -39,9 +38,9 @@ func (s *V1ReferenceService) Affiliates(ctx context.Context, params *V1Reference
 
 // Sportsbooks lists all sportsbooks (alias).
 //
-// Alias of /api/v1/affiliates: lists the enabled sportsbooks and their public URLs/status. No API
-// key is required. This metadata response uses no data points, so it has no X-Datapoints header.
-// Authenticated requests still follow account and request-rate limits.
+// Alias of /api/v1/affiliates: lists the enabled sportsbooks and their public URLs/status. You
+// don't need an API key. This request uses no data points, so the response has no X-Datapoints
+// header.
 //
 // GET /api/v1/sportsbooks (no API key needed)
 func (s *V1ReferenceService) Sportsbooks(ctx context.Context, params *V1ReferenceSportsbooksParams, opts ...Option) (*AffiliatesResponse, *Response, error) {
@@ -69,9 +68,9 @@ func (s *V1ReferenceService) Sportsbooks(ctx context.Context, params *V1Referenc
 //
 // Lists season types observed for games, grouped by sport metadata. Use the returned season type
 // IDs in schedule filters. Unlike /api/v2/season_types, this V1 path requires authentication.
-// Authenticate with X-TheRundown-Key (recommended) or the key query parameter. Available to API
-// plans within their allowed sportsbooks, periods, live-odds access and data-delay settings. This
-// metadata response uses no data points, so it has no X-Datapoints header.
+// Send your key in the X-TheRundown-Key header (recommended) or as the key query parameter. This
+// request uses no data points, so the response has no X-Datapoints header. It still counts toward
+// your limit of requests per second.
 //
 // GET /api/v1/season_types
 func (s *V1ReferenceService) SeasonTypes(ctx context.Context, opts ...Option) (*SeasonTypesResponse, *Response, error) {

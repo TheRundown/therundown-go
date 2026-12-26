@@ -13,9 +13,8 @@ type V1SportsService service
 
 // List lists all sports.
 //
-// Lists the sport IDs and names used by the API. Use these IDs in sport-scoped paths. No API key
-// is required. This metadata response uses no data points, so it has no X-Datapoints header.
-// Authenticated requests still follow account and request-rate limits.
+// Lists the sport IDs and names used by the API. Use these IDs in sport-scoped paths. You don't
+// need an API key. This request uses no data points, so the response has no X-Datapoints header.
 //
 // GET /api/v1/sports (no API key needed)
 func (s *V1SportsService) List(ctx context.Context, opts ...Option) (*SportsResponse, *Response, error) {
@@ -34,12 +33,11 @@ func (s *V1SportsService) List(ctx context.Context, opts ...Option) (*SportsResp
 
 // Dates gets available dates for a sport.
 //
-// Lists the caller-local dates with upcoming events for one exact sport, retaining the previous
-// local date while any of its events is unfinished. Use these date values to choose a dated
-// events request. Canceled events count unless explicitly excluded. Authenticate with
-// X-TheRundown-Key (recommended) or the key query parameter. Available to API plans within their
-// allowed sportsbooks, periods, live-odds access and data-delay settings. This metadata response
-// uses no data points, so it has no X-Datapoints header.
+// Lists the coming days with games for one sport, and the day before while one of its games isn't
+// finished. offset sets your time zone. Ask for events only on these days. Canceled events count
+// unless explicitly excluded. Send your key in the X-TheRundown-Key header (recommended) or as
+// the key query parameter. This request uses no data points, so the response has no X-Datapoints
+// header. It still counts toward your limit of requests per second.
 //
 // Arguments:
 //
@@ -70,12 +68,10 @@ func (s *V1SportsService) Dates(ctx context.Context, sportID int64, params *V1Sp
 
 // Teams gets teams for a sport.
 //
-// Lists normalized teams or individual competitors for one exact sport ID, with available
-// conference/division metadata. An unknown sport returns an empty teams list. Authenticate with
-// X-TheRundown-Key (recommended) or the key query parameter. Available to API plans within their
-// allowed sportsbooks, periods, live-odds access and data-delay settings. This metadata response
-// uses no data points, so it has no X-Datapoints header. Authenticated requests still follow
-// account and request-rate limits.
+// Lists the teams or athletes of one sport, with conference and division where we have them. An
+// unknown sport ID gives an empty teams list. Send your key in the X-TheRundown-Key header
+// (recommended) or as the key query parameter. This request uses no data points, so the response
+// has no X-Datapoints header. It still counts toward your limit of requests per second.
 //
 // Arguments:
 //
@@ -99,11 +95,10 @@ func (s *V1SportsService) Teams(ctx context.Context, sportID int64, opts ...Opti
 // Divisions gets divisions for a sport.
 //
 // Lists the divisions defined for one sport. Use the returned division IDs to filter event
-// schedules and dated event listings. Unknown sports return an empty list. Authenticate with
-// X-TheRundown-Key (recommended) or the key query parameter. Available to API plans within their
-// allowed sportsbooks, periods, live-odds access and data-delay settings. This metadata response
-// uses no data points, so it has no X-Datapoints header. Authenticated requests still follow
-// account and request-rate limits.
+// schedules and dated event listings. Unknown sports return an empty list. Send your key in the
+// X-TheRundown-Key header (recommended) or as the key query parameter. This request uses no data
+// points, so the response has no X-Datapoints header. It still counts toward your limit of
+// requests per second.
 //
 // Arguments:
 //
@@ -127,11 +122,10 @@ func (s *V1SportsService) Divisions(ctx context.Context, sportID int64, opts ...
 // Conferences gets conferences for a sport.
 //
 // Lists the conferences defined for one sport. Use the returned conference IDs to filter event
-// schedules and dated event listings. Unknown sports return an empty list. Authenticate with
-// X-TheRundown-Key (recommended) or the key query parameter. Available to API plans within their
-// allowed sportsbooks, periods, live-odds access and data-delay settings. This metadata response
-// uses no data points, so it has no X-Datapoints header. Authenticated requests still follow
-// account and request-rate limits.
+// schedules and dated event listings. Unknown sports return an empty list. Send your key in the
+// X-TheRundown-Key header (recommended) or as the key query parameter. This request uses no data
+// points, so the response has no X-Datapoints header. It still counts toward your limit of
+// requests per second.
 //
 // Arguments:
 //
@@ -154,11 +148,11 @@ func (s *V1SportsService) Conferences(ctx context.Context, sportID int64, opts .
 
 // Schedule gets event schedule for a sport.
 //
-// Lists scheduled event metadata without sportsbook prices. Use it to discover event IDs,
-// normalized teams and start times before requesting odds. The exclusive last_event_uuid cursor
-// pages the schedule in event-UUID order. Without a cursor, from bounds start times in the
-// selected sort direction; with a cursor, the UUID bound replaces that date bound. Authenticate
-// with X-TheRundown-Key (recommended) or the key query parameter.
+// Lists scheduled events with their IDs, teams, and start times, without prices. For the next
+// page, send the event_uuid of the last event as last_event_uuid. Events after that one follow,
+// and from is then ignored. Send your key in the X-TheRundown-Key header (recommended) or as the
+// key query parameter. This request uses no data points, so the response has no X-Datapoints
+// header. It still counts toward your limit of requests per second.
 //
 // Arguments:
 //

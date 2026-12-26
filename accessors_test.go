@@ -34,6 +34,22 @@ func TestAccessorsReturnSetValues(t *testing.T) {
 	}
 }
 
+func TestPlayerGameStatResponseDidNotPlay(t *testing.T) {
+	var dnp PlayerGameStatResponse
+	mustDecode(`{"did_not_play": true, "dnp_reason": "COACH'S DECISION", "stats": []}`, &dnp)
+	if dnp.DidNotPlay == nil || !dnp.GetDidNotPlay() {
+		t.Errorf("did_not_play = %v, want true", dnp.DidNotPlay)
+	}
+	if dnp.DnpReason == nil || dnp.GetDnpReason() != "COACH'S DECISION" {
+		t.Errorf("dnp_reason = %v, want COACH'S DECISION", dnp.DnpReason)
+	}
+	var played PlayerGameStatResponse
+	mustDecode(`{"stats": []}`, &played)
+	if played.DidNotPlay != nil || played.GetDidNotPlay() || played.DnpReason != nil || played.GetDnpReason() != "" {
+		t.Errorf("omitted fields = (%v, %v), want nil", played.DidNotPlay, played.DnpReason)
+	}
+}
+
 // TestEveryAccessorIsNilSafe calls every Get method of a set of models on a nil receiver and on
 // an empty value. None may panic, and none may return a non-zero value.
 func TestEveryAccessorIsNilSafe(t *testing.T) {
@@ -41,6 +57,7 @@ func TestEveryAccessorIsNilSafe(t *testing.T) {
 		(*Event)(nil), (*Score)(nil), (*Schedule)(nil), (*TeamNormalized)(nil),
 		(*MarketLinePriceResponse)(nil), (*MarketResponse)(nil), (*EventsResponse)(nil),
 		(*FuturesMeta)(nil), (*FuturesEvent)(nil), (*FuturesEventsResponse)(nil),
+		(*PlayerGameStatResponse)(nil),
 		(*Promotion)(nil), (*PromotionsResponse)(nil), (*ScheduledEvent)(nil), (*ScheduleResponse)(nil),
 		(*Sport)(nil), (*SportsResponse)(nil), (*ParlayBookResponse)(nil), (*PublicOddsResponse)(nil),
 		(*AffiliatesResponse)(nil), (*V1Event)(nil), (*V1EventsResponse)(nil),
