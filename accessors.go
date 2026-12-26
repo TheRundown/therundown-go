@@ -6109,6 +6109,22 @@ func (p *PlayerGameStatResponse) GetStats() []*PlayerGameStats {
 	return p.Stats
 }
 
+// GetDidNotPlay returns DidNotPlay, or the zero value when it is not set.
+func (p *PlayerGameStatResponse) GetDidNotPlay() bool {
+	if p == nil || p.DidNotPlay == nil {
+		return false
+	}
+	return *p.DidNotPlay
+}
+
+// GetDnpReason returns DnpReason, or the zero value when it is not set.
+func (p *PlayerGameStatResponse) GetDnpReason() string {
+	if p == nil || p.DnpReason == nil {
+		return ""
+	}
+	return *p.DnpReason
+}
+
 // GetSample returns Sample, or the zero value when it is not set.
 func (s *StatsSampleResponse) GetSample() bool {
 	if s == nil || s.Sample == nil {

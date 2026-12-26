@@ -10,9 +10,9 @@ type SportsService service
 
 // List lists all sports.
 //
-// Lists supported sports and league IDs. Use this keyless reference list to select sportID values
-// for schedule, odds and statistics requests. No API key is required. This reference endpoint
-// consumes zero data points.
+// Lists the sports and leagues with their IDs. Use these IDs as sportID in requests for
+// schedules, odds, and statistics. You don't need an API key, and the request uses no data
+// points.
 //
 // GET /api/v2/sports (no API key needed)
 func (s *SportsService) List(ctx context.Context, opts ...Option) (*SportsResponse, *Response, error) {
@@ -31,11 +31,10 @@ func (s *SportsService) List(ctx context.Context, opts ...Option) (*SportsRespon
 
 // Dates gets available dates for a sport.
 //
-// Lists upcoming caller-local event dates for one exact sport, retaining the previous local date
-// while an event on it remains unfinished. Use these dates to discover the next slate.
-// Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
-// Availability, bookmaker/period filters, history depth and data delay follow the API key's plan.
-// This endpoint consumes zero data points.
+// Lists the coming days with games for one sport, and the day before while one of its games isn't
+// finished. Days are UTC days unless you send offset. A day in the list can still have no prices
+// at a sportsbook. Call the API from your server, with your key in the X-TheRundown-Key header.
+// The older key query parameter works too. This request uses no data points.
 //
 // Arguments:
 //
@@ -66,11 +65,10 @@ func (s *SportsService) Dates(ctx context.Context, sportID int64, params *Sports
 
 // DatesForSports gets available dates for multiple sports.
 //
-// Lists available caller-local dates for multiple sport IDs in one request. Each sport ID maps to
-// an object containing its dates array; use the returned dates before requesting a dated slate.
-// Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
-// Availability, bookmaker/period filters, history depth and data delay follow the API key's plan.
-// This endpoint consumes zero data points.
+// Lists the days with games for several sports in one request. offset sets your time zone. Each
+// sport ID has its own dates array, so you can ask for events only on days with games. Call the
+// API from your server, with your key in the X-TheRundown-Key header. The older key query
+// parameter works too. This request uses no data points.
 //
 // Arguments:
 //
@@ -104,11 +102,10 @@ func (s *SportsService) DatesForSports(ctx context.Context, sportIDs []int64, pa
 
 // Teams gets teams for a sport.
 //
-// Lists normalized teams or athletes for a sport, including available conference, division and
-// ranking metadata. Unknown sport IDs return an empty teams array. Authenticate server-side using
-// X-TheRundown-Key, or the legacy key query parameter. Availability, bookmaker/period filters,
-// history depth and data delay follow the API key's plan. This endpoint consumes zero data
-// points.
+// Lists the teams or athletes of a sport, with conference, division, and ranking where we have
+// them. An unknown sport ID gives an empty teams array. Call the API from your server, with your
+// key in the X-TheRundown-Key header. The older key query parameter works too. This request uses
+// no data points.
 //
 // Arguments:
 //
@@ -132,9 +129,8 @@ func (s *SportsService) Teams(ctx context.Context, sportID int64, opts ...Option
 // Divisions gets divisions for a sport.
 //
 // Lists divisions used by teams in one sport. Use division IDs and names to group schedule or
-// team data. Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
-// Availability, bookmaker/period filters, history depth and data delay follow the API key's plan.
-// This endpoint consumes zero data points.
+// team data. Call the API from your server, with your key in the X-TheRundown-Key header. The
+// older key query parameter works too. This request uses no data points.
 //
 // Arguments:
 //
@@ -158,9 +154,8 @@ func (s *SportsService) Divisions(ctx context.Context, sportID int64, opts ...Op
 // Conferences gets conferences for a sport.
 //
 // Lists conferences used by teams in one sport. Use conference IDs and names to organize league
-// coverage. Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
-// Availability, bookmaker/period filters, history depth and data delay follow the API key's plan.
-// This endpoint consumes zero data points.
+// coverage. Call the API from your server, with your key in the X-TheRundown-Key header. The
+// older key query parameter works too. This request uses no data points.
 //
 // Arguments:
 //

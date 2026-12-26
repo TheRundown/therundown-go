@@ -14,11 +14,11 @@ type PromotionsService service
 // List gets sportsbook promotions.
 //
 // Read source-reported odds boosts and promotion records, optionally scoped by book, event,
-// sport, type or UTC start date. Authenticate with X-TheRundown-Key (recommended) or key=.
-// Requires a provisioned Pro, Ultra, Super, Mega, Max or Enterprise API subscription; Free,
-// Starter and absent/unknown subscriptions are denied. Each returned promotion costs one data
-// point. Filters may each be specified once; duplicate parameters are rejected. Results are
-// ordered by affiliate_id then promo_id.
+// sport, type or UTC start date. Send your key in the X-TheRundown-Key header (recommended) or as
+// the key query parameter. Requires a provisioned Pro, Ultra, Super, Mega, Max or Enterprise API
+// subscription; Free, Starter and absent/unknown subscriptions are denied. Each returned
+// promotion costs one data point. Filters may each be specified once; duplicate parameters are
+// rejected.
 //
 // GET /api/v2/promotions
 func (s *PromotionsService) List(ctx context.Context, params *PromotionsListParams, opts ...Option) (*PromotionsResponse, *Response, error) {

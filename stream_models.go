@@ -60,7 +60,7 @@ type ScoreTransition struct {
 // ScoreUpdate is a score, clock or status change for one event. The live channel and the V1
 // stream add live_game_state; the scores channel leaves it out.
 type ScoreUpdate struct {
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Event status. Common values: STATUS_SCHEDULED, STATUS_IN_PROGRESS, STATUS_FINAL,
 	// STATUS_POSTPONED, STATUS_CANCELED, STATUS_SUSPENDED, STATUS_DELAYED, STATUS_RAIN_DELAY,
@@ -105,9 +105,9 @@ type ScoreUpdate struct {
 	EventStatusDetail *string `json:"event_status_detail,omitempty"`
 	// Timestamp of the most recent update to this record, in UTC.
 	UpdatedAt *string `json:"updated_at,omitempty"`
-	// Home side's score for each innings. Cricket only.
+	// Home side's score for each innings. Cricket only; null until the home side has batted.
 	CricketScoreHomeByPeriod []*CricketInningsScore `json:"cricket_score_home_by_period,omitempty"`
-	// Away side's score for each innings. Cricket only.
+	// Away side's score for each innings. Cricket only; null until the away side has batted.
 	CricketScoreAwayByPeriod []*CricketInningsScore `json:"cricket_score_away_by_period,omitempty"`
 	// Runs scored by the home side. Cricket only; omitted when zero.
 	CricketRunsHome *int64 `json:"cricket_runs_home,omitempty"`
@@ -253,17 +253,17 @@ type StreamHeartbeat struct {
 type V1LineUpdate struct {
 	// Line identifier, as used by the V1 line routes.
 	LineID *int64 `json:"line_id,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
 	// Sportsbook or exchange identifier returned by the affiliates directory.
 	AffiliateID *int64 `json:"affiliate_id,omitempty"`
-	// Away team moneyline. 0.0001 = off the board.
+	// The away team's price. 0.0001 means that it is closed.
 	MoneylineAway *NumberOrString `json:"moneyline_away,omitempty"`
 	// Signed change in away-side moneyline odds from the preceding stored update.
 	MoneylineAwayDelta *float64 `json:"moneyline_away_delta,omitempty"`
-	// Home-side moneyline odds; 0.0001 indicates off board.
+	// The home team's price. 0.0001 means that it is closed.
 	MoneylineHome *NumberOrString `json:"moneyline_home,omitempty"`
 	// Signed change in home-side moneyline odds from the preceding stored update.
 	MoneylineHomeDelta *float64 `json:"moneyline_home_delta,omitempty"`
@@ -290,11 +290,13 @@ type V1LineUpdate struct {
 	PointSpreadHome *float64 `json:"point_spread_home,omitempty"`
 	// Signed change in home-side spread handicap from the preceding stored update.
 	PointSpreadHomeDelta *float64 `json:"point_spread_home_delta,omitempty"`
-	// Odds offered on the away-side spread.
+	// The price of the away team's spread. 0.0001 means that it is closed, even if the spread still
+	// shows a number.
 	PointSpreadAwayMoney *NumberOrString `json:"point_spread_away_money,omitempty"`
 	// Signed change in odds offered on the away-side spread from the preceding stored update.
 	PointSpreadAwayMoneyDelta *float64 `json:"point_spread_away_money_delta,omitempty"`
-	// Odds offered on the home-side spread.
+	// The price of the home team's spread. 0.0001 means that it is closed, even if the spread still
+	// shows a number.
 	PointSpreadHomeMoney *NumberOrString `json:"point_spread_home_money,omitempty"`
 	// Signed change in odds offered on the home-side spread from the preceding stored update.
 	PointSpreadHomeMoneyDelta *float64 `json:"point_spread_home_money_delta,omitempty"`
@@ -310,11 +312,12 @@ type V1LineUpdate struct {
 	TotalUnder *float64 `json:"total_under,omitempty"`
 	// Signed change in under-side total threshold from the preceding stored update.
 	TotalUnderDelta *float64 `json:"total_under_delta,omitempty"`
-	// Odds offered on the over side.
+	// The price of the over. 0.0001 means that it is closed, even if the total still shows a number.
 	TotalOverMoney *NumberOrString `json:"total_over_money,omitempty"`
 	// Signed change in odds offered on the over side from the preceding stored update.
 	TotalOverMoneyDelta *float64 `json:"total_over_money_delta,omitempty"`
-	// Odds offered on the under side.
+	// The price of the under. 0.0001 means that it is closed, even if the total still shows a
+	// number.
 	TotalUnderMoney *NumberOrString `json:"total_under_money,omitempty"`
 	// Signed change in odds offered on the under side from the preceding stored update.
 	TotalUnderMoneyDelta *float64 `json:"total_under_money_delta,omitempty"`

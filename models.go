@@ -28,8 +28,8 @@ type SportsResponse struct {
 
 // SportDates is the dates on which one sport has events.
 type SportDates struct {
-	// One entry per caller-local day with events, in ascending order. Lists today and later days,
-	// plus the previous day while one of its events is still unfinished.
+	// One entry per day with events, the earliest first. offset sets your time zone. The list has
+	// today and later days, and the day before while one of its events isn't finished.
 	Dates []IntOrString `json:"dates,omitempty"`
 }
 
@@ -104,14 +104,15 @@ type EventsSnapshotMeta struct {
 	// Continuation cursor identifying the last delta included; persist it for the next delta
 	// request.
 	DeltaLastID *IntOrString `json:"delta_last_id,omitempty"`
-	// Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
-	// requests as affiliate_visibility_token; a changed token requires replacing retained state.
+	// Stands for the set of sportsbooks that were available when this response was built. Send it as
+	// affiliate_visibility_token with every request for changes. When it is out of date, you get
+	// 409: load your data again.
 	AffiliateVisibilityToken *string `json:"affiliate_visibility_token,omitempty"`
 }
 
 // CricketInningsScore is one side's score in one innings of a cricket match.
 type CricketInningsScore struct {
-	// Innings number, starting at 1.
+	// Innings of the match, starting at 1: the side that batted first has 1, the other side 2.
 	Inning *int64 `json:"inning,omitempty"`
 	// Runs scored in the innings.
 	Runs *int64 `json:"runs,omitempty"`
@@ -123,7 +124,7 @@ type CricketInningsScore struct {
 
 // Score holds event score, status and clock information.
 type Score struct {
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Event status. Common values: STATUS_SCHEDULED, STATUS_IN_PROGRESS, STATUS_FINAL,
 	// STATUS_POSTPONED, STATUS_CANCELED, STATUS_SUSPENDED, STATUS_DELAYED, STATUS_RAIN_DELAY,
@@ -168,9 +169,9 @@ type Score struct {
 	EventStatusDetail *string `json:"event_status_detail,omitempty"`
 	// Timestamp of the most recent update to this record, in UTC.
 	UpdatedAt *string `json:"updated_at,omitempty"`
-	// Home side's score for each innings. Cricket only.
+	// Home side's score for each innings. Cricket only; null until the home side has batted.
 	CricketScoreHomeByPeriod []*CricketInningsScore `json:"cricket_score_home_by_period,omitempty"`
-	// Away side's score for each innings. Cricket only.
+	// Away side's score for each innings. Cricket only; null until the away side has batted.
 	CricketScoreAwayByPeriod []*CricketInningsScore `json:"cricket_score_away_by_period,omitempty"`
 	// Runs scored by the home side. Cricket only; omitted when zero.
 	CricketRunsHome *int64 `json:"cricket_runs_home,omitempty"`
@@ -188,7 +189,7 @@ type Score struct {
 	CricketOversAway *float64 `json:"cricket_overs_away,omitempty"`
 }
 
-// TeamNormalized is the normalized team or competitor profile used across sportsbooks.
+// TeamNormalized is a team or competitor. Its ID is the same for every sportsbook.
 type TeamNormalized struct {
 	// Conference ID for the team, when it belongs to one. Omitted otherwise.
 	ConferenceID *int64 `json:"conference_id,omitempty"`
@@ -356,7 +357,7 @@ type MarketResponse struct {
 
 // PlayParticipant is the player or team that took part in the play.
 type PlayParticipant struct {
-	// Normalized player ID: joins to the players endpoints.
+	// The player's ID, as on the player routes.
 	PlayerID *int64 `json:"player_id,omitempty"`
 	// Display name of the play participant.
 	Name *string `json:"name,omitempty"`
@@ -399,7 +400,7 @@ type LastPlayRef struct {
 
 // PlayPlayerSummary is the compact player profile attached to a play.
 type PlayPlayerSummary struct {
-	// Normalized player identifier returned by roster or player endpoints.
+	// The player's ID, as on the team and player routes.
 	PlayerID *int64 `json:"player_id,omitempty"`
 	// Player display name.
 	Name *string `json:"name,omitempty"`
@@ -463,10 +464,8 @@ type LiveGameStateBasketball struct {
 	// Remaining away-team timeouts. Sent for some college games.
 	AwayTimeouts *int64 `json:"away_timeouts,omitempty"`
 	// Whether the home team is currently in the bonus. Sent for the NBA and for some college games.
-	// In college games, use it only if home_timeouts is there too.
 	HomeInBonus *bool `json:"home_in_bonus,omitempty"`
 	// Whether the away team is currently in the bonus. Sent for the NBA and for some college games.
-	// In college games, use it only if home_timeouts is there too.
 	AwayInBonus *bool `json:"away_in_bonus,omitempty"`
 }
 
@@ -547,7 +546,7 @@ type LiveGameStateTennis struct {
 // field. Sport-specific blocks (mlb, football, basketball, hockey, soccer, tennis) are present
 // only for the relevant sport.
 type LiveGameState struct {
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -586,11 +585,12 @@ type LiveGameState struct {
 	Tennis *LiveGameStateTennis `json:"tennis,omitempty"`
 }
 
-// Event is the canonical event with teams, score and market-based odds.
+// Event is an event with teams, score, and markets.
 type Event struct {
-	// Canonical event identifier string used by V2 endpoints, filters, and delta feeds.
+	// The event's ID. Send it unchanged in requests and filters, and use it to match updates to the
+	// event.
 	EventID *string `json:"event_id,omitempty"`
-	// Compatibility identifier retained for older integrations. Do not assume it matches event_id.
+	// An older ID of the event. Don't use it in requests: send event_id.
 	EventUUID *string `json:"event_uuid,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -710,7 +710,7 @@ type BestLinePeriod struct {
 
 // BestLineResponse holds best available main-market prices for one event.
 type BestLineResponse struct {
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Moneyline quotes for this period.
 	Moneyline *BestMoneyline `json:"moneyline,omitempty"`
@@ -817,7 +817,7 @@ type Play struct {
 
 // PlaysResponse is the event play-by-play response.
 type PlaysResponse struct {
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -833,13 +833,14 @@ type PlaysResponse struct {
 	LatestPlayID *int64 `json:"latest_play_id,omitempty"`
 }
 
-// DeltaMeta is the legacy delta continuation metadata.
+// DeltaMeta is the cursor for your next request for changes, and what goes with it.
 type DeltaMeta struct {
 	// Continuation cursor identifying the last delta included; persist it for the next delta
 	// request.
 	DeltaLastID *string `json:"delta_last_id,omitempty"`
-	// Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
-	// requests as affiliate_visibility_token; a changed token requires replacing retained state.
+	// Stands for the set of sportsbooks that were available when this response was built. Send it as
+	// affiliate_visibility_token with every request for changes. When it is out of date, you get
+	// 409: load your data again.
 	AffiliateVisibilityToken *string `json:"affiliate_visibility_token,omitempty"`
 	// Sent only by the delta endpoints. true when the request left out affiliate_visibility_token
 	// (HTTP 200, changes included) or sent one that is out of date (HTTP 409, no changes). After a
@@ -992,15 +993,15 @@ type EventMarket struct {
 // MarketHistoryMeta holds response metadata, including continuation or snapshot information when
 // available.
 type MarketHistoryMeta struct {
-	// Canonical event identifier. Sent on event history only.
+	// The event's ID. Sent on event history only.
 	EventID *string `json:"event_id,omitempty"`
 	// Number of records reported for this response.
 	Count *int64 `json:"count,omitempty"`
 	// On event history, true when older rows are left to read. Always false on GET
 	// /api/v2/markets/history, which has no paging.
 	HasMore *bool `json:"has_more,omitempty"`
-	// Opaque token for the next page of event history. Present only when has_more is true. Pass it
-	// back unchanged as cursor.
+	// The token for the next page of event history. Sent only when has_more is true. Send it back
+	// unchanged as cursor.
 	NextCursor *string `json:"next_cursor,omitempty"`
 }
 
@@ -1014,13 +1015,13 @@ type MarketLinePriceHistory struct {
 	ID *int64 `json:"id,omitempty"`
 	// Identifier of the current book price whose stored history is returned.
 	MarketLinePriceID *int64 `json:"market_line_price_id,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
 	// Sportsbook or exchange identifier returned by the affiliates directory.
 	AffiliateID *int64 `json:"affiliate_id,omitempty"`
-	// Identifier of the participant association within the event market.
+	// The participant in this market at this sportsbook. Every sportsbook has its own number.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
 	// Market definition identifier returned by the markets directory.
 	MarketID *int64 `json:"market_id,omitempty"`
@@ -1043,8 +1044,7 @@ type MarketLinePriceHistory struct {
 	ChangeType *string `json:"change_type,omitempty"`
 	// Whether this line was the sportsbook's main line when the row was written. Always present. To
 	// reconstruct main-line moves, keep rows with is_main_line = true (or pass main_line=true), sort
-	// by updated_at, and each change of line for a participant is a main-line move at that
-	// timestamp.
+	// by id, and each change of line for a participant is a main-line move at that timestamp.
 	IsMainLine *bool `json:"is_main_line,omitempty"`
 	// Timestamp of the most recent update to this record, in UTC.
 	UpdatedAt *string `json:"updated_at,omitempty"`
@@ -1062,7 +1062,7 @@ type MarketHistoryResponse struct {
 // OpeningPricesMeta holds response metadata, including continuation or snapshot information when
 // available.
 type OpeningPricesMeta struct {
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Number of records reported for this response.
 	Count *int64 `json:"count,omitempty"`
@@ -1114,7 +1114,7 @@ type OpeningPricesResponse struct {
 // ChartMeta holds response metadata, including continuation or snapshot information when
 // available.
 type ChartMeta struct {
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Market definition identifier returned by the markets directory.
 	MarketID *int64 `json:"market_id,omitempty"`
@@ -1191,8 +1191,9 @@ type MarketDeltaMeta struct {
 	// this, not by the number of changes. One request looks through at most 1,000,000 IDs of the
 	// feed, so with narrow filters a response can be empty and still say true.
 	HasMore *bool `json:"has_more,omitempty"`
-	// Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
-	// requests as affiliate_visibility_token; a changed token requires replacing retained state.
+	// Stands for the set of sportsbooks that were available when this response was built. Send it as
+	// affiliate_visibility_token with every request for changes. When it is out of date, you get
+	// 409: load your data again.
 	AffiliateVisibilityToken *string `json:"affiliate_visibility_token,omitempty"`
 	// Sent only by the delta endpoints. true when the request left out affiliate_visibility_token
 	// (HTTP 200, changes included) or sent one that is out of date (HTTP 409, no changes). After a
@@ -1204,7 +1205,7 @@ type MarketDeltaMeta struct {
 type MarketDeltaEntry struct {
 	// Identifier of this market delta entry record.
 	ID *int64 `json:"id,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -1214,7 +1215,7 @@ type MarketDeltaEntry struct {
 	MarketID *int64 `json:"market_id,omitempty"`
 	// Display name of the market.
 	MarketName *string `json:"market_name,omitempty"`
-	// Normalized participant ID (team_id, player_id, or result_id).
+	// The participant's ID: the ID of a team, a player, or a result.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
 	// Participant category used to interpret participant_id, such as team or player. Known values:
 	// TYPE_TEAM, TYPE_PLAYER, TYPE_RESULT.
@@ -1265,7 +1266,7 @@ type OddsDiscoveryMeta struct {
 	DateFrom *string `json:"date_from,omitempty"`
 	// UTC upper bound used for the event date scope.
 	DateTo *string `json:"date_to,omitempty"`
-	// Lookback window used for steamer detection.
+	// How many minutes back we looked for moves (steamers only).
 	WindowMinutes *int64 `json:"window_minutes,omitempty"`
 	// true when the newest price change in the answer is more than 15 minutes old. Left out
 	// otherwise. A sportsbook that rarely changes its prices can still be right.
@@ -1289,7 +1290,7 @@ type OddsPrice struct {
 	AffiliateName *string `json:"affiliate_name,omitempty"`
 	// TheRundown market-definition identifier.
 	MarketID *int64 `json:"market_id,omitempty"`
-	// Identifier of the event-market participant row.
+	// The participant in this market at this sportsbook. Every sportsbook has its own number.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
 	// Identifier of the team, player or other selection participant.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
@@ -1297,8 +1298,8 @@ type OddsPrice struct {
 	ParticipantType *int64 `json:"participant_type,omitempty"`
 	// Market period identifier; 0 is full game.
 	PeriodID *int64 `json:"period_id,omitempty"`
-	// Stored line value or selection label. Exact-line filters compare this string after trimming
-	// surrounding whitespace.
+	// The selection. On a spread or a total, the number: +3.5 or 224.5. On a player prop or a team
+	// total, the number with its side: Over 25.5. On a moneyline, the team's name.
 	Line *string `json:"line,omitempty"`
 	// Current quoted odds, American by default; odds_format can return decimal, fractional or
 	// probability representations.
@@ -1344,7 +1345,7 @@ type BestPricesRow struct {
 	SportID *int64 `json:"sport_id,omitempty"`
 	// TheRundown market-definition identifier.
 	MarketID *int64 `json:"market_id,omitempty"`
-	// Identifier of the event-market participant row.
+	// The participant in this market at this sportsbook. Every sportsbook has its own number.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
 	// Identifier of the team, player or other selection participant.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
@@ -1352,7 +1353,8 @@ type BestPricesRow struct {
 	ParticipantType *int64 `json:"participant_type,omitempty"`
 	// Market period identifier; 0 is full game.
 	PeriodID *int64 `json:"period_id,omitempty"`
-	// Best selected line for this event/market/participant selection.
+	// The line of the best price. On a spread or a total, the number: +3.5 or 224.5. On a player
+	// prop or a team total, the number with its side: Over 25.5. On a moneyline, the team's name.
 	Line *string `json:"line,omitempty"`
 	// Highest-ranked matching open price; omitted when no eligible price is available.
 	Best *OddsPrice `json:"best,omitempty"`
@@ -1378,10 +1380,10 @@ type ConsensusSide struct {
 	ParticipantID *int64 `json:"participant_id,omitempty"`
 	// Numeric participant type, when supplied: 1 team, 2 player, 3 result (such as Over or Under).
 	ParticipantType *int64 `json:"participant_type,omitempty"`
-	// Identifier of the event-market participant row.
+	// The participant in this market at this sportsbook. Every sportsbook has its own number.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
-	// Stored line value or selection label. Exact-line filters compare this string after trimming
-	// surrounding whitespace.
+	// The selection. On a spread or a total, the number: +3.5 or 224.5. On a player prop or a team
+	// total, the number with its side: Over 25.5. On a moneyline, the team's name.
 	Line *string `json:"line,omitempty"`
 	// De-vigged consensus probability for this selection, as a fraction from 0 to 1.
 	FairProbability *float64 `json:"fair_probability,omitempty"`
@@ -1492,8 +1494,8 @@ type ConsensusMarket struct {
 	MarketID *int64 `json:"market_id,omitempty"`
 	// Market period identifier; 0 is full game.
 	PeriodID *int64 `json:"period_id,omitempty"`
-	// Stored line value or selection label. Exact-line filters compare this string after trimming
-	// surrounding whitespace.
+	// The number of the first entry in sides, without a plus sign: 4.5 means that the first side has
+	// +4.5. Missing on a moneyline.
 	Line *string `json:"line,omitempty"`
 	// Method used to remove sportsbook margin: power, multiplicative, shin or curve.
 	DevigMethod *string `json:"devig_method,omitempty"`
@@ -1561,7 +1563,8 @@ type DislocationRow struct {
 	MarketID *int64 `json:"market_id,omitempty"`
 	// Market period identifier; 0 is full game.
 	PeriodID *int64 `json:"period_id,omitempty"`
-	// Stored line value or selection label when present.
+	// The selection. On a spread or a total, the number: +3.5 or 224.5. On a player prop or a team
+	// total, the number with its side: Over 25.5. On a moneyline, the team's name.
 	Line *string `json:"line,omitempty"`
 	// Which side of the bet the price is for: over or under, yes or no, or a letter (a, b, and c in
 	// a three-way market). On game totals such as market 3, a is Over and b is Under. On moneylines
@@ -1571,7 +1574,7 @@ type DislocationRow struct {
 	ParticipantID *int64 `json:"participant_id,omitempty"`
 	// Numeric participant type, when present: 1 team, 2 player, 3 result (such as Over or Under).
 	ParticipantType *int64 `json:"participant_type,omitempty"`
-	// Market participant identifier when present.
+	// The participant in this market at this sportsbook. Every sportsbook has its own number.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
 	// Venue affiliate identifier.
 	AffiliateID *int64 `json:"affiliate_id,omitempty"`
@@ -1693,7 +1696,7 @@ type OutlierPrice struct {
 	AffiliateName *string `json:"affiliate_name,omitempty"`
 	// TheRundown market-definition identifier.
 	MarketID *int64 `json:"market_id,omitempty"`
-	// Identifier of the event-market participant row.
+	// The participant in this market at this sportsbook. Every sportsbook has its own number.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
 	// Identifier of the team, player or other selection participant.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
@@ -1701,8 +1704,8 @@ type OutlierPrice struct {
 	ParticipantType *int64 `json:"participant_type,omitempty"`
 	// Market period identifier; 0 is full game.
 	PeriodID *int64 `json:"period_id,omitempty"`
-	// Stored line value or selection label. Exact-line filters compare this string after trimming
-	// surrounding whitespace.
+	// The selection. On a spread or a total, the number: +3.5 or 224.5. On a player prop or a team
+	// total, the number with its side: Over 25.5. On a moneyline, the team's name.
 	Line *string `json:"line,omitempty"`
 	// Current quoted odds, American by default; odds_format can return decimal, fractional or
 	// probability representations.
@@ -1787,14 +1790,15 @@ type ParlayLegRequest struct {
 	ParticipantID *int64 `json:"participant_id,omitempty"`
 	// Numeric participant type, when supplied: 1 team, 2 player, 3 result (such as Over or Under).
 	ParticipantType *int64 `json:"participant_type,omitempty"`
-	// Identifier of the event-market participant row.
+	// The participant in this market at one sportsbook. Every sportsbook has its own number, so use
+	// participant_id to compare sportsbooks.
 	MarketParticipantID *int64 `json:"market_participant_id,omitempty"`
 	// Ranking hint for total-style markets (over ranks the lowest line first, under ranks the
 	// highest line first). It does not choose between Over and Under; pass participant_id or line to
 	// select the side.
 	Side *string `json:"side,omitempty"`
-	// Stored line value or selection label. Exact-line filters compare this string after trimming
-	// surrounding whitespace.
+	// The line of the selection, exactly as the event list has it. On a player prop or a team total,
+	// with its side: Over 25.5.
 	Line *string `json:"line,omitempty"`
 	// Whether alternate/extended lines may be considered when an exact line is not supplied.
 	IncludeAlternates *bool `json:"include_alternates,omitempty"`
@@ -1817,20 +1821,19 @@ type FuturesMeta struct {
 	// Continuation cursor identifying the last delta included; persist it for the next delta
 	// request.
 	DeltaLastID *IntOrString `json:"delta_last_id,omitempty"`
-	// Opaque keyset token for the next page. Present only while more rows exist; absent on the last
-	// page. Pass back verbatim as cursor.
+	// The token for the next page. Missing on the last page. Send it back unchanged as cursor.
 	NextCursor *string `json:"next_cursor,omitempty"`
 	// Number of events on this page (the length of events). Always present.
 	Count *int64 `json:"count,omitempty"`
 	// true while more pages exist (the same signal as next_cursor, as a boolean). false on the last
 	// page. Always present.
 	HasMore *bool `json:"has_more,omitempty"`
-	// Number of events matching your filters across ALL pages, so you can size a listing without
-	// walking every page. Counts events, not markets; the keyset cursor does not affect it. Always
-	// present.
+	// Number of events that match your filters, on all pages together. It counts events, not
+	// markets, and is the same on every page.
 	Total *int64 `json:"total,omitempty"`
-	// Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
-	// requests as affiliate_visibility_token; a changed token requires replacing retained state.
+	// Stands for the set of sportsbooks that were available when this response was built. Send it as
+	// affiliate_visibility_token with every request for changes. When it is out of date, you get
+	// 409: load your data again.
 	AffiliateVisibilityToken *string `json:"affiliate_visibility_token,omitempty"`
 }
 
@@ -1841,9 +1844,8 @@ type FuturesSettlement struct {
 	// become settled once graded. settled is the only terminal value: treat anything else as grading
 	// in progress; the vocabulary may grow.
 	Status *string `json:"status,omitempty"`
-	// Canonical name of the winning participant. Present once settled, for winner-shaped markets
-	// only: entry markets (Top 10, Make The Cut) grade per participant and settle without a single
-	// winner.
+	// Name of the winning participant, once the market is settled. Only markets with one winner have
+	// it: markets such as Top 10 or Make The Cut are graded per participant.
 	WinningLine *string `json:"winning_line,omitempty"`
 	// Participant ID of the winner, matching markets[].participants[].id. Present once settled, for
 	// winner-shaped markets only.
@@ -1865,8 +1867,8 @@ type FuturesSchedule struct {
 // FuturesEvent is one competition event. Competitions are intervals: event_date is the start and
 // settle_by the settlement horizon. Futures events have no teams array and no score block.
 type FuturesEvent struct {
-	// Opaque hash identifying the competition. Stable for the life of the competition: the public
-	// handle across snapshots and the delta feed.
+	// The competition's ID. It stays the same until the competition is over, in lists and in
+	// updates.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -1945,9 +1947,9 @@ type FuturesProgress struct {
 
 // FuturesLeaderEntry is one ranked participant within a curated stat.
 type FuturesLeaderEntry struct {
-	// In leaders, the same team participant ID space markets[].participants[].id and
-	// progress.entries[] use. In player_leaders, the normalized player ID space player-prop market
-	// participants use, a different space from the team IDs.
+	// In leaders, a team ID, as in markets[].participants[].id and progress.entries[]. In
+	// player_leaders, a player ID, as in the participants of player prop markets. A team and a
+	// player can have the same number.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
 	// Display name of the ranked entrant.
 	Name *string `json:"name,omitempty"`
@@ -1971,8 +1973,8 @@ type FuturesLeaderStat struct {
 
 // FuturesEventDetail holds detailed futures event including progress and leaders.
 type FuturesEventDetail struct {
-	// Opaque hash identifying the competition. Stable for the life of the competition: the public
-	// handle across snapshots and the delta feed.
+	// The competition's ID. It stays the same until the competition is over, in lists and in
+	// updates.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -2053,13 +2055,13 @@ type Promotion struct {
 type PromotionsResponse struct {
 	// Returned promotions; an empty result is an empty array.
 	Promotions []*Promotion `json:"promotions,omitempty"`
-	// Opaque continuation cursor; null when no further page exists.
+	// The token for the next page. null on the last page.
 	NextCursor *string `json:"next_cursor,omitempty"`
 }
 
-// PlayerNormalized holds normalized player profile and roster metadata.
+// PlayerNormalized is a player with team, position, and personal data.
 type PlayerNormalized struct {
-	// Normalized player identifier.
+	// The player's ID.
 	ID *int64 `json:"id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -2168,7 +2170,7 @@ type TeamStats struct {
 
 // PlayerStats is one player statistic for the requested season and phase.
 type PlayerStats struct {
-	// Normalized player identifier returned by roster or player endpoints.
+	// The player's ID, as on the team and player routes.
 	PlayerID *int64 `json:"player_id,omitempty"`
 	// Player profile associated with these statistics.
 	Player *PlayerNormalized `json:"player,omitempty"`
@@ -2209,7 +2211,7 @@ type PlayerStatResponse struct {
 
 // StatsSampleEvent is the historical event represented by this sample.
 type StatsSampleEvent struct {
-	// Canonical V2 event identifier.
+	// The event's ID.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier; the supplied fixed sample is MLB (3).
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -2225,7 +2227,7 @@ type StatsSampleEvent struct {
 type StatsMeta struct {
 	// Whether the available event statistics are marked complete.
 	Complete *bool `json:"complete,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 }
 
@@ -2239,7 +2241,7 @@ type TeamGameStats struct {
 	StatID *int64 `json:"stat_id,omitempty"`
 	// Definition and display metadata for this statistical value.
 	Stat *StatDefinition `json:"stat,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Recorded value for the statistic identified by stat/stat_id; interpret its unit using that
 	// statistical definition.
@@ -2285,6 +2287,11 @@ type PlayerGameStatResponse struct {
 	Meta *StatsMeta `json:"meta,omitempty"`
 	// Statistical values for the requested team, player or event.
 	Stats []*PlayerGameStats `json:"stats,omitempty"`
+	// true if the player dressed but didn't enter the game. Without this field, the API doesn't say
+	// whether the player took part. false may be added later, so check for true.
+	DidNotPlay *bool `json:"did_not_play,omitempty"`
+	// The reason, if it's known. Only present together with did_not_play.
+	DnpReason *string `json:"dnp_reason,omitempty"`
 }
 
 // StatsSampleResponse is the fixed historical complete-game statistics example; this is not live
@@ -2405,7 +2412,7 @@ type PublicOddsOpeningMarketPrice struct {
 
 // PublicOddsOpeningMarketLine is one item of lines in PublicOddsOpeningMarketParticipant.
 type PublicOddsOpeningMarketLine struct {
-	// Canonical market-line identifier for this participant's quoted line.
+	// The line's ID.
 	ID *string `json:"id,omitempty"`
 	// Prices keyed by sportsbook affiliate ID.
 	Prices map[string]*PublicOddsOpeningMarketPrice `json:"prices,omitempty"`
@@ -2416,13 +2423,13 @@ type PublicOddsOpeningMarketLine struct {
 
 // PublicOddsOpeningMarketParticipant is one item of participants in PublicOddsOpeningMarket.
 type PublicOddsOpeningMarketParticipant struct {
-	// Normalized participant identifier, interpreted together with type.
+	// The participant's ID: the ID of a team, a player, or a result, as type says.
 	ID *int64 `json:"id,omitempty"`
 	// Participant-kind label, such as TYPE_TEAM or TYPE_PLAYER.
 	Type *string `json:"type,omitempty"`
 	// Display name of the team, competition, book or market represented by this object.
 	Name *string `json:"name,omitempty"`
-	// Canonical lines offered for this participant.
+	// The participant's lines.
 	Lines []*PublicOddsOpeningMarketLine `json:"lines,omitempty"`
 }
 
@@ -2460,7 +2467,7 @@ type PublicOddsMarketPrice struct {
 
 // PublicOddsMarketLine is one item of lines in PublicOddsMarketParticipant.
 type PublicOddsMarketLine struct {
-	// Canonical market-line identifier for this participant's quoted line.
+	// The line's ID.
 	ID *string `json:"id,omitempty"`
 	// Prices keyed by sportsbook affiliate ID.
 	Prices map[string]*PublicOddsMarketPrice `json:"prices,omitempty"`
@@ -2471,13 +2478,13 @@ type PublicOddsMarketLine struct {
 
 // PublicOddsMarketParticipant is one item of participants in PublicOddsMarket.
 type PublicOddsMarketParticipant struct {
-	// Normalized participant identifier, interpreted together with type.
+	// The participant's ID: the ID of a team, a player, or a result, as type says.
 	ID *int64 `json:"id,omitempty"`
 	// Participant-kind label, such as TYPE_TEAM or TYPE_PLAYER.
 	Type *string `json:"type,omitempty"`
 	// Display name of the team, competition, book or market represented by this object.
 	Name *string `json:"name,omitempty"`
-	// Canonical lines offered for this participant.
+	// The participant's lines.
 	Lines []*PublicOddsMarketLine `json:"lines,omitempty"`
 }
 
@@ -2506,7 +2513,7 @@ type PublicOddsEvent struct {
 	InPlay *bool `json:"in_play,omitempty"`
 	// TheRundown event identifier.
 	EventID *string `json:"event_id,omitempty"`
-	// Legacy compatibility identifier. Do not derive it by reformatting event_id.
+	// An older ID of the event. Don't use it in requests: send event_id.
 	EventUUID *string `json:"event_uuid,omitempty"`
 	// TheRundown sport or league identifier; see the Sports reference.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -2516,7 +2523,7 @@ type PublicOddsEvent struct {
 	Score *Score `json:"score,omitempty"`
 	// Teams or individual competitors associated with the event.
 	Teams []*TeamNormalized `json:"teams,omitempty"`
-	// Normalized teams or competitors for the event.
+	// The event's teams or competitors. Their IDs are the same for every sportsbook.
 	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
 	// Season and fixture metadata.
 	Schedule *Schedule `json:"schedule,omitempty"`
@@ -2563,7 +2570,7 @@ type PublicScheduleUpcomingEvent struct {
 	NeutralSite *bool `json:"neutral_site,omitempty"`
 	// Event status, scores and venue/broadcast metadata available for this snapshot.
 	Score *Score `json:"score,omitempty"`
-	// Normalized teams or competitors for the event.
+	// The event's teams or competitors. Their IDs are the same for every sportsbook.
 	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
 	// Season and fixture metadata.
 	Schedule *Schedule `json:"schedule,omitempty"`
@@ -2581,7 +2588,7 @@ type PublicScheduleFinalEvent struct {
 	NeutralSite *bool `json:"neutral_site,omitempty"`
 	// Event status, scores and venue/broadcast metadata available for this snapshot.
 	Score *Score `json:"score,omitempty"`
-	// Normalized teams or competitors for the event.
+	// The event's teams or competitors. Their IDs are the same for every sportsbook.
 	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
 	// Season and fixture metadata.
 	Schedule *Schedule `json:"schedule,omitempty"`
@@ -2594,7 +2601,7 @@ type PublicScheduleResponse struct {
 	// Upcoming or in-progress schedule entries within the public window; no live odds are attached
 	// by the schedule list.
 	Upcoming []*PublicScheduleUpcomingEvent `json:"upcoming,omitempty"`
-	// Completed events from the public schedule's lookback window.
+	// Finished events of the past seven days.
 	Finals []*PublicScheduleFinalEvent `json:"finals,omitempty"`
 }
 
@@ -2630,7 +2637,7 @@ type PublicScheduleEventPrice struct {
 
 // PublicScheduleEventLine is one item of lines in PublicScheduleEventParticipant.
 type PublicScheduleEventLine struct {
-	// Canonical market-line identifier for this participant's quoted line.
+	// The line's ID.
 	ID *string `json:"id,omitempty"`
 	// Prices keyed by sportsbook affiliate ID.
 	Prices map[string]*PublicScheduleEventPrice `json:"prices,omitempty"`
@@ -2641,13 +2648,13 @@ type PublicScheduleEventLine struct {
 
 // PublicScheduleEventParticipant is one item of participants in PublicScheduleEventClosingMarket.
 type PublicScheduleEventParticipant struct {
-	// Normalized participant identifier, interpreted together with type.
+	// The participant's ID: the ID of a team, a player, or a result, as type says.
 	ID *int64 `json:"id,omitempty"`
 	// Participant-kind label, such as TYPE_TEAM or TYPE_PLAYER.
 	Type *string `json:"type,omitempty"`
 	// Display name of the team, competition, book or market represented by this object.
 	Name *string `json:"name,omitempty"`
-	// Canonical lines offered for this participant.
+	// The participant's lines.
 	Lines []*PublicScheduleEventLine `json:"lines,omitempty"`
 }
 
@@ -2701,7 +2708,7 @@ type PublicScheduleEventDetail struct {
 	NeutralSite *bool `json:"neutral_site,omitempty"`
 	// Event status, scores and venue/broadcast metadata available for this snapshot.
 	Score *Score `json:"score,omitempty"`
-	// Normalized teams or competitors for the event.
+	// The event's teams or competitors. Their IDs are the same for every sportsbook.
 	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
 	// Season and fixture metadata.
 	Schedule *Schedule `json:"schedule,omitempty"`
@@ -2721,7 +2728,7 @@ type PublicScheduleEventResponse struct {
 type PublicTournamentEvent struct {
 	// TheRundown event identifier.
 	EventID *string `json:"event_id,omitempty"`
-	// Legacy compatibility identifier. Do not derive it by reformatting event_id.
+	// An older ID of the event. Don't use it in requests: send event_id.
 	EventUUID *string `json:"event_uuid,omitempty"`
 	// TheRundown sport or league identifier; see the Sports reference.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -2731,30 +2738,30 @@ type PublicTournamentEvent struct {
 	Score *Score `json:"score,omitempty"`
 	// Teams or individual competitors associated with the event.
 	Teams []*TeamNormalized `json:"teams,omitempty"`
-	// Normalized teams or competitors for the event.
+	// The event's teams or competitors. Their IDs are the same for every sportsbook.
 	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
 	// Season and fixture metadata.
 	Schedule *Schedule `json:"schedule,omitempty"`
-	// Always empty on this keyless tournament route; no odds or market data are exposed.
+	// Always empty: this route has no odds.
 	Markets []map[string]any `json:"markets,omitempty"`
 }
 
 // PublicTournamentResponse is the PublicTournament response.
 type PublicTournamentResponse struct {
-	// Reserved response metadata; currently an empty object on this keyless route.
+	// Always an empty object on this route.
 	Meta map[string]any `json:"meta,omitempty"`
 	// Tournament fixtures and score state included in the cached public schedule.
 	Events []*PublicTournamentEvent `json:"events,omitempty"`
 }
 
-// ScheduledEvent is the legacy scheduled-event summary.
+// ScheduledEvent is a scheduled event, without prices.
 type ScheduledEvent struct {
 	// Schedule row identifier.
 	ID *string `json:"id,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
-	// Legacy event UUID used for ordering and cursor-based requests; distinct from the canonical
-	// event_id.
+	// An older ID of the event. Only the V1 schedule uses it, for paging (last_event_uuid). In all
+	// other requests, send event_id.
 	EventUUID *string `json:"event_uuid,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -2762,9 +2769,9 @@ type ScheduledEvent struct {
 	SeasonType *string `json:"season_type,omitempty"`
 	// Year identifying the season, which can span two calendar years.
 	SeasonYear *int64 `json:"season_year,omitempty"`
-	// Normalized team ID of the away team.
+	// The away team's ID.
 	AwayTeamID *int64 `json:"away_team_id,omitempty"`
-	// Normalized team ID of the home team.
+	// The home team's ID.
 	HomeTeamID *int64 `json:"home_team_id,omitempty"`
 	// Display name of the away team.
 	AwayTeam *string `json:"away_team,omitempty"`
@@ -2811,13 +2818,13 @@ type ScheduledEvent struct {
 	EventStatus *string `json:"event_status,omitempty"`
 	// Human-readable status detail. Omitted when empty.
 	EventStatusDetail *string `json:"event_status_detail,omitempty"`
-	// Normalized profile of the away team.
+	// The away team.
 	AwayTeamDetail *TeamNormalized `json:"away_team_detail,omitempty"`
-	// Normalized profile of the home team.
+	// The home team.
 	HomeTeamDetail *TeamNormalized `json:"home_team_detail,omitempty"`
 }
 
-// ScheduleResponse is the legacy schedule listing response.
+// ScheduleResponse is a list of scheduled events.
 type ScheduleResponse struct {
 	// Scheduled events matching the requested sport and window.
 	Schedules []*ScheduledEvent `json:"schedules,omitempty"`
@@ -2827,7 +2834,7 @@ type ScheduleResponse struct {
 type V1EventTeam struct {
 	// Team identifier returned by the team and roster endpoints.
 	TeamID *int64 `json:"team_id,omitempty"`
-	// Normalized team identifier used to join team metadata across sportsbooks.
+	// The team's ID in teams_normalized. It is the same for every sportsbook.
 	TeamNormalizedID *int64 `json:"team_normalized_id,omitempty"`
 	// Team or competitor display name in this event.
 	Name *string `json:"name,omitempty"`
@@ -2837,21 +2844,21 @@ type V1EventTeam struct {
 	IsAway *bool `json:"is_away,omitempty"`
 }
 
-// V1Moneyline is the legacy moneyline odds update.
+// V1Moneyline is a moneyline in V1 format.
 type V1Moneyline struct {
 	// Line identifier, as used by the V1 line routes.
 	LineID *int64 `json:"line_id,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
 	// Sportsbook or exchange identifier returned by the affiliates directory.
 	AffiliateID *int64 `json:"affiliate_id,omitempty"`
-	// Away team moneyline. 0.0001 = off the board.
+	// The away team's price. 0.0001 means that it is closed.
 	MoneylineAway *NumberOrString `json:"moneyline_away,omitempty"`
 	// Signed change in away-side moneyline odds from the preceding stored update.
 	MoneylineAwayDelta *float64 `json:"moneyline_away_delta,omitempty"`
-	// Home-side moneyline odds; 0.0001 indicates off board.
+	// The home team's price. 0.0001 means that it is closed.
 	MoneylineHome *NumberOrString `json:"moneyline_home,omitempty"`
 	// Signed change in home-side moneyline odds from the preceding stored update.
 	MoneylineHomeDelta *float64 `json:"moneyline_home_delta,omitempty"`
@@ -2872,11 +2879,11 @@ type V1Moneyline struct {
 	PeriodDescription *string `json:"period_description,omitempty"`
 }
 
-// V1Spread holds legacy spread odds update, including alternate spreads when present.
+// V1Spread is a spread in V1 format, with alternate spreads when there are any.
 type V1Spread struct {
 	// Line identifier, as used by the V1 line routes.
 	LineID *int64 `json:"line_id,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -2890,11 +2897,13 @@ type V1Spread struct {
 	PointSpreadHome *float64 `json:"point_spread_home,omitempty"`
 	// Signed change in home-side spread handicap from the preceding stored update.
 	PointSpreadHomeDelta *float64 `json:"point_spread_home_delta,omitempty"`
-	// Odds offered on the away-side spread.
+	// The price of the away team's spread. 0.0001 means that it is closed, even if the spread still
+	// shows a number.
 	PointSpreadAwayMoney *NumberOrString `json:"point_spread_away_money,omitempty"`
 	// Signed change in odds offered on the away-side spread from the preceding stored update.
 	PointSpreadAwayMoneyDelta *float64 `json:"point_spread_away_money_delta,omitempty"`
-	// Odds offered on the home-side spread.
+	// The price of the home team's spread. 0.0001 means that it is closed, even if the spread still
+	// shows a number.
 	PointSpreadHomeMoney *NumberOrString `json:"point_spread_home_money,omitempty"`
 	// Signed change in odds offered on the home-side spread from the preceding stored update.
 	PointSpreadHomeMoneyDelta *float64 `json:"point_spread_home_money_delta,omitempty"`
@@ -2914,11 +2923,11 @@ type V1Spread struct {
 	ExtendedSpreadsFingerprint *string `json:"extended_spreads_fingerprint,omitempty"`
 }
 
-// V1Total holds legacy total odds update, including alternate totals when present.
+// V1Total is a total in V1 format, with alternate totals when there are any.
 type V1Total struct {
 	// Line identifier, as used by the V1 line routes.
 	LineID *int64 `json:"line_id,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -2932,11 +2941,12 @@ type V1Total struct {
 	TotalUnder *float64 `json:"total_under,omitempty"`
 	// Signed change in under-side total threshold from the preceding stored update.
 	TotalUnderDelta *float64 `json:"total_under_delta,omitempty"`
-	// Odds offered on the over side.
+	// The price of the over. 0.0001 means that it is closed, even if the total still shows a number.
 	TotalOverMoney *NumberOrString `json:"total_over_money,omitempty"`
 	// Signed change in odds offered on the over side from the preceding stored update.
 	TotalOverMoneyDelta *float64 `json:"total_over_money_delta,omitempty"`
-	// Odds offered on the under side.
+	// The price of the under. 0.0001 means that it is closed, even if the total still shows a
+	// number.
 	TotalUnderMoney *NumberOrString `json:"total_under_money,omitempty"`
 	// Signed change in odds offered on the under side from the preceding stored update.
 	TotalUnderMoneyDelta *float64 `json:"total_under_money_delta,omitempty"`
@@ -2960,7 +2970,7 @@ type V1Total struct {
 type V1LineTeam struct {
 	// Team identifier returned by the team and roster endpoints.
 	TeamID *int64 `json:"team_id,omitempty"`
-	// Normalized team identifier used to join team metadata across sportsbooks.
+	// The team's ID in teams_normalized. It is the same for every sportsbook.
 	TeamNormalizedID *int64 `json:"team_normalized_id,omitempty"`
 	// Team or competitor display name.
 	Name *string `json:"name,omitempty"`
@@ -2970,9 +2980,9 @@ type V1LineTeam struct {
 	IsAway *bool `json:"is_away,omitempty"`
 }
 
-// V1Line is the legacy sportsbook line with period-specific prices.
+// V1Line is one sportsbook's line in V1 format.
 type V1Line struct {
-	// Legacy line identifier used by the V1 line-history routes.
+	// The line's ID in V1, for the V1 line history routes.
 	LineID *int64 `json:"line_id,omitempty"`
 	// Moneyline quotes for this period. null when the API can't confirm which team a price belongs
 	// to. This can happen in college basketball games at a neutral site.
@@ -2993,7 +3003,7 @@ type V1Line struct {
 	PeriodDescription *string `json:"period_description,omitempty"`
 }
 
-// V1LinePeriods holds legacy lines grouped into full-game, period and live-period segments.
+// V1LinePeriods holds V1 lines by period: the full game, its parts, and in play.
 type V1LinePeriods struct {
 	// Full game sportsbook lines; omitted when that segment has no data.
 	PeriodFullGame *V1Line `json:"period_full_game,omitempty"`
@@ -3025,7 +3035,7 @@ type V1LinePeriods struct {
 	PeriodLiveFourthPeriod *V1Line `json:"period_live_fourth_period,omitempty"`
 }
 
-// V1Event is the legacy event representation with teams, score and line-based odds.
+// V1Event is an event in V1 format, with teams, score, and lines.
 type V1Event struct {
 	// Navigation URLs keyed by affiliate ID (as a string). Each URL is the event's page on that
 	// sportsbook unless affiliate_deep_link_types marks it as a catalog fallback. Omitted when no
@@ -3035,10 +3045,10 @@ type V1Event struct {
 	// validated sportsbook catalog page used as a fallback; an affiliate ID absent from this map has
 	// an event-page URL.
 	AffiliateDeepLinkTypes map[string]string `json:"affiliate_deep_link_types,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
-	// Legacy event UUID used for ordering and cursor-based requests; distinct from the canonical
-	// event_id.
+	// An older ID of the event. Only the V1 schedule uses it, for paging (last_event_uuid). In all
+	// other requests, send event_id.
 	EventUUID *string `json:"event_uuid,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -3052,7 +3062,7 @@ type V1Event struct {
 	Score *Score `json:"score,omitempty"`
 	// Teams or individual competitors associated with the event or line.
 	Teams []*V1EventTeam `json:"teams,omitempty"`
-	// Normalized team or competitor metadata for joining across sportsbooks.
+	// The event's teams or competitors. Their IDs are the same for every sportsbook.
 	TeamsNormalized []*TeamNormalized `json:"teams_normalized,omitempty"`
 	// Season, competition and scheduled-event metadata.
 	Schedule *Schedule `json:"schedule,omitempty"`
@@ -3066,7 +3076,7 @@ type V1Event struct {
 	PitcherHome *Pitcher `json:"pitcher_home,omitempty"`
 }
 
-// V1EventsResponse is the legacy event listing or delta response.
+// V1EventsResponse holds events in V1 format, from a list or a request for changes.
 type V1EventsResponse struct {
 	// Response metadata, including continuation or snapshot information when available.
 	Meta *DeltaMeta `json:"meta,omitempty"`
@@ -3179,7 +3189,7 @@ type TotalHistoryResponse struct {
 type V1TeamTotal struct {
 	// Line identifier, as used by the V1 line routes.
 	LineID *int64 `json:"line_id,omitempty"`
-	// Canonical event identifier; preserve the exact string in subsequent requests.
+	// The event's ID. Send it unchanged in other requests.
 	EventID *string `json:"event_id,omitempty"`
 	// Sport identifier returned by the sports directory.
 	SportID *int64 `json:"sport_id,omitempty"`
@@ -3193,11 +3203,12 @@ type V1TeamTotal struct {
 	TotalUnder *float64 `json:"total_under,omitempty"`
 	// Signed change in under-side total threshold from the preceding stored update.
 	TotalUnderDelta *float64 `json:"total_under_delta,omitempty"`
-	// Odds offered on the over side.
+	// The price of the over. 0.0001 means that it is closed, even if the total still shows a number.
 	TotalOverMoney *NumberOrString `json:"total_over_money,omitempty"`
 	// Signed change in odds offered on the over side from the preceding stored update.
 	TotalOverMoneyDelta *float64 `json:"total_over_money_delta,omitempty"`
-	// Odds offered on the under side.
+	// The price of the under. 0.0001 means that it is closed, even if the total still shows a
+	// number.
 	TotalUnderMoney *NumberOrString `json:"total_under_money,omitempty"`
 	// Signed change in odds offered on the under side from the preceding stored update.
 	TotalUnderMoneyDelta *float64 `json:"total_under_money_delta,omitempty"`

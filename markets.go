@@ -13,12 +13,12 @@ type MarketsService service
 
 // List lists all market definitions.
 //
-// Returns canonical market definitions with class, family, scope, settlement, sports, live and
-// optional display_group metadata. Use this dictionary to interpret market IDs; combine filters
-// with AND. Unknown valid sport IDs return an empty list. Authenticate server-side using
-// X-TheRundown-Key, or the legacy key query parameter. Availability, bookmaker/period filters,
-// history depth and data delay follow the API key's plan. This endpoint consumes zero data
-// points.
+// Lists all markets, with class, family, scope, settlement, sports, and live. Look up here what a
+// market ID means. With several filters, a market must match all of them. An unknown sport ID
+// gives an empty list. Call the API from your server, with your key in the X-TheRundown-Key
+// header. The older key query parameter works too. Your plan decides which markets you get prices
+// for: see Sportsbooks and markets by plan
+// (https://docs.therundown.io/rate-limits#sportsbooks-and-markets-by-plan).
 //
 // GET /api/v2/markets
 func (s *MarketsService) List(ctx context.Context, params *MarketsListParams, opts ...Option) ([]*MarketDefinition, *Response, error) {
@@ -46,11 +46,12 @@ func (s *MarketsService) List(ctx context.Context, params *MarketsListParams, op
 
 // Available gets available markets for a sport and date.
 //
-// Lists available market definitions for one sport and caller-local date. With include_counts=1
-// each definition also has the number of matching games and sportsbooks. Your filters apply to
-// these counts. Authenticate server-side using X-TheRundown-Key, or the legacy key query
-// parameter. Availability, bookmaker/period filters, history depth and data delay follow the API
-// key's plan. This endpoint consumes zero data points.
+// Lists the markets that the games of one sport have on one day, without prices. offset sets the
+// time zone of the day. With include_counts=1, each market also has the number of games and
+// sportsbooks that match your filters. Call the API from your server, with your key in the
+// X-TheRundown-Key header. The older key query parameter works too. Your plan decides which
+// markets you get prices for: see Sportsbooks and markets by plan
+// (https://docs.therundown.io/rate-limits#sportsbooks-and-markets-by-plan).
 //
 // Arguments:
 //
@@ -90,11 +91,12 @@ func (s *MarketsService) Available(ctx context.Context, sportID int64, date stri
 
 // AvailableByDate gets available markets by date.
 //
-// Lists available market definitions for events on a caller-local date, grouped by sport. Use
-// include_counts=1 to add the number of games and sportsbooks per market without returning the
-// full event-price tree. Authenticate server-side using X-TheRundown-Key, or the legacy key query
-// parameter. Availability, bookmaker/period filters, history depth and data delay follow the API
-// key's plan. This endpoint consumes zero data points.
+// Lists the markets that the games of one day have, grouped by sport. offset sets the time zone
+// of the day. With include_counts=1, each market also has the number of games and sportsbooks, so
+// you don't have to load the prices. Call the API from your server, with your key in the
+// X-TheRundown-Key header. The older key query parameter works too. Your plan decides which
+// markets you get prices for: see Sportsbooks and markets by plan
+// (https://docs.therundown.io/rate-limits#sportsbooks-and-markets-by-plan).
 //
 // Arguments:
 //
@@ -132,11 +134,11 @@ func (s *MarketsService) AvailableByDate(ctx context.Context, date string, param
 
 // ForEvent gets available markets for an event.
 //
-// Lists market definitions available on one event, with optional participant, book and taxonomy
-// filters. include_counts=1 adds distinct sportsbook coverage counts. Invalid class/family values
-// are ignored on this legacy listing; the dictionary route validates them strictly. Authenticate
-// server-side using X-TheRundown-Key, or the legacy key query parameter. Availability,
-// bookmaker/period filters, history depth and data delay follow the API key's plan.
+// Lists the markets that one event has. You can filter by participant, sportsbook, class, and
+// family. With include_counts=1, each market also has the number of sportsbooks. A wrong class or
+// family is ignored here, but GET /api/v2/markets answers it with 400. Call the API from your
+// server, with your key in the X-TheRundown-Key header. The older key query parameter works too.
+// Your plan decides which sportsbooks, markets, and periods you get.
 //
 // Arguments:
 //
@@ -175,11 +177,11 @@ func (s *MarketsService) ForEvent(ctx context.Context, eventID string, params *M
 
 // History gets market price history for an event.
 //
-// Returns recorded price changes for the requested markets and sportsbooks, subject to your
-// plan's historical-data access. Data can be available before, during, or after an event as
-// prices are recorded. Each page is bounded by the requested limit. While meta.has_more is true,
-// older rows are left to read: send the same request again with cursor set to meta.next_cursor.
-// Each market is read on its own.
+// Returns recorded price changes for the requested markets and sportsbooks, before, during, or
+// after the event. While meta.has_more is true, older rows are left to read: send the same
+// request again with cursor set to meta.next_cursor. Each market is read on its own.
+// affiliate_ids is optional and takes any number of sportsbook ids; omitted means every
+// sportsbook your plan includes.
 //
 // Arguments:
 //
@@ -243,7 +245,7 @@ func (s *MarketsService) HistoryAll(ctx context.Context, eventID string, params 
 // 100 prices. For the moneyline, spread and total that a sportsbook opened with, use GET
 // /api/v1/sports/{sportID}/openers/{date}
 // (https://docs.therundown.io/guides/historical-odds#the-opening-and-closing-spread-and-total).
-// Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
+// Call the API from your server, with your key in the X-TheRundown-Key header.
 //
 // Arguments:
 //
@@ -319,11 +321,10 @@ func (s *MarketsService) LineHistory(ctx context.Context, eventID string, market
 
 // PriceHistory gets price history for specific market line prices.
 //
-// Get price history for specific market line prices Authenticate server-side using
-// X-TheRundown-Key, or the legacy key query parameter. Availability, bookmaker/period filters,
-// history depth and data delay follow the API key's plan. Historical data requires Starter or
-// higher and is constrained by the plan's history window. Returned history rows or chart points
-// are metered; X-Datapoints reports the response total.
+// Get price history for specific market line prices Call the API from your server, with your key
+// in the X-TheRundown-Key header. The older key query parameter works too. You need the Starter
+// plan or higher, and your plan decides how far back you can go. Each returned row or chart point
+// costs one data point: the X-Datapoints header has the total.
 //
 // Arguments:
 //
@@ -361,11 +362,10 @@ func (s *MarketsService) PriceHistory(ctx context.Context, marketLinePriceIDs []
 
 // Participants gets market participants.
 //
-// Resolves market participants into normalized team, player or result identities, optionally
-// constrained by event and market IDs. Use this endpoint to interpret participant_id values
-// without retrieving prices. Authenticate server-side using X-TheRundown-Key, or the legacy key
-// query parameter. Availability, bookmaker/period filters, history depth and data delay follow
-// the API key's plan. This endpoint consumes zero data points.
+// Lists the teams, players, or results (such as Over and Under) behind the participants of the
+// events and markets you name, without prices. Call the API from your server, with your key in
+// the X-TheRundown-Key header. The older key query parameter works too. This request uses no data
+// points.
 //
 // Arguments:
 //
@@ -399,13 +399,12 @@ func (s *MarketsService) Participants(ctx context.Context, eventID string, param
 
 // Delta gets market price changes since a given ID.
 //
-// Returns recorded changes to market line prices since the specified last_id. A change_type:
-// "liquidity" row reports a recorded size change at unchanged odds. Its price equals its
-// previous_price. This endpoint omits liquidity_usd. Read a scoped current V2 price snapshot
-// (https://docs.therundown.io/reference/data-model#price-object) for the latest size. Some
-// WebSocket size updates
-// (https://docs.therundown.io/api-reference/v2/websocket#liquidity-and-max-stake) have no
-// matching REST delta row.
+// Returns the price changes that were saved after last_id, oldest first. A row with change_type:
+// "liquidity" says that only the size of a price changed: its price equals its previous_price.
+// The new size isn't in the row. Read it from the current prices
+// (https://docs.therundown.io/reference/data-model#price-object). Some size changes arrive only
+// on the WebSocket
+// (https://docs.therundown.io/api-reference/v2/websocket#liquidity-and-max-stake).
 //
 // Arguments:
 //
