@@ -26,7 +26,7 @@ The number is 2 because some types are gone, so the import path changes too. Met
 
 - `OnResumeFailed` and `ResumeFailure`: the multiplexed stream tells you when it gave up on replaying the plays a plays subscription missed, with the subscription's ID and the positions the replay started from. The function is called once the subscription is live again, so a catch-up from REST can start then.
 - `client.Markets.HistoryAll` reads an event's whole price history page by page, and `MarketsHistoryParams` has a `Cursor`.
-- `client.Odds.Dislocations`, `client.Odds.DislocationsForEvent` and `client.Odds.DislocationsByDate` for price differences between sportsbooks and exchanges, and `client.Odds.Sample` for the free sample.
+- `client.Odds.Dislocations`, `client.Odds.DislocationsForEvent` and `client.Odds.DislocationsByDate` for +EV (positive expected value) prices, and `client.Odds.Sample` for the free sample.
 - `client.V1.Lines.Moneyline`, `Spread` and `Total` read a line's history page by page: their params have `Limit` and `Cursor`, and the responses have `Meta`. While `Meta.HasMore` is true, send the same request again with `Cursor` set to `Meta.NextCursor`.
 - `AvailableMarket` has `BookCount`: with `IncludeCounts`, the number of sportsbooks that price the market, from `client.Markets.Available` and `AvailableByDate`.
 - `resync_hint` is now typed: `ResyncHintFrame` on the multiplexed stream and `ResyncHintMessage` on the markets stream. Before, it arrived as `*UnknownFrame`.

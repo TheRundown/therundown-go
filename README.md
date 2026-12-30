@@ -181,6 +181,16 @@ Response fields are pointers, because the API leaves out fields that have no val
 
 A field this version of the SDK does not know yet is not an error. It stays in `resp.Body`, so an API addition never breaks your code. Prices are a `therundown.NumberOrString`, because the `OddsFormat` parameter decides whether the API sends a number or a string. Its `String` and `Float64` methods give you either form.
 
+## +EV (positive expected value)
+
+Compare a prematch price with fair odds estimated from independent sportsbooks. These calls require an Ultra plan or higher.
+
+- Use `client.Odds.Dislocations` for an event ID in the query.
+- Use `client.Odds.DislocationsForEvent` for an event ID in the path.
+- Use `client.Odds.DislocationsByDate` to scan a sport on one date.
+
+The API returns the estimated percentage return in `ev_pct` and the difference between fair and implied probability in `dislocation_bps` (basis points). The method names and the `dislocations` response field stay the same.
+
 ## Pagination
 
 Endpoints that page have an `...All` method that returns an iterator and fetches pages as you go:
