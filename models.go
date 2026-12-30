@@ -1552,8 +1552,7 @@ type BulkConsensusResponse struct {
 	Consensus []*ConsensusMarket `json:"consensus,omitempty"`
 }
 
-// DislocationRow is the ranked positive-edge price dislocation compared against fair-value
-// sportsbook consensus.
+// DislocationRow is a +EV price compared with the fair odds from independent sportsbooks.
 type DislocationRow struct {
 	// TheRundown event identifier.
 	EventID *string `json:"event_id,omitempty"`
@@ -1570,7 +1569,7 @@ type DislocationRow struct {
 	// a three-way market). On game totals such as market 3, a is Over and b is Under. On moneylines
 	// and spreads, the letter doesn't tell you the team. Read participant_id for that.
 	Side *string `json:"side,omitempty"`
-	// Participant identifier for the dislocated side.
+	// Participant identifier for the selected side.
 	ParticipantID *int64 `json:"participant_id,omitempty"`
 	// Numeric participant type, when present: 1 team, 2 player, 3 result (such as Over or Under).
 	ParticipantType *int64 `json:"participant_type,omitempty"`
@@ -1601,7 +1600,7 @@ type DislocationRow struct {
 	DislocationBps *int64 `json:"dislocation_bps,omitempty"`
 	// Expected value percentage relative to fair_probability.
 	EvPct *float64 `json:"ev_pct,omitempty"`
-	// Full Kelly staking fraction for the dislocation.
+	// Full Kelly fraction for this price.
 	KellyFraction *float64 `json:"kelly_fraction,omitempty"`
 	// USD size the exchange reports for this price. What it measures depends on the venue, as listed
 	// in Liquidity and max stake
@@ -1628,11 +1627,11 @@ type DislocationRow struct {
 	UpdatedAt *string `json:"updated_at,omitempty"`
 }
 
-// DislocationsResponse is the cross-venue dislocations response.
+// DislocationsResponse holds +EV prices and result metadata.
 type DislocationsResponse struct {
 	// Response source, freshness, result count and diagnostic metadata.
 	Meta *OddsDiscoveryMeta `json:"meta,omitempty"`
-	// Ranked positive-edge dislocation rows.
+	// Ranked +EV prices.
 	Dislocations []*DislocationRow `json:"dislocations,omitempty"`
 }
 
@@ -1668,7 +1667,7 @@ type OddsSampleResponse struct {
 	Closing map[string]any `json:"closing,omitempty"`
 	// Sample fair-value sportsbook consensus with exchange cross-checks (Ultra+).
 	Consensus map[string]any `json:"consensus,omitempty"`
-	// Sample ranked positive-edge cross-venue dislocation rows (Ultra+).
+	// Fixed example of +EV prices. The sample is free with any valid API key.
 	Dislocations []*DislocationRow `json:"dislocations,omitempty"`
 }
 
